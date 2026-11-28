@@ -1,5 +1,6 @@
 // Amphithéâtre 3D : gradins en arc face à la scène, un personnage par siège occupé.
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildAvatar, toon, tint, mood } from "./avatar.js";
 
 const C = { cream: "#f2e3c6", brown: "#3b2416", dark: "#1a0f08", orange: "#e2611f", mustard: "#e7a72a", teal: "#2f7d74", red: "#c8372d", green: "#7fae3c" };
@@ -51,14 +52,19 @@ export function createStage(parent, rows, h, quality = {}) {
   const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 90);
 
   const hemi = new THREE.HemisphereLight("#ffe7c2", "#2a160b", 1.6); scene.add(hemi);
-  const key = new THREE.DirectionalLight("#fff1d6", 1.6); key.position.set(3, 10, 12); scene.add(key);
+  const key = new THREE.DirectionalLight("#fff1d6", 1.6); key.position.set(4, 14, 12); scene.add(key);
+  if (!low) { // ombres douces (désactivées en mode « 3D légère »)
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 3;
+    Object.assign(key.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 2, far: 50 }); key.shadow.camera.updateProjectionMatrix();
+  }
   const spot = new THREE.SpotLight("#ffd27a", 0, 40, 0.18, 0.6, 1); spot.position.set(0, 12, 4); scene.add(spot, spot.target);
   const warm = new THREE.Color("#ffe7c2"), redC = new THREE.Color("#ff5a3c"), keyWarm = new THREE.Color("#fff1d6");
 
   // sol, fond en rayons de soleil, scène ronde avec ampoules
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), toon("#24160e")); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), toon("#24160e")); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -24); scene.add(back);
-  const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(C.teal)); stage.position.set(0, 0.17, STAGE_Z); scene.add(stage);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(C.teal)); stage.position.set(0, 0.17, STAGE_Z); stage.receiveShadow = true; scene.add(stage);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.06, 6, 60), toon(C.mustard)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.36, STAGE_Z); scene.add(rim);
   const bulbs = [], bulbG = new THREE.SphereGeometry(0.07, 8, 6);
   for (let i = 0; i < 36; i++) {
@@ -89,9 +95,9 @@ export function createStage(parent, rows, h, quality = {}) {
   }
 
   // gradins + chaises
-  const seats = [], chairM = toon(C.mustard), chairBackM = toon(C.orange), pickM = toon(C.mustard, { emissive: new THREE.Color(C.mustard), emissiveIntensity: 0.3 });
+  const legM = toon("#3b2416"), seats = [], chairM = toon(C.mustard), chairBackM = toon(C.orange), pickM = toon(C.mustard, { emissive: new THREE.Color(C.mustard), emissiveIntensity: 0.3 });
   const burntM = toon("#3a2a20"), burntBackM = toon("#2c1d14"), closedM = toon("#4a3526");
-  const chairSeatG = new THREE.BoxGeometry(0.72, 0.1, 0.55), chairBackG = new THREE.BoxGeometry(0.72, 0.6, 0.08);
+  const chairSeatG = new RoundedBoxGeometry(0.72, 0.12, 0.56, 3, 0.05), chairBackG = new RoundedBoxGeometry(0.72, 0.6, 0.1, 3, 0.045), legG = new THREE.CylinderGeometry(0.035, 0.035, 0.27, 8);
   // figurants : silhouettes simples et grisées, pour que la salle ne paraisse pas vide
   const extraM = toon("#6b5546"), extraBodyG = new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), extraHeadG = new THREE.SphereGeometry(0.24, 10, 8);
   const riserM = toon("#c4541c");
@@ -100,16 +106,18 @@ export function createStage(parent, rows, h, quality = {}) {
     const R = R0 + ri * RGAP, y = ri * RISE + 0.05, step = SPACING / R, half = ((n - 1) / 2) * step;
     // marche : dessus brun, côtés (contremarche) orange. Elle déborde de 15 cm devant la marche précédente :
     // les parois ne sont jamais au même endroit, donc plus de scintillement entre deux rangées.
-    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 0.9, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); scene.add(tier);
+    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 0.9, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); tier.receiveShadow = true; scene.add(tier);
     for (let c = 0; c < n; c++, k++) {
       const a = -half + c * step, g = new THREE.Group();
       g.position.set(R * Math.sin(a), y, -R * Math.cos(a)); g.rotation.y = -a;
       const seatM = new THREE.Mesh(chairSeatG, chairM); seatM.position.set(0, 0.32, 0); g.add(seatM);
       const backM = new THREE.Mesh(chairBackG, chairBackM); backM.position.set(0, 0.62, -0.3); g.add(backM);
+      seatM.castShadow = backM.castShadow = true; seatM.receiveShadow = backM.receiveShadow = true;
+      for (const x of [-0.28, 0.28]) { const leg = new THREE.Mesh(legG, legM); leg.position.set(x, 0.14, 0.05); g.add(leg); }
       seatM.userData.seat = backM.userData.seat = k;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hearts(3), depthTest: false, transparent: true }));
       sprite.scale.set(0.75, 0.24, 1); sprite.visible = false; sprite.renderOrder = 5; g.add(sprite);
-      const extra = new THREE.Group(); const eb = new THREE.Mesh(extraBodyG, extraM); eb.position.y = 0.72; const eh = new THREE.Mesh(extraHeadG, extraM); eh.position.y = 1.25; extra.add(eb, eh); extra.visible = false; g.add(extra);
+      const extra = new THREE.Group(); const eb = new THREE.Mesh(extraBodyG, extraM); eb.position.y = 0.72; const eh = new THREE.Mesh(extraHeadG, extraM); eh.position.y = 1.25; eb.castShadow = eh.castShadow = true; extra.add(eb, eh); extra.visible = false; g.add(extra);
       scene.add(g);
       seats.push({ g, seatM, backM, sprite, extra, av: null, key: "", anim: { t0: 0, kind: "" }, phase0: Math.random() * 6 });
     }

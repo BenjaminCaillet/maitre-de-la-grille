@@ -45,6 +45,7 @@ app.get("/healthz", (req, res) => res.type("text").send("ok")); // utilisé par 
 app.get("/s/:code", (req, res) => res.sendFile(path.join(__dirname, "public", "index.html"))); // lien d'invitation
 app.use(express.static(path.join(__dirname, "public"), { maxAge: 0 })); // revalidé à chaque chargement (ETag) : une mise à jour arrive tout de suite
 app.use("/vendor/three", express.static(path.join(__dirname, "node_modules/three/build"), { maxAge: "7d", immutable: true }));
+app.use("/vendor/three-addons", express.static(path.join(__dirname, "node_modules/three/examples/jsm"), { maxAge: "7d", immutable: true }));
 app.use("/vendor/qr", express.static(path.join(__dirname, "node_modules/qrcode-generator/dist"), { maxAge: "7d", immutable: true }));
 const tokenOf = req => req.headers["x-token"] || new URL(req.url, "http://x").searchParams.get("t");
 
