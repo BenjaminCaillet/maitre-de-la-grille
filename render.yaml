@@ -1,0 +1,17 @@
+# Déploiement Render en un clic (Blueprint) : https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: le-dernier-debout
+    runtime: node
+    plan: free            # gratuit : s'endort après 15 min sans visite, réveil en ~1 min (les parties en cours sont perdues)
+    region: frankfurt     # le plus proche de la Suisse
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: SESSION_SECRET
+        generateValue: true   # Render génère une longue valeur aléatoire
+      - key: MIN_PLAYERS
+        value: "5"

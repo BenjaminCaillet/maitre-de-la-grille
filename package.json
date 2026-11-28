@@ -1,0 +1,18 @@
+{
+  "name": "le-dernier-debout",
+  "version": "2.0.0",
+  "description": "Quiz télévisé multijoueur à cœurs, amphithéâtre 3D, ambiance années 70",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "three": "^0.187.0",
+    "ws": "^8.17.1"
+  }
+}
