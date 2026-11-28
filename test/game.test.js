@@ -4,7 +4,7 @@ process.env.TEST_FAST = "1"; process.env.SESSION_SECRET = "test-secret"; process
 process.env.PORT = "3999"; process.env.BASE_URL = "http://localhost:3999";
 const test = require("node:test"), assert = require("node:assert/strict");
 const WebSocket = require("ws");
-const { server, rooms, sign, ORIGIN } = require("../server.js");
+const { server, rooms, wss, sign, ORIGIN } = require("../server.js");
 
 const tok = (id, name, extra = {}) => sign({ id, name, sign: "", wins: 0, skin: {}, exp: Date.now() + 864e5, ...extra });
 function client(id, name, extra) {
@@ -29,7 +29,8 @@ async function setup(n, opts) {
 const close = cs => cs.forEach(c => c.ws.close());
 
 test.before(() => new Promise(r => server.listen(3999, r)));
-test.after(() => new Promise(r => { for (const room of rooms.values()) clearTimeout(room.timer); server.close(r); setTimeout(() => process.exit(0), 100); }));
+// fermeture propre (sans process.exit, qui masquerait un échec)
+test.after(() => new Promise(r => { for (const room of rooms.values()) { clearTimeout(room.timer); clearTimeout(room.hostTimer); } for (const c of wss.clients) c.terminate(); server.close(r); server.closeAllConnections(); }));
 
 test("connexion : pseudo invalide refusé, pseudo correct accepté", async () => {
   const bad = await fetch("http://localhost:3999/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "x" }) });

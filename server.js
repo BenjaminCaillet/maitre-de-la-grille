@@ -226,7 +226,7 @@ server.on("upgrade", (req, sock, head) => {
   wss.handleUpgrade(req, sock, head, ws => { ws.user = { id: s.id, name: s.name, sign: s.sign || "", wins: s.wins || 0, skin: cleanSkin(s.skin, s.wins) }; wss.emit("connection", ws); });
 });
 // Ping régulier : coupe les connexions mortes et évite que les hébergeurs (Render, Railway…) ferment les sockets inactives.
-setInterval(() => { for (const ws of wss.clients) { if (ws.dead) { ws.terminate(); continue; } ws.dead = true; ws.ping(); } }, 25000);
+setInterval(() => { for (const ws of wss.clients) { if (ws.dead) { ws.terminate(); continue; } ws.dead = true; ws.ping(); } }, 25000).unref();
 const EMOTES = ["wave", "clap", "dance", "lol", "ohno", "bravo", "think", "facepalm", "cry", "love", "flex", "yodel", "salute", "shrug"];
 wss.on("connection", ws => {
   ws.on("pong", () => { ws.dead = false; });
@@ -276,7 +276,7 @@ wss.on("connection", ws => {
   ws.on("close", () => leave(ws));
   ws.on("error", () => leave(ws));
 });
-setInterval(() => { for (const [c, r] of rooms) if (!r.clients.size && Date.now() - r.last > 36e5) { clearTimeout(r.timer); clearTimeout(r.hostTimer); rooms.delete(c); } }, 6e5);
+setInterval(() => { for (const [c, r] of rooms) if (!r.clients.size && Date.now() - r.last > 36e5) { clearTimeout(r.timer); clearTimeout(r.hostTimer); rooms.delete(c); } }, 6e5).unref();
 if (require.main === module) {
   server.listen(PORT, () => console.log(GAME + " sur " + BASE_URL + " (port " + PORT + ")"));
   // arrêt propre lors d'un redéploiement : on prévient les clients, qui se reconnecteront tout seuls
