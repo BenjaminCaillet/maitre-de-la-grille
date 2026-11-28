@@ -11,9 +11,57 @@ export function unlock() {
   ctx = new AC();
   master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
   const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
-  musicBus = ctx.createGain(); musicBus.gain.value = musicVol * 0.5; musicBus.connect(master);
+  // réverbération de « studio télé » : réponse impulsionnelle générée (bruit qui décroît), un peu de son y est envoyé
+  const verb = ctx.createConvolver(), len = ctx.sampleRate * 1.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.22; verb.connect(wet); wet.connect(master);
+  duckNode = ctx.createGain(); duckNode.connect(master);
+  musicBus = ctx.createGain(); musicBus.gain.value = musicVol * 0.5; musicBus.connect(duckNode);
   sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
+  const mSend = ctx.createGain(); mSend.gain.value = 0.25; musicBus.connect(mSend); mSend.connect(verb);
+  const sSend = ctx.createGain(); sSend.gain.value = 0.45; sfxBus.connect(sSend); sSend.connect(verb);
   if (mode !== "off") start(mode);
+  if (crowdOn) crowd(true);
+}
+let duckNode = null, crowdOn = false, crowdNodes = null;
+// « babillage » de Gégé : une syllabe chantée par groupe de lettres, timbre de marionnette, aucun vrai mot.
+// Renvoie la durée (s). Volontairement court : la phrase complète est affichée dans sa bulle.
+export function babble(text) {
+  if (!ctx || muted) return 0;
+  const syl = Math.min(26, Math.max(3, Math.round(text.replace(/[^\p{L}]/gu, "").length / 2.6)));
+  const t0 = ctx.currentTime + 0.02, VOW = [[730, 1090], [270, 2290], [300, 870], [530, 1840], [570, 840]]; // a, i, ou, è, o
+  let t = t0;
+  for (let i = 0; i < syl; i++) {
+    const d = 0.065 + Math.random() * 0.04, end = i === syl - 1, f0 = 150 * Math.pow(2, ((Math.random() * 7 - 2) + (end ? -3 : 0)) / 12);
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "sawtooth"; o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * (end ? 0.85 : 1.04), t + d);
+    const [a, b] = VOW[Math.floor(Math.random() * VOW.length)];
+    const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter(); f1.type = f2.type = "bandpass"; f1.frequency.value = a; f2.frequency.value = b; f1.Q.value = 6; f2.Q.value = 8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + d + 0.02);
+    t += d + 0.015 + (Math.random() < 0.15 ? 0.08 : 0); // petites pauses, comme entre deux mots
+  }
+  duck(true); setTimeout(() => duck(false), (t - t0) * 1000 + 150);
+  return t - t0;
+}
+// la musique baisse pendant que le présentateur parle
+export function duck(on) { if (duckNode) duckNode.gain.setTargetAtTime(on ? 0.3 : 1, ctx.currentTime, 0.12); }
+// murmure du public : bruit filtré, en boucle, dont le volume ondule doucement
+export function crowd(on) {
+  crowdOn = on; if (!ctx) return;
+  if (on && !crowdNodes) {
+    const buf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+    const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 650; bp.Q.value = 0.8;
+    const g = ctx.createGain(); g.gain.value = 0;
+    const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.23; lg.gain.value = 0.012; lfo.connect(lg); lg.connect(g.gain);
+    src.connect(bp); bp.connect(g); g.connect(sfxBus); src.start(); lfo.start();
+    g.gain.setTargetAtTime(0.035, ctx.currentTime, 0.8);
+    crowdNodes = { src, lfo, g };
+  } else if (!on && crowdNodes) {
+    const n = crowdNodes; crowdNodes = null; n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
+    setTimeout(() => { try { n.src.stop(); n.lfo.stop(); } catch {} }, 2500);
+  }
 }
 export const isMuted = () => muted;
 export function setMuted(m) { muted = m; store && store.setItem("muted", m ? "1" : "0"); if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05); }
@@ -97,7 +145,15 @@ export function sfx(name) {
     case "reveal": noise(t, 0.4, { ...o, vol: 0.12, bp: 400 }); tone(t, 60, 0.4, { ...o, type: "triangle", vol: 0.12 }); tone(t + 0.15, 67, 0.5, { ...o, type: "triangle", vol: 0.12 }); break;
     case "start": [60, 64, 67, 72, 67, 72, 76].forEach((n, i) => tone(t + i * 0.11, n, 0.25, { ...o, type: "square", vol: 0.07, cutoff: 2800 })); break;
     case "win": [[60, 64, 67], [62, 65, 69], [64, 67, 72], [65, 69, 72, 77]].forEach((ch, i) => ch.forEach(n => tone(t + i * 0.22, n, i === 3 ? 1.2 : 0.25, { ...o, type: "sawtooth", vol: 0.05, cutoff: 2600 }))); noise(t + 0.66, 1.5, { ...o, vol: 0.06, bp: 3000 }); break;
-    case "applause": for (let i = 0; i < 40; i++) noise(t + Math.random() * 1.6, 0.05, { ...o, vol: 0.06 + Math.random() * 0.06, bp: 1500 + Math.random() * 2500 }); break;
+    case "applause": { // une foule : beaucoup de claquements courts, qui montent puis retombent sur 3 s
+      for (let i = 0; i < 160; i++) { const u = Math.random(), at = u * 3, env = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.5); noise(t + at, 0.03 + Math.random() * 0.03, { ...o, vol: 0.03 + env * 0.09 * Math.random(), bp: 1100 + Math.random() * 2600 }); }
+      noise(t, 3, { ...o, vol: 0.05, bp: 1800 }); break; // souffle de fond de la foule
+    }
+    case "drumroll": { // roulement qui accélère et monte, puis coup de cymbale
+      let at = 0, gap = 0.09;
+      while (at < 1.9) { noise(t + at, 0.06, { ...o, vol: 0.05 + (at / 1.9) * 0.14, bp: 1900 }); at += gap; gap = Math.max(0.028, gap * 0.94); }
+      noise(t + 2, 1.2, { ...o, vol: 0.12, hp: 5000 }); tone(t + 2, 43, 0.4, { ...o, type: "sine", vol: 0.3, glide: -12 }); break;
+    }
     case "emote": tone(t, 88, 0.08, { ...o, type: "sine", vol: 0.06 }); break;
   }
 }

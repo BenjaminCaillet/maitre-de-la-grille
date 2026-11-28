@@ -174,6 +174,7 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .flip span{display:inline-block;background:var(--mustard);color:var(--brown);font-family:var(--display);font-size:clamp(26px,6vw,44px);padding:6px 22px;border-radius:12px;border:3px solid var(--brown);box-shadow:0 6px 0 var(--brown);animation:flip .9s cubic-bezier(.3,1.4,.5,1) both}
 @keyframes flip{from{transform:rotateX(-100deg)}to{transform:rotateX(0)}}
 .pill{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;background:var(--red);color:var(--cream);border-radius:99px;padding:4px 10px;font-weight:700;font-size:13px}
+.pill.auto{background:var(--teal)}
 .caption{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(130px + env(safe-area-inset-bottom,0px));z-index:45;background:rgba(0,0,0,.8);color:#fff;padding:4px 12px;border-radius:8px;font-weight:600}
 .bubble{position:fixed;z-index:25;transform:translate(-50%,-100%);background:#fff8ea;color:var(--brown);border:3px solid var(--brown);border-radius:14px;padding:3px 10px;font-weight:800;pointer-events:none;animation:pop .25s ease-out}
 .bubble::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:var(--brown)}
@@ -230,3 +231,10 @@ body.tvmode .dock .side .chip:not(#tvm){display:none}
   .tv{padding:6px}
   .screen{padding:8px 10px 10px}
 }
+
+/* bulle de Gégé, le présentateur automatique */
+.hostsay{position:fixed;z-index:26;transform:translate(-50%,-100%);max-width:min(340px,80vw);background:var(--mustard);color:var(--brown);border:3px solid var(--brown);border-radius:16px;padding:6px 12px;font-weight:700;font-size:16px;line-height:1.25;text-align:center;pointer-events:none;box-shadow:3px 3px 0 var(--brown);animation:pop .25s ease-out}
+.hostsay::after{content:"";position:absolute;left:50%;bottom:-11px;margin-left:-8px;border:8px solid transparent;border-top-color:var(--brown)}
+.hostsay.fixed{left:50%;top:auto;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
+.hostsay.fixed::after{display:none}
+@media (max-width:560px){.pill{display:none}}

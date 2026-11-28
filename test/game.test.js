@@ -30,7 +30,7 @@ const close = cs => cs.forEach(c => c.ws.close());
 
 test.before(() => new Promise(r => server.listen(3999, r)));
 // fermeture propre (sans process.exit, qui masquerait un échec)
-test.after(() => new Promise(r => { for (const room of rooms.values()) { clearTimeout(room.timer); clearTimeout(room.hostTimer); } for (const c of wss.clients) c.terminate(); server.close(r); server.closeAllConnections(); }));
+test.after(() => new Promise(r => { for (const room of rooms.values()) { clearTimeout(room.timer); clearTimeout(room.hostTimer); clearTimeout(room.startTimer); } for (const c of wss.clients) c.terminate(); server.close(r); server.closeAllConnections(); }));
 
 test("connexion : pseudo invalide refusé, pseudo correct accepté", async () => {
   const bad = await fetch("http://localhost:3999/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "x" }) });
@@ -115,4 +115,45 @@ test("pilote automatique : les questions s'enchaînent sans le présentateur", a
   await host.until(s => s.phase === "q" && s.round === 1);
   await host.until(s => s.round === 2, 6000);
   close([host, ...players]);
+});
+
+test("partie automatique : Gégé présente, le créateur joue, tout s'enchaîne jusqu'au nouveau plateau", async () => {
+  const owner = client("o" + Math.random(), "Createur"); await owner.open;
+  owner.send({ t: "create", auto: true });
+  const s0 = await owner.until(s => s.code);
+  assert.equal(s0.host.name, "Gégé"); assert.equal(s0.isHost, false); assert.equal(s0.isOwner, true); assert.ok(s0.allCats, "le créateur règle les thèmes");
+  owner.send({ t: "opts", opts: { auto: false } }); // ne doit pas pouvoir couper le pilote automatique
+  owner.send({ t: "sit", seat: 0 });
+  await owner.until(s => s.mine === 0 && s.opts.auto === true && s.startAt === 0);
+  const p = client("q" + Math.random(), "Invite"); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: 1 });
+  await owner.until(s => s.count === 2 && s.startAt > 0); // minimum atteint : compte à rebours
+  p.send({ t: "stand" }); await owner.until(s => s.count === 1 && s.startAt === 0); // annulé s'il repart
+  p.send({ t: "sit", seat: 1 });
+  await owner.until(s => s.phase === "q", 4000); // démarre tout seul
+  await owner.until(s => s.phase === "end", 15000); // personne ne répond : égalité au bout de 3 questions
+  await owner.until(s => s.phase === "lobby" && s.count === 2, 4000); // nouveau plateau automatique
+  close([owner, p]);
+});
+
+test("partie automatique : un autre joueur ne peut rien régler", async () => {
+  const owner = client("o" + Math.random(), "Createur2"); await owner.open;
+  owner.send({ t: "create", auto: true }); const s0 = await owner.until(s => s.code);
+  const p = client("q" + Math.random(), "Invite2"); await p.open; p.send({ t: "join", code: s0.code });
+  const ps = await p.until(s => s.code === s0.code);
+  assert.equal(ps.canSet, false); assert.equal(ps.allCats, undefined);
+  p.send({ t: "cats", cats: ["Sport"] }); p.send({ t: "start" }); await new Promise(r => setTimeout(r, 150));
+  assert.equal(owner.state.cats.length, 20); assert.equal(owner.state.phase, "lobby");
+  close([owner, p]);
+});
+
+test("partie automatique : une salle désertée ne relance pas d'émission", async () => {
+  const owner = client("o" + Math.random(), "Createur3"); await owner.open;
+  owner.send({ t: "create", auto: true }); const s0 = await owner.until(s => s.code);
+  owner.send({ t: "sit", seat: 0 });
+  const p = client("q" + Math.random(), "Invite3"); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: 1 });
+  await owner.until(s => s.phase === "end", 15000);
+  close([owner, p]); // tout le monde part pendant le générique
+  const room = rooms.get(s0.code);
+  await new Promise(r => setTimeout(r, 1200)); // après le délai de « nouveau plateau »
+  assert.equal(room.phase, "lobby"); assert.equal(room.startAt, 0, "pas de compte à rebours sans joueurs connectés");
 });

@@ -174,7 +174,9 @@ export function createStage(parent, rows, h, quality = {}) {
   // --- caméra : cadrage selon le format de l'écran ; plans différents selon le moment de l'émission ---
   let inset = 0, ratio = 1;
   function resize() {
-    const w = parent.clientWidth, hgt = parent.clientHeight; renderer.setSize(w, hgt, false);
+    const w = parent.clientWidth, hgt = parent.clientHeight;
+    if (!w || !hgt) return; // fenêtre cachée ou en cours de redimensionnement : on attend une vraie taille
+    renderer.setSize(w, hgt, false);
     // le cadre « virtuel » = la zone sous l'écran ; ce qui dépasse au-dessus est simplement dessiné derrière l'écran
     const extra = Math.min(inset, hgt * 0.55), fullH = hgt - extra;
     cam.aspect = w / fullH; ratio = fullH / hgt;
@@ -237,7 +239,9 @@ export function createStage(parent, rows, h, quality = {}) {
     const lerp = cut ? 1 : 1 - Math.pow(0.02, dt);
     const target = b.pos.clone(); target.x += look.x * 0.6; target.y -= look.y * 0.3;
     if (S && S.phase === "q") target.z -= Math.min(1.5, (Date.now() - (S.q.deadline - S.think)) / 10000);
-    camPos.lerp(target, lerp); camAt.lerp(b.at, lerp);
+    // sécurité : si un calcul a produit « pas un nombre », on repart du plan voulu au lieu de rester bloqué
+    if (!Number.isFinite(camPos.x + camPos.y + camPos.z + camAt.x + camAt.y + camAt.z)) { camPos.copy(b.pos); camAt.copy(b.at); }
+    if (Number.isFinite(target.x + target.y + target.z)) { camPos.lerp(target, lerp); camAt.lerp(b.at, lerp); }
     cam.position.copy(camPos); cam.lookAt(camAt);
     // lumières : rouge sur les 5 dernières secondes, noir complet à zéro
     let rem = 99; if (S && S.phase === "q") rem = (S.q.deadline - Date.now()) / 1000;
@@ -294,6 +298,12 @@ export function createStage(parent, rows, h, quality = {}) {
   animate();
   return {
     set, emote, headScreen,
+    hostScreen() { // position à l'écran au-dessus de la tête du présentateur (pour sa bulle)
+      if (!hostAv) return null; hostAv.updateWorldMatrix(true, false);
+      tmp.set(0, hostAv.userData.height + 0.5, 0); hostAv.localToWorld(tmp); tmp.project(cam); if (tmp.z > 1) return null;
+      const r = renderer.domElement.getBoundingClientRect();
+      return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height };
+    },
     setInset(px) { px = Math.round(px); if (Math.abs(px - inset) > 4) { inset = px; resize(); } },
     destroy() { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.remove(); },
   };

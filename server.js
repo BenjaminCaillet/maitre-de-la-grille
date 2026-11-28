@@ -81,42 +81,59 @@ const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickCat: false, 
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const openSeats = r => ROWS.slice(0, r.opts.rows).reduce((a, b) => a + b, 0);
 
-function newRoom(host) {
+// présentateur automatique : un personnage virtuel anime l'émission, celui qui crée la salle joue et règle les thèmes
+const BOT = { id: "@bot", name: "Gégé", skin: { body: 1, tone: 3, hair: 6, hairCol: 0, top: 3, pattern: 2, pants: 0, hat: 0, face: 4, beard: 0, glasses: 2, extra: 1 } };
+const AUTO_START = 20000 * MS, AUTO_AGAIN = 25000 * MS;
+function newRoom(host, autoHost) {
   let code;
   do { code = Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[crypto.randomInt(24)]).join(""); } while (rooms.has(code));
   const r = {
-    code, host: { id: host.id, name: host.name, skin: host.skin }, seats: Array(SEATS).fill(null), out: new Set(), kicked: new Set(),
+    autoHost: !!autoHost, owner: host.id, startAt: 0, startTimer: null,
+    code, host: autoHost ? { ...BOT } : { id: host.id, name: host.name, skin: host.skin }, seats: Array(SEATS).fill(null), out: new Set(), kicked: new Set(),
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
     clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), opts: { ...DEFAULT_OPTS },
     seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, tie: false, hostAway: false, hostTimer: null,
   };
+  if (autoHost) r.opts.auto = true;
   rooms.set(code, r); return r;
 }
 const seated = r => r.seats.filter(Boolean);
+// partie automatique : compte à rebours dès que le minimum de joueurs est atteint, annulé s'il retombe en dessous
+function autoStartCheck(r) {
+  if (!r.autoHost || r.phase !== "lobby") return;
+  // on ne compte que les joueurs assis ET connectés : une salle désertée ne relance pas d émission toute seule
+  const online = new Set([...r.clients].map(c => c.user.id));
+  const enough = seated(r).length >= MIN && seated(r).filter(x => online.has(x.id)).length >= MIN;
+  if (enough && !r.startAt) { r.startAt = Date.now() + AUTO_START; r.startTimer = setTimeout(() => { r.startAt = 0; hostAction(r, "start", {}); broadcast(r); }, AUTO_START); }
+  if (!enough && r.startAt) { clearTimeout(r.startTimer); r.startAt = 0; }
+}
 const auto = r => r.opts.auto || r.hostAway;
 function ranking(r) { // gagnants d'abord, puis du dernier éliminé au premier
   return [...r.winners.map(w => ({ ...w, round: null })), ...r.elim.slice().reverse()];
 }
 function view(r, id) {
-  const mine = r.seats.findIndex(s => s && s.id === id), me = r.seats[mine], showQ = r.phase === "q" || r.phase === "rev", isHost = id === r.host.id;
+  const mine = r.seats.findIndex(s => s && s.id === id), me = r.seats[mine], showQ = r.phase === "q" || r.phase === "rev";
+  const isHost = id === r.host.id, canSet = isHost || (r.autoHost && id === r.owner); // qui peut régler thèmes et options
   return {
+    autoHost: r.autoHost, isOwner: r.autoHost && id === r.owner, startAt: r.startAt, canSet,
     code: r.code, host: r.host, isHost, phase: r.phase, round: r.round, min: MIN, rows: ROWS, think: r.opts.think * 1000, now: Date.now(),
     q: showQ ? { cat: r.cur[0], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null } : null,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, pick: r.phase === "rev" ? s.choice : -1 }),
     mine, myChoice: me ? me.choice : -1, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
-    cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && isHost ? CATS : undefined,
+    cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && canSet ? CATS : undefined,
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
     catChoices: isHost && r.catChoices ? r.catChoices : null,
     ranking: r.phase === "end" ? ranking(r).map(x => ({ name: x.name, skin: x.skin, round: x.round })) : null,
     tally: r.tally.size ? [...r.tally.values()].sort((a, b) => b.pts - a.pts || b.wins - a.wins).slice(0, 10) : null,
   };
 }
-function broadcast(r) { r.last = Date.now(); for (const c of r.clients) if (c.readyState === 1) c.send(JSON.stringify({ state: view(r, c.user.id) })); }
+function broadcast(r) { if (r.clients.size) r.last = Date.now(); for (const c of r.clients) if (c.readyState === 1) c.send(JSON.stringify({ state: view(r, c.user.id) })); }
 const send = (ws, o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
 function leave(ws) {
   const r = ws.room; if (!r) return; r.clients.delete(ws); ws.room = null;
+  autoStartCheck(r); // un joueur parti peut faire repasser sous le minimum
   // présentateur parti : après 60 s, l'émission passe en pilote automatique (il reprend la main à son retour)
   if (ws.user.id === r.host.id && ![...r.clients].some(c => c.user.id === r.host.id)) {
     clearTimeout(r.hostTimer);
@@ -125,6 +142,7 @@ function leave(ws) {
 }
 function attach(ws, r) {
   leave(ws); ws.room = r; r.clients.add(ws);
+  autoStartCheck(r); // un joueur assis qui revient compte de nouveau
   if (ws.user.id === r.host.id) { clearTimeout(r.hostTimer); if (r.hostAway) { r.hostAway = false; } }
 }
 function schedule(r, ms, fn) { clearTimeout(r.timer); r.timer = setTimeout(() => { fn(); broadcast(r); }, ms); }
@@ -188,7 +206,8 @@ function finish(r) {
     send(c, { reward: sign({ id: c.user.id, name: c.user.name, sign: c.user.sign, wins: c.user.wins, skin: c.user.skin, exp: Date.now() + 90 * 864e5 }) });
   }
   const tot = r.elim.length + r.winners.length;
-  console.log(JSON.stringify({ evt: "fin", salle: r.code, joueurs: tot, manches: r.round, themes: r.cats.length }));
+  console.log(JSON.stringify({ evt: "fin", salle: r.code, joueurs: tot, manches: r.round, themes: r.cats.length, auto: r.autoHost }));
+  if (r.autoHost) schedule(r, AUTO_AGAIN, () => hostAction(r, "again", {})); // après le générique, nouveau plateau
 }
 function hostAction(r, t, m) {
   if (t === "cats" && r.phase === "lobby" && Array.isArray(m.cats)) {
@@ -199,9 +218,13 @@ function hostAction(r, t, m) {
     if ([10, 15, 20].includes(o.think)) R.think = o.think;
     if ([3, 5, 7].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     for (const k of ["auto", "tiebreak", "pickCat", "priv"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    if (r.autoHost) { R.auto = true; R.pickCat = false; } // sans humain, l'émission s'enchaîne forcément toute seule
+  } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
+    return;
   } else if (t === "kick" && r.phase === "lobby" && Number.isInteger(m.seat) && r.seats[m.seat]) {
     r.kicked.add(r.seats[m.seat].id); r.seats[m.seat] = null;
   } else if (t === "start" && r.phase === "lobby" && seated(r).length >= MIN) {
+    clearTimeout(r.startTimer); r.startAt = 0;
     seated(r).forEach(s => { s.h = 3; s.choice = -1; s.lost = false; });
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
@@ -213,6 +236,7 @@ function hostAction(r, t, m) {
   } else if (t === "again" && r.phase === "end") {
     clearTimeout(r.timer); seated(r).forEach(s => { s.h = 3; s.choice = -1; s.lost = false; });
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
+    autoStartCheck(r);
   } else if (t === "ad" && (r.phase === "wait" || (r.phase === "rev" && !auto(r)))) {
     const n = crypto.randomInt(1000); for (const c of r.clients) send(c, { ad: n });
   }
@@ -234,7 +258,7 @@ wss.on("connection", ws => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     const u = ws.user;
     if (m.t === "list") return send(ws, { rooms: [...rooms.values()].filter(r => !r.opts.priv).map(r => ({ code: r.code, host: r.host.name, count: seated(r).length, phase: r.phase })) });
-    if (m.t === "create") { const r = newRoom(u); attach(ws, r); return broadcast(r); }
+    if (m.t === "create") { const r = newRoom(u, m.auto === true); attach(ws, r); return broadcast(r); }
     if (m.t === "join") {
       const r = rooms.get(String(m.code || "").toUpperCase());
       if (!r) return send(ws, { err: "Salle introuvable.", noroom: true });
@@ -254,6 +278,8 @@ wss.on("connection", ws => {
     }
     const host = r.host.id === u.id;
     if (host) { hostAction(r, m.t, m); return broadcast(r); }
+    // partie automatique : le créateur règle thèmes et options, retire un joueur ou lance tout de suite
+    if (r.autoHost && u.id === r.owner && ["cats", "opts", "kick", "start"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
     if (m.t === "sit" && r.phase === "lobby" && !r.out.has(u.id)) {
       if (r.kicked.has(u.id)) return send(ws, { err: "Le présentateur t’a retiré de ce plateau." });
       const i = +m.seat;
@@ -265,9 +291,9 @@ wss.on("connection", ws => {
         if (j >= 0) r.seats[j] = null;
         r.seats[i] = s;
       }
-      return broadcast(r);
+      autoStartCheck(r); return broadcast(r);
     }
-    if (m.t === "stand" && r.phase === "lobby") { const j = r.seats.findIndex(s => s && s.id === u.id); if (j >= 0) r.seats[j] = null; return broadcast(r); }
+    if (m.t === "stand" && r.phase === "lobby") { const j = r.seats.findIndex(s => s && s.id === u.id); if (j >= 0) r.seats[j] = null; autoStartCheck(r); return broadcast(r); }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline) {
       const s = r.seats.find(x => x && x.id === u.id), i = +m.i;
       if (s && s.h > 0 && Number.isInteger(i) && i >= 0 && i < 4) { s.choice = i; broadcast(r); }
@@ -276,7 +302,7 @@ wss.on("connection", ws => {
   ws.on("close", () => leave(ws));
   ws.on("error", () => leave(ws));
 });
-setInterval(() => { for (const [c, r] of rooms) if (!r.clients.size && Date.now() - r.last > 36e5) { clearTimeout(r.timer); clearTimeout(r.hostTimer); rooms.delete(c); } }, 6e5).unref();
+setInterval(() => { for (const [c, r] of rooms) if (!r.clients.size && Date.now() - r.last > 36e5) { clearTimeout(r.timer); clearTimeout(r.hostTimer); clearTimeout(r.startTimer); rooms.delete(c); } }, 6e5).unref();
 if (require.main === module) {
   server.listen(PORT, () => console.log(GAME + " sur " + BASE_URL + " (port " + PORT + ")"));
   // arrêt propre lors d'un redéploiement : on prévient les clients, qui se reconnecteront tout seuls

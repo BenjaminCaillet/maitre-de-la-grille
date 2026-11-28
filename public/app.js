@@ -33,7 +33,7 @@ document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
 document.addEventListener("keydown", () => A.unlock(), { capture: true });
 
 // bruitages + sous-titres optionnels
-const CAPTION = { sit: "grincement de chaise", start: "jingle", reveal: "roulement", good: "ding !", bad: "buzzer", eject: "éjection", win: "fanfare", applause: "applaudissements", tick: "tic-tac", emote: "réaction" };
+const CAPTION = { sit: "grincement de chaise", start: "jingle", reveal: "roulement", drumroll: "roulement de tambour", good: "ding !", bad: "buzzer", eject: "éjection", win: "fanfare", applause: "applaudissements", tick: "tic-tac", emote: "réaction" };
 let capTimer = 0;
 function sfx(n) {
   A.sfx(n);
@@ -144,7 +144,8 @@ function home() {
   screen = "home"; leaveStage(); banner(); A.music("lobby");
   let h = `<h1 class="logo">${GAME}</h1><div class="stripes"></div><p class="tag">Trois cœurs. Quinze secondes. Un seul restera debout.</p>
   <div class="panel me"><span>Tu joues en tant que <b>${esc(me.name)}</b>${me.wins ? " 👑" : ""}</span><span><button class="linkish" id="edit">Modifier mon personnage</button> · <button class="linkish" id="out">Changer de joueur</button></span></div>
-  <div class="panel"><h2>Présenter une émission</h2><button class="btn" id="create">Ouvrir un plateau</button><p class="note">Le présentateur pose les questions, il ne joue pas.</p></div>
+  <div class="panel"><h2>Lancer une émission</h2><div class="row2"><button class="btn" id="create">Je présente</button><button class="btn alt" id="createAuto">Partie automatique</button></div>
+  <p class="note"><b>Je présente</b> : tu poses les questions et tu ne joues pas. <b>Partie automatique</b> : Gégé, le présentateur virtuel, anime l’émission et tu joues avec les autres.</p></div>
   <div class="panel"><h2>Rejoindre les gradins</h2>`;
   if (!rooms.length) h += '<p class="note">Aucun plateau public ouvert pour l’instant.</p>';
   rooms.forEach(r => { h += `<button class="room" data-code="${esc(r.code)}"><span><b>${esc(r.code)}</b> · ${esc(r.host)}<br><small>${r.phase === "lobby" ? "Places libres" : "Émission en cours"}</small></span><span>${r.count} candidat${r.count > 1 ? "s" : ""}</span></button>`; });
@@ -155,6 +156,7 @@ function home() {
   app.innerHTML = h;
   if (focus !== null) { const c = $("#code"); c.value = focus; c.focus(); }
   $("#create").onclick = () => { sfx("click"); send({ t: "create" }); };
+  $("#createAuto").onclick = () => { sfx("click"); send({ t: "create", auto: true }); };
   const join = () => { const c = $("#code").value.trim(); if (c) send({ t: "join", code: c }); };
   $("#join").onclick = join; $("#code").onkeydown = e => { if (e.key === "Enter") join(); };
   app.querySelectorAll(".room").forEach(b => b.onclick = () => { sfx("click"); send({ t: "join", code: b.dataset.code }); });
@@ -174,7 +176,7 @@ function ensureStage() {
   stage = createStage(stageEl, S.rows, {
     onSeat(i, touch) {
       if (!S) return; const s = S.seats[i];
-      if (S.isHost && s && S.phase === "lobby") { if (confirm(`Retirer ${s.name} du plateau ?`)) send({ t: "kick", seat: i }); return; }
+      if (S.canSet && s && S.phase === "lobby" && i !== S.mine) { if (confirm(`Retirer ${s.name} du plateau ?`)) send({ t: "kick", seat: i }); return; }
       if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) { sfx("sit"); send({ t: "sit", seat: i }); return; }
       if (i === S.mine && S.phase === "lobby") { send({ t: "stand" }); return; }
       if (s) { pinned = !(pinned && tipSeat === i); tipSeat = pinned ? i : -1; fillTip(); }
@@ -187,7 +189,7 @@ function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
   if (!s) { tip.hidden = true; return; }
   const hearts = S.phase === "lobby" ? "" : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
-  tip.innerHTML = esc(s.name) + hearts + (S.isHost && S.phase === "lobby" ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
+  tip.innerHTML = esc(s.name) + hearts + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
 }
 function placeTip() {
   if (tip.hidden || !stage || tipSeat < 0) return;
@@ -206,14 +208,74 @@ function placeBubbles() {
   bubbles = bubbles.filter(b => { if (b.until < now || !stage) { b.el.remove(); return false; } const p = stage.headScreen(b.seat); if (!p) { b.el.style.display = "none"; return true; } b.el.style.display = ""; b.el.style.left = p.x + "px"; b.el.style.top = (p.y - 30) + "px"; return true; });
 }
 
+// ---- voix du présentateur ----
+// « babble » (par défaut) : Gégé babille comme une marionnette et sa phrase s affiche dans une bulle ;
+// « tts » : voix de synthèse de l appareil (option, on choisit une voix « naturelle » si elle existe) ; « off » : silence.
+let voiceMode = pref.get("voiceMode", null); // null = automatique : babillage avec Gégé, rien avec un présentateur humain
+const voiceNow = () => voiceMode || (S && S.autoHost ? "babble" : "off");
+let frVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)), nat = v => /natural|online|neural|google|premium|enhanced/i.test(v.name);
+  frVoice = vs.find(v => nat(v) && /CH/i.test(v.lang)) || vs.find(nat) || null; // seulement une voix de bonne qualité ; sinon on babille
+}
+if ("speechSynthesis" in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let sayEl = null, sayUntil = 0;
+function showSay(text, ms) {
+  if (!sayEl) { sayEl = document.createElement("div"); sayEl.className = "hostsay"; sayEl.setAttribute("aria-live", "polite"); document.body.appendChild(sayEl); }
+  sayEl.textContent = text; sayEl.hidden = false; sayUntil = Date.now() + ms; placeSay();
+}
+function placeSay() {
+  if (!sayEl || sayEl.hidden) return;
+  if (Date.now() > sayUntil || screen !== "room") { sayEl.hidden = true; return; }
+  const p = stage && stage.hostScreen ? stage.hostScreen() : null;
+  if (p) { sayEl.classList.remove("fixed"); sayEl.style.left = Math.max(130, Math.min(innerWidth - 130, p.x)) + "px"; sayEl.style.top = p.y + "px"; }
+  else sayEl.classList.add("fixed");
+}
+setInterval(placeSay, 200);
+function say(text, delay = 0, spoken) {
+  const mode = voiceNow(); if (mode === "off") return;
+  setTimeout(() => {
+    if (mode === "tts" && frVoice && !A.isMuted()) {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(spoken || text); u.voice = frVoice; u.lang = frVoice.lang; u.rate = 1.05; u.volume = Math.min(1, A.volumes().sfx + 0.2);
+      u.onstart = () => A.duck(true); u.onend = u.onerror = () => A.duck(false);
+      speechSynthesis.speak(u); showSay(text, 2500 + text.length * 55);
+    } else { const d = A.babble(text); showSay(text, Math.max(2600, d * 1000 + 1800 + text.length * 25)); }
+  }, delay);
+}
+const nameList = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
+function speakFor(prev, S) {
+  const host = S.host.name;
+  if (prev.phase === "lobby" && S.phase === "lobby" && !prev.startAt && S.startAt) say("Plus que vingt secondes avant le début de l’émission !");
+  if (prev.phase === "lobby" && S.phase === "wait") say(`Bonsoir et bienvenue dans Le Roi du Gradin ! Ce soir, ${S.count} candidats, trois cœurs chacun. Que le meilleur reste debout !`, 600);
+  if (prev.phase !== "ann" && S.phase === "ann") say(pick([`Et maintenant… ${S.ann.cat} !`, `Question suivante, thème : ${S.ann.cat}.`, `On passe à ${S.ann.cat} !`]), 300);
+  if (prev.phase !== "q" && S.phase === "q") say(pick(["À vous de jouer !", "Quinze secondes, top chrono !", "Réfléchissez bien…", "C’est parti !"]).replace("Quinze", S.think === 10000 ? "Dix" : S.think === 20000 ? "Vingt" : "Quinze"), 0, S.q.text);
+  if (prev.phase === "q" && S.phase === "rev") {
+    const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = before.filter(s => !s.lost).length;
+    const out = S.seats.filter(s => s && s.lost && s.h <= 0).map(s => s.name);
+    let t = "La bonne réponse était : " + S.q.opts[S.q.correct] + ". ";
+    if (!ok) t += pick(["Personne n’a trouvé !", "Aïe, personne !"]); else if (ok === before.length) t += pick(["Tout le monde a juste, bravo !", "Sans faute pour tout le monde !"]);
+    if (out.length) t += " " + nameList(out) + (out.length > 1 ? " quittent" : " quitte") + " le plateau !";
+    if (S.tie) t += " Égalité parfaite : on repart avec un cœur chacun !";
+    say(t, 500);
+  }
+  if (prev.phase !== "end" && S.phase === "end") {
+    const w = S.winners.map(x => x.name);
+    say(w.length > 1 ? `Égalité ! ${nameList(w)} se partagent la couronne !` : `${w[0]} est le roi du gradin ! Bravo !${S.autoHost ? " C’était " + host + ", à tout de suite pour une nouvelle émission !" : ""}`, 800);
+  }
+}
+
 // sons et musique selon les changements d'état
 function react(prev, S) {
   A.music(S.phase === "q" ? "think" : "lobby");
+  A.crowd(S.phase === "lobby" || S.phase === "wait" || S.phase === "end");
   if (!prev || prev.code !== S.code) return;
+  speakFor(prev, S);
   const prevIds = new Set(prev.seats.filter(Boolean).map(s => s.id));
   if (S.phase === "lobby" && S.seats.some(s => s && !prevIds.has(s.id))) sfx("sit");
   if (prev.phase === "lobby" && S.phase === "wait") { openUntil = Date.now() + 5000; sfx("win"); setTimeout(() => sfx("applause"), 900); setTimeout(() => S && room(), 5100); }
-  if (prev.phase !== "ann" && S.phase === "ann") sfx("reveal");
+  if (prev.phase !== "ann" && S.phase === "ann") sfx("drumroll");
   if (prev.phase !== "q" && S.phase === "q") sfx("start");
   if (prev.phase === "q" && S.phase === "rev") {
     const mine = S.mine >= 0 && S.seats[S.mine];
@@ -254,11 +316,12 @@ function room() {
   if (S.phase === "lobby") {
     const themeLine = S.cats.length === S.catCount ? "Tous les thèmes" : "Thèmes : " + S.cats.map(esc).join(", ");
     const extras = [O.think !== 15 && O.think + " s pour répondre", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickCat && "thème au choix", O.rows < 7 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
-    h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p></div>`;
+    h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.startAt ? 'L’émission commence dans <b id="cd">20</b> s' : "Gégé attend " + Math.max(0, S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " de plus pour commencer.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p></div>`;
     if (S.isHost) ctl = `<button class="btn ctl" data-a="start"${S.count < S.min ? " disabled" : ""}>Commencer l’émission</button>`;
+    if (S.isOwner && S.count >= S.min) ctl = '<button class="btn ctl" data-a="start">Commencer maintenant</button>';
   } else if (S.phase === "end") {
     const w = S.winners;
-    h += `<div class="mid win"><h2>${w.length > 1 ? "Égalité !" : esc(w[0] ? w[0].name : "?") + " est le roi du gradin !"}</h2><p>${w.length > 1 ? w.map(x => esc(x.name)).join(", ") : "Dernier debout de l’émission."}</p></div>`;
+    h += `<div class="mid win"><h2>${w.length > 1 ? "Égalité !" : esc(w[0] ? w[0].name : "?") + " est le roi du gradin !"}</h2><p>${w.length > 1 ? w.map(x => esc(x.name)).join(", ") : "Dernier debout de l’émission."}${S.autoHost ? " Nouveau plateau dans quelques secondes." : ""}</p></div>`;
     if (S.isHost) ctl = '<button class="btn ctl" data-a="again">Nouvelle émission</button>';
   } else if (S.phase === "ann") {
     h += `<div class="mid ann"><p>Et maintenant…</p><div class="flip"><span>${esc(S.ann.cat)}</span></div></div>`;
@@ -286,13 +349,13 @@ function room() {
   h += "</div></div>";
   if (!use3D()) h += flat();
   const seated = S.mine >= 0;
-  const hostLobby = S.isHost && S.phase === "lobby" && S.allCats;
+  const hostLobby = S.canSet && S.phase === "lobby" && S.allCats;
   const chips = [
     hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
-    S.isHost && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
+    (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
     S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
-    S.isHost && `<button class="chip" id="tvm">${document.body.classList.contains("tvmode") ? "Quitter écran TV" : "Écran TV"}</button>`,
+    (S.isHost || S.autoHost) && `<button class="chip" id="tvm">${document.body.classList.contains("tvmode") ? "Quitter écran TV" : "Écran TV"}</button>`,
     seated && `<button class="chip${panel === "emotes" ? " on" : ""}" data-p="emotes">Réagir</button>`,
     `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Réglages</button>`,
     '<button class="chip" id="quit">Quitter</button>',
@@ -300,6 +363,7 @@ function room() {
   h += `<div class="dock">${ctl || "<span></span>"}<div class="side">${chips}</div></div>`;
   h += panelHTML(hostLobby, seated);
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
+  if (S.autoHost) h += '<div class="pill auto">Présentateur automatique</div>';
   if (toast) h += `<div class="toast" role="alert">${esc(toast)}</div>`;
   if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · 3 cœurs · ${(O.think || 15)} secondes</p></div></div>`;
   if (Date.now() < adUntil) h += adHTML();
@@ -309,7 +373,7 @@ function room() {
   app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onclick = () => answer(+b.dataset.i));
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => send({ t: "emote", e: b.dataset.e }));
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { panel = panel === b.dataset.p ? "" : b.dataset.p; room(); });
-  app.querySelectorAll(".flat .s").forEach(b => b.onclick = () => { const i = +b.dataset.s, s = S.seats[i]; if (S.isHost && s && S.phase === "lobby") { if (confirm(`Retirer ${s.name} ?`)) send({ t: "kick", seat: i }); } else if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) send({ t: "sit", seat: i }); else if (i === S.mine && S.phase === "lobby") send({ t: "stand" }); });
+  app.querySelectorAll(".flat .s").forEach(b => b.onclick = () => { const i = +b.dataset.s, s = S.seats[i]; if (S.canSet && s && S.phase === "lobby" && i !== S.mine) { if (confirm(`Retirer ${s.name} ?`)) send({ t: "kick", seat: i }); } else if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) send({ t: "sit", seat: i }); else if (i === S.mine && S.phase === "lobby") send({ t: "stand" }); });
   $("#quit").onclick = () => { ss.set("code", null); location.href = "/" + location.search; };
   if ($("#report")) $("#report").onclick = () => { const note = prompt("Qu’est-ce qui ne va pas ? (facultatif)") || ""; send({ t: "report", note }); };
   if ($("#adbtn")) $("#adbtn").onclick = () => send({ t: "ad" });
@@ -341,12 +405,12 @@ function panelHTML(hostLobby, seated) {
     return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span>tout est désactivé par défaut</span></div>
       <p class="lab">Temps de réponse</p><div class="segs">${seg("think", [10, 15, 20], " s")}</div>
       <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 7], "")}</div>
-      ${tog("auto", "Pilote automatique", "La question suivante se lance seule 8 s après la réponse.")}
-      ${tog("pickCat", "Thème au choix", "Avant chaque question, tu choisis entre 3 thèmes tirés au sort.")}
+      ${S.autoHost ? "" : tog("auto", "Pilote automatique", "La question suivante se lance seule 8 s après la réponse.")}
+      ${S.autoHost ? "" : tog("pickCat", "Thème au choix", "Avant chaque question, tu choisis entre 3 thèmes tirés au sort.")}
       ${tog("tiebreak", "Départage", "Si tous les derniers tombent en même temps, ils repartent avec 1 cœur.")}
       ${tog("priv", "Salle privée", "Invisible dans la liste : on entre seulement avec le code ou le lien.")}</div>`;
   }
-  if (panel === "invite" && S.isHost) {
+  if (panel === "invite" && (S.isHost || S.autoHost)) {
     const url = location.origin + "/s/" + S.code;
     return `<div class="sheet invite" role="dialog" aria-label="Inviter"><div class="th-head"><b>Inviter des candidats</b><span>${esc(S.code)}</span></div>
       <div class="inv"><div id="qr" class="qr"></div><div><p class="note">Scanne le code ou ouvre ce lien :</p><p class="url">${esc(url)}</p><button class="btn ghost small" id="copy">Copier le lien</button></div></div></div>`;
@@ -363,6 +427,7 @@ function panelHTML(hostLobby, seated) {
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
       ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère"], ["2d", "2D"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
+      <p class="lab">Voix de Gégé</p><div class="segs">${[["babble", "Babillage"], ["tts", "Voix réelle"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>${voiceNow() === "tts" && !frVoice ? '<p class="note">Pas de voix naturelle sur cet appareil : Gégé babille à la place.</p>' : ""}
       <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
   }
   return "";
@@ -386,6 +451,7 @@ function bindPanel() {
   app.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { textSize = +b.dataset.ts; pref.set("textSize", textSize); document.documentElement.dataset.text = textSize; room(); });
   app.querySelectorAll("[data-qu]").forEach(b => b.onclick = () => { quality = b.dataset.qu; pref.set("quality", quality); if (stage) { stage.destroy(); stage = null; stageEl.hidden = true; } room(); });
   if ($("#cap")) $("#cap").onchange = e => { captions = e.target.checked; pref.set("captions", captions); };
+  app.querySelectorAll("[data-vm]").forEach(b => b.onclick = () => { voiceMode = b.dataset.vm; pref.set("voiceMode", voiceMode); if ("speechSynthesis" in window) speechSynthesis.cancel(); room(); say("Bonsoir, c’est Gégé !"); });
 }
 const qrCache = new Map(); // le panneau est redessiné à chaque mise à jour : on garde le QR déjà calculé
 async function drawQR(url) {
@@ -423,12 +489,13 @@ document.addEventListener("keydown", e => {
   const k = e.key.toLowerCase(), idx = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
   if (idx >= 0 && S.phase === "q") { answer(idx); e.preventDefault(); return; }
   if (panel === "emotes" && /^[1-9]$/.test(k) && EMOTE_LIST[+k - 1]) { send({ t: "emote", e: EMOTE_LIST[+k - 1][0] }); e.preventDefault(); }
-  if ((k === " " || k === "enter") && S.isHost) { const b = app.querySelector(".dock .ctl:not(:disabled)"); if (b) { b.click(); e.preventDefault(); } }
+  if ((k === " " || k === "enter") && (S.isHost || S.isOwner)) { const b = app.querySelector(".dock .ctl:not(:disabled)"); if (b) { b.click(); e.preventDefault(); } }
   if (k === "escape" && panel) { panel = ""; room(); }
 });
 
 // minuteur : chiffres + barre, tic-tac sur les 5 dernières secondes, réponses grisées à zéro
 function tickClock() {
+  const cd = $("#cd"); if (cd && S && S.startAt) cd.textContent = Math.max(0, Math.ceil((S.startAt - (Date.now() + off)) / 1000));
   if (!S || S.phase !== "q") return;
   const rem = Math.max(0, S.q.deadline - (Date.now() + off)), sec = Math.ceil(rem / 1000);
   const c = $("#clk"), b = $("#tbar");
