@@ -8,7 +8,7 @@
 // 5. Pas de double négation ni de « laquelle n'est PAS… ». Question courte, lisible en 3 secondes.
 // 6. Viser l'effet « ah bon ?! » : un fait surprenant qu'on a envie de raconter après la partie.
 // 7. Mélanger faciles et difficiles : une émission ne doit ni s'arrêter au 2e tour ni durer 40 questions.
-module.exports = [
+const BASE = [
 // ---------- Suisse ----------
 ["Suisse","À quelle année remonte traditionnellement la naissance de la Confédération suisse ?","1291",["1315","1499","1848"]],
 ["Suisse","Combien de cantons compte la Suisse ?","26",["22","23","24"]],
@@ -405,3 +405,9 @@ module.exports = [
 ["Culture générale","Combien de cartes contient un jeu classique sans jokers ?","52",["32","54","48"]],
 ["Culture générale","Quel est le seul mammifère capable de vraiment voler ?","La chauve-souris",["L’écureuil volant","Le colugo","Le phalanger"]]
 ];
+
+// questions internationales (dossier questions/), pour ne pas centrer le quiz sur un seul pays
+module.exports = BASE.concat(
+  require("./questions/monde-1"), require("./questions/monde-2"),
+  require("./questions/monde-3"), require("./questions/monde-4"),
+);
