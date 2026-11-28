@@ -244,7 +244,7 @@ export function createStage(parent, rows, h, quality = {}) {
     const red = rem <= 5 ? Math.min(1, (5 - rem) / 5) : 0, black = S && S.phase === "q" && rem <= 0 ? 1 : 0;
     hemi.color.copy(warm).lerp(redC, red * 0.8); hemi.intensity = black ? 0.25 : 1.6 - red * 0.5; key.color.copy(keyWarm).lerp(redC, red); key.intensity = black ? 0.1 : 1.6;
     bulbs.forEach((bl, i) => bl.material.color.set(red ? (((i + Math.floor(t * 10)) % 2) ? "#ff4a2a" : "#3a0d06") : ((i + Math.floor(t * 4)) % 3 === 0) ? "#fff3c4" : "#8a5a2b"));
-    spot.intensity = S && S.phase === "q" ? 260 : S && S.phase === "end" ? 400 : 0;
+    spot.intensity = S && S.phase === "q" ? 260 : S && S.phase === "end" ? 140 : 0; // assez pour éclairer le podium sans délaver les personnages
     if (S && S.phase === "end") spot.target.position.set(0, 1, STAGE_Z - 0.6); else spot.target.position.set(Math.sin(t * 0.9) * 7, 2, -6 - Math.cos(t * 0.6) * 4);
     ring.material.color.setHSL(0.11, 0.8, 0.45 + Math.sin(t * 4) * 0.15);
     if (hostAv) { const p = hostAv.userData.parts; p.armR.rotation.z = 0.12 + (S && (S.phase === "q" || S.phase === "ann") ? 1.2 + Math.sin(t * 3) * 0.2 : 0); p.body.position.y = Math.sin(t * 2) * 0.02; }
