@@ -183,7 +183,9 @@ export function createStage(parent, rows, h, quality = {}) {
   }
   const camPos = new THREE.Vector3(0, 7.2, 10.5), camAt = new THREE.Vector3(0, 2.2, -8);
   function shot(t) {
-    const a = cam.aspect, d = a < 1.3 ? (1.3 / a) * 0.95 : Math.max(0.74, ratio);
+    // plafonné : sur un écran très allongé, mieux vaut rogner les bords des gradins que reculer dans le brouillard
+    const a = cam.aspect, d = a < 1.3 ? Math.min(2.1, (1.3 / a) * 0.95) : Math.max(0.74, ratio);
+    scene.fog.near = 26 * Math.max(1, d); scene.fog.far = 48 * Math.max(1, d);
     const wide = { key: "wide", pos: new THREE.Vector3(0, 7.2 * d, 10.5 * d), at: new THREE.Vector3(0, 2.2, -8) };
     if (!S) return wide;
     if (openAt >= 0 && t - openAt < 5) { // générique : survol de la salle de gauche à droite
