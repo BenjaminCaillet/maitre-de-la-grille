@@ -1,6 +1,8 @@
-# Le Dernier Debout
+# Le Roi du Gradin
 
-Quiz multijoueur façon plateau télé des années 70. Un présentateur ouvre le plateau, les candidats s'installent dans un amphithéâtre 3D (81 sièges, rangées de 12 et 11 en quinconce). Une question à 4 choix s'affiche sur tous les écrans, 15 secondes pour répondre, puis la bonne réponse s'illumine en vert. Chaque candidat a 3 cœurs ; une mauvaise réponse ou un silence en coûte un ; à zéro il est éjecté du plateau. Le dernier debout gagne.
+Quiz multijoueur façon plateau télé des années 70. Un présentateur ouvre le plateau, les candidats s'installent dans un amphithéâtre 3D (81 sièges, rangées de 12 et 11 en quinconce). Une question à 4 choix s'affiche sur tous les écrans, 15 secondes pour répondre, puis la bonne réponse s'illumine en vert. Chaque candidat a 3 cœurs ; une mauvaise réponse ou un silence en coûte un ; à zéro il est éjecté du plateau. Le dernier debout devient le roi du gradin.
+
+Toutes les fonctions (options du présentateur, émotes, invitation, accessibilité…) sont listées dans [AMELIORATIONS.md](AMELIORATIONS.md).
 
 - **Connexion** : un pseudo libre + un personnage créé dans « la loge ». Pas de compte, pas de mot de passe.
 - **3D** : Three.js, personnages construits par code (aucun modèle à télécharger). Repli 2D automatique si WebGL est indisponible.
@@ -15,6 +17,8 @@ copy .env.example .env      # puis mettre une longue chaîne aléatoire dans SES
 npm start
 ```
 Ouvre http://localhost:3000. Il faut Node 18 ou plus.
+
+**Tests automatiques** : `npm test` joue 7 parties accélérées (cœurs, éjection, égalité, départage, options du présentateur).
 
 **Tester seul avec plusieurs joueurs** : ouvre `http://localhost:3000/?multi` dans plusieurs onglets. Avec `?multi`, chaque onglet garde sa propre identité.
 

@@ -1,9 +1,9 @@
 // Amphithéâtre 3D : gradins en arc face à la scène, un personnage par siège occupé.
 import * as THREE from "three";
-import { buildAvatar, toon, tint } from "./avatar.js";
+import { buildAvatar, toon, tint, mood } from "./avatar.js";
 
 const C = { cream: "#f2e3c6", brown: "#3b2416", dark: "#1a0f08", orange: "#e2611f", mustard: "#e7a72a", teal: "#2f7d74", red: "#c8372d", green: "#7fae3c" };
-const R0 = 6, RGAP = 1.55, RISE = 0.62, SPACING = 1.15;
+const R0 = 6, RGAP = 1.55, RISE = 0.62, SPACING = 1.15, STAGE_Z = 1.2;
 
 export function webglOK() {
   try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch { return false; }
@@ -42,28 +42,29 @@ function sector(rIn, rOut, a, depth) {
   g.rotateX(-Math.PI / 2); return g;
 }
 
-export function createStage(parent, rows, h) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+export function createStage(parent, rows, h, quality = {}) {
+  const low = !!quality.low;
+  const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: low ? "low-power" : "high-performance" });
+  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   parent.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(C.dark); scene.fog = new THREE.Fog(C.dark, 26, 48);
   const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
 
-  scene.add(new THREE.HemisphereLight("#ffe7c2", "#2a160b", 1.6));
+  const hemi = new THREE.HemisphereLight("#ffe7c2", "#2a160b", 1.6); scene.add(hemi);
   const key = new THREE.DirectionalLight("#fff1d6", 1.6); key.position.set(3, 10, 12); scene.add(key);
   const spot = new THREE.SpotLight("#ffd27a", 0, 40, 0.18, 0.6, 1); spot.position.set(0, 12, 4); scene.add(spot, spot.target);
+  const warm = new THREE.Color("#ffe7c2"), redC = new THREE.Color("#ff5a3c"), keyWarm = new THREE.Color("#fff1d6");
 
   // sol, fond en rayons de soleil, scène ronde avec ampoules
   const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), toon("#24160e")); floor.rotation.x = -Math.PI / 2; scene.add(floor);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -24); scene.add(back);
-  const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(C.teal)); stage.position.set(0, 0.17, 1.2); scene.add(stage);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.06, 6, 60), toon(C.mustard)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.36, 1.2); scene.add(rim);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(C.teal)); stage.position.set(0, 0.17, STAGE_Z); scene.add(stage);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.06, 6, 60), toon(C.mustard)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.36, STAGE_Z); scene.add(rim);
   const bulbs = [], bulbG = new THREE.SphereGeometry(0.07, 8, 6);
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2, b = new THREE.Mesh(bulbG, new THREE.MeshBasicMaterial({ color: "#ffe9a8" }));
-    b.position.set(Math.sin(a) * 3.48, 0.2, 1.2 + Math.cos(a) * 3.48); scene.add(b); bulbs.push(b);
+    b.position.set(Math.sin(a) * 3.48, 0.2, STAGE_Z + Math.cos(a) * 3.48); scene.add(b); bulbs.push(b);
   }
-  // pupitre de l'animateur
   // l'animateur est de trois quarts, côté droit de la scène, tourné vers le public ; le pupitre est devant lui
   const HOST = { x: 2.6, z: 0.2, ry: -2.3 }, hdx = Math.sin(HOST.ry) * 0.85, hdz = Math.cos(HOST.ry) * 0.85;
   const desk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.9, 6), toon(C.orange)); desk.position.set(HOST.x + hdx, 0.8, HOST.z + hdz); scene.add(desk);
@@ -71,9 +72,28 @@ export function createStage(parent, rows, h) {
   const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 0.5, 16), toon(C.mustard)); stool.position.set(HOST.x, 0.6, HOST.z); scene.add(stool);
   let hostAv = null, hostKey = "";
 
+  // podium (fin d'émission) : 3 marches sur la scène
+  const podium = new THREE.Group(); podium.visible = false; scene.add(podium);
+  const PODIUM = [{ x: 0, hgt: 0.9, col: C.mustard }, { x: -1.3, hgt: 0.6, col: C.cream }, { x: 1.3, hgt: 0.4, col: C.orange }];
+  PODIUM.forEach((p, i) => { const b = new THREE.Mesh(new THREE.BoxGeometry(1.1, p.hgt, 1.0), toon(p.col)); b.position.set(p.x, 0.35 + p.hgt / 2, STAGE_Z - 0.6); podium.add(b); });
+  let podiumKey = "", podiumAvs = [];
+  // confettis
+  const CONF = 500, confG = new THREE.BufferGeometry(), confP = new Float32Array(CONF * 3), confV = new Float32Array(CONF * 3), confCol = new Float32Array(CONF * 3);
+  const palette = [C.orange, C.mustard, C.teal, C.cream, C.red].map(c => new THREE.Color(c));
+  for (let i = 0; i < CONF; i++) { const c = palette[i % palette.length]; confCol.set([c.r, c.g, c.b], i * 3); }
+  confG.setAttribute("position", new THREE.BufferAttribute(confP, 3)); confG.setAttribute("color", new THREE.BufferAttribute(confCol, 3));
+  const confetti = new THREE.Points(confG, new THREE.PointsMaterial({ size: 0.12, vertexColors: true })); confetti.visible = false; scene.add(confetti);
+  function launchConfetti() {
+    for (let i = 0; i < CONF; i++) { confP.set([(Math.random() - 0.5) * 10, 7 + Math.random() * 6, STAGE_Z - 3 + (Math.random() - 0.5) * 8], i * 3); confV.set([(Math.random() - 0.5) * 0.6, -1 - Math.random() * 1.5, (Math.random() - 0.5) * 0.6], i * 3); }
+    confG.attributes.position.needsUpdate = true; confetti.visible = true;
+  }
+
   // gradins + chaises
   const seats = [], chairM = toon(C.mustard), chairBackM = toon(C.orange), pickM = toon(C.mustard, { emissive: new THREE.Color(C.mustard), emissiveIntensity: 0.3 });
+  const burntM = toon("#3a2a20"), burntBackM = toon("#2c1d14"), closedM = toon("#4a3526");
   const chairSeatG = new THREE.BoxGeometry(0.72, 0.1, 0.55), chairBackG = new THREE.BoxGeometry(0.72, 0.6, 0.08);
+  // figurants : silhouettes simples et grisées, pour que la salle ne paraisse pas vide
+  const extraM = toon("#6b5546"), extraBodyG = new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), extraHeadG = new THREE.SphereGeometry(0.24, 10, 8);
   let k = 0;
   rows.forEach((n, ri) => {
     const R = R0 + ri * RGAP, y = ri * RISE + 0.05, step = SPACING / R, half = ((n - 1) / 2) * step;
@@ -87,45 +107,71 @@ export function createStage(parent, rows, h) {
       seatM.userData.seat = backM.userData.seat = k;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hearts(3), depthTest: false, transparent: true }));
       sprite.scale.set(0.75, 0.24, 1); sprite.visible = false; sprite.renderOrder = 5; g.add(sprite);
+      const extra = new THREE.Group(); const eb = new THREE.Mesh(extraBodyG, extraM); eb.position.y = 0.72; const eh = new THREE.Mesh(extraHeadG, extraM); eh.position.y = 1.25; extra.add(eb, eh); extra.visible = false; g.add(extra);
       scene.add(g);
-      seats.push({ g, seatM, backM, sprite, av: null, key: "", anim: { t0: 0, kind: "" }, phase0: Math.random() * 6 });
+      seats.push({ g, seatM, backM, sprite, extra, av: null, key: "", anim: { t0: 0, kind: "" }, phase0: Math.random() * 6 });
     }
   });
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 6, 30), new THREE.MeshBasicMaterial({ color: C.mustard })); ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
 
+  // finale : les deux derniers descendent sur la scène, face à face
+  const duel = new Map(); // id -> avatar sur scène
+  const DUEL_POS = [{ x: -1.3, ry: 0.5 }, { x: 0.9, ry: -0.5 }];
+
   // --- état venant du serveur ---
-  let S = null, prev = null, clock = new THREE.Clock(), raf = 0, hover = -1;
+  let S = null, prev = null, raf = 0, endAt = 0, openAt = -1;
+  const clock = new THREE.Clock();
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(), look = new THREE.Vector2();
 
   function set(state) {
     prev = S; S = state;
-    // présentateur sur la scène
-    const hk = S.host.id + JSON.stringify(S.host.skin);
-    if (hk !== hostKey) { if (hostAv) scene.remove(hostAv); hostAv = buildAvatar(S.host.skin); hostAv.position.set(HOST.x, 0.72, HOST.z); hostAv.rotation.y = HOST.ry; hostAv.scale.setScalar(1.1); scene.add(hostAv); hostKey = hk; }
     const now = clock.getElapsedTime();
+    const hk = S.host.id + JSON.stringify(S.host.skin);
+    if (hk !== hostKey) { if (hostAv) scene.remove(hostAv); hostAv = buildAvatar(S.host.skin, { mic: true }); hostAv.position.set(HOST.x, 0.72, HOST.z); hostAv.rotation.y = HOST.ry; hostAv.scale.setScalar(1.1); scene.add(hostAv); hostKey = hk; }
+    if (prev && prev.phase === "lobby" && S.phase === "wait") openAt = now; // générique d'ouverture
+    const burnt = new Set(S.burnt || []), alive = S.seats.filter(s => s && s.h > 0), fill = S.phase !== "lobby" && S.count < 30;
     S.seats.forEach((s, i) => {
-      const st = seats[i], key = s ? s.id + JSON.stringify(s.skin) : "";
+      const st = seats[i], key = s ? s.id + JSON.stringify(s.skin) + (s.sign || "") : "";
       if (key !== st.key) {
         if (st.av) { st.g.remove(st.av); st.av = null; }
-        if (s) { st.av = buildAvatar(s.skin); st.av.position.set(0, 0.06, 0.05); st.av.scale.setScalar(1); st.g.add(st.av); st.av.userData.parts.body.traverse(o => { if (o.isMesh) o.userData.seat = i; }); st.anim = { t0: now, kind: "sit" }; if (h.onSit && prev) h.onSit(i); }
+        if (s) { st.av = buildAvatar(s.skin, { sign: s.sign }); st.av.position.set(0, 0.06, 0.05); st.g.add(st.av); st.av.userData.parts.body.traverse(o => { if (o.isMesh) o.userData.seat = i; }); st.anim = { t0: now, kind: "sit" }; }
         st.key = key;
       }
-      const pickable = !s && S.phase === "lobby" && !S.isHost;
-      st.seatM.material = pickable ? pickM : chairM;
+      const closed = i >= (S.openSeats || 81), pickable = !s && S.phase === "lobby" && !S.isHost && !closed;
+      st.seatM.material = burnt.has(i) && !s ? burntM : closed ? closedM : pickable ? pickM : chairM;
+      st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : chairBackM;
+      st.extra.visible = fill && !s && !burnt.has(i) && !closed && (i * 7) % 3 !== 0; // pas tous les sièges : un public clairsemé
       st.sprite.visible = !!s && S.phase !== "lobby" && st.av.visible;
-      if (s) { st.sprite.material.map = hearts(Math.max(0, s.h)); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; }
-      // déclencheurs d'animation à la révélation
-      if (s && S.phase === "rev" && prev && prev.phase === "q") {
-        st.anim = { t0: now, kind: s.lost ? (s.h <= 0 ? "eject" : "hit") : "good" };
-      }
-      if (s && S.phase === "q" && prev && prev.phase !== "q") { st.anim = { t0: now, kind: "" }; if (st.av) { st.av.visible = true; tint(st.av, "#000", 0); } }
+      if (s) { st.sprite.map = null; st.sprite.material.map = hearts(Math.max(0, s.h)); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
+      if (s && S.phase === "rev" && prev && prev.phase === "q") st.anim = { t0: now, kind: s.lost ? (s.h <= 0 ? "eject" : "hit") : "good" };
+      if (s && (S.phase === "ann" || S.phase === "q") && prev && prev.phase === "rev") { st.anim = { t0: now, kind: "" }; if (st.av) { st.av.visible = true; tint(st.av, "#000", 0); } }
     });
+    // finale à deux
+    // seulement s'il y a eu au moins une éjection (une émission à 2 joueurs n'est pas une « finale »)
+    const ejected = burnt.size > 0 || S.seats.some(s => s && s.h <= 0);
+    const finale = alive.length === 2 && ejected && ["ann", "q", "rev"].includes(S.phase) && !S.winners.length;
+    const want = finale ? alive.map(s => s.id) : [];
+    for (const [id, av] of duel) if (!want.includes(id)) { scene.remove(av); duel.delete(id); }
+    want.forEach((id, j) => {
+      if (duel.has(id)) return; const s = alive.find(x => x.id === id);
+      const av = buildAvatar(s.skin); av.position.set(DUEL_POS[j].x, 0.35, STAGE_Z - 0.4); av.rotation.y = DUEL_POS[j].ry + Math.PI; av.scale.setScalar(1.15); av.userData.id = id; scene.add(av); duel.set(id, av);
+    });
+    S.seats.forEach((s, i) => { const st = seats[i]; if (st.av && s) st.av.visible = !duel.has(s.id) && !(st.anim.kind === "eject" && now - st.anim.t0 > 3); });
+    // podium
+    if (S.phase === "end" && S.ranking) {
+      const pk = JSON.stringify(S.ranking.slice(0, 3).map(r => r.name));
+      if (pk !== podiumKey) {
+        podiumAvs.forEach(a => podium.remove(a)); podiumAvs = [];
+        S.ranking.slice(0, 3).forEach((r, i) => { const av = buildAvatar(r.skin); const p = PODIUM[i]; av.position.set(p.x, 0.35 + p.hgt, STAGE_Z - 0.6); av.rotation.y = Math.PI; podium.add(av); podiumAvs.push(av); });
+        podiumKey = pk; launchConfetti(); endAt = now;
+      }
+      podium.visible = true;
+    } else { podium.visible = false; podiumKey = ""; confetti.visible = false; }
     if (S.mine >= 0) { const g = seats[S.mine].g; ring.visible = true; ring.position.set(g.position.x, g.position.y + 0.02, g.position.z); } else ring.visible = false;
   }
   function emote(i, e) { const st = seats[i]; if (st && st.av) st.anim = { t0: clock.getElapsedTime(), kind: e }; }
 
-  // --- caméra : cadrage selon le format de l'écran, léger mouvement suivant la souris ---
-  // inset = hauteur (px) cachée en haut par l'écran de la question : on recentre la salle dans la zone visible en dessous
+  // --- caméra : cadrage selon le format de l'écran ; plans différents selon le moment de l'émission ---
   let inset = 0, ratio = 1;
   function resize() {
     const w = parent.clientWidth, hgt = parent.clientHeight; renderer.setSize(w, hgt, false);
@@ -135,11 +181,18 @@ export function createStage(parent, rows, h) {
     if (extra) cam.setViewOffset(w, fullH, 0, -extra, w, hgt); else cam.clearViewOffset();
     cam.updateProjectionMatrix();
   }
-  function camBase() {
-    // cadrage : on recule la caméra pour les écrans étroits (portrait) et quand l'écran de question prend de la place
-    // écran étroit : on recule pour garder toute la largeur des gradins ; écran large : on se rapproche quand la zone visible rétrécit
+  const camPos = new THREE.Vector3(0, 7.2, 10.5), camAt = new THREE.Vector3(0, 2.2, -8);
+  function shot(t) {
     const a = cam.aspect, d = a < 1.3 ? (1.3 / a) * 0.95 : Math.max(0.74, ratio);
-    return { pos: new THREE.Vector3(0, 7.2 * d, 10.5 * d), at: new THREE.Vector3(0, 2.2, -8) };
+    const wide = { key: "wide", pos: new THREE.Vector3(0, 7.2 * d, 10.5 * d), at: new THREE.Vector3(0, 2.2, -8) };
+    if (!S) return wide;
+    if (openAt >= 0 && t - openAt < 5) { // générique : survol de la salle de gauche à droite
+      const u = (t - openAt) / 5; return { key: "open", follow: true, pos: new THREE.Vector3(-9 + u * 18, 4 + u * 2, 6 - Math.sin(u * Math.PI) * 3), at: new THREE.Vector3(0, 2.5, -9) };
+    }
+    if (S.phase === "ann") return { key: "ann", pos: new THREE.Vector3(HOST.x - 3.2, 2.4, HOST.z - 3.8), at: new THREE.Vector3(HOST.x, 1.7, HOST.z) }; // gros plan sur l'animateur
+    if (S.phase === "end") return { key: "end", pos: new THREE.Vector3(0, 3.2 * Math.max(1, d * 0.9), 8.5 * Math.max(1, d * 0.9)), at: new THREE.Vector3(0, 1.6, STAGE_Z - 1) };
+    if (duel.size) return { key: "duel", pos: new THREE.Vector3(0, 4.5 * d, 9.5 * d), at: new THREE.Vector3(0, 1.2, -2) };
+    return wide;
   }
   const ro = new ResizeObserver(resize); ro.observe(parent); resize();
 
@@ -147,49 +200,68 @@ export function createStage(parent, rows, h) {
     const r = renderer.domElement.getBoundingClientRect();
     ptr.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ptr, cam);
-    const objs = []; seats.forEach(s => { objs.push(s.seatM, s.backM); if (s.av) s.av.traverse(o => o.isMesh && objs.push(o)); });
+    const objs = []; seats.forEach(s => { objs.push(s.seatM, s.backM); if (s.av && s.av.visible) s.av.traverse(o => o.isMesh && objs.push(o)); });
     const hit = ray.intersectObjects(objs, false)[0];
     return hit ? hit.object.userData.seat : -1;
   }
+  const tmp = new THREE.Vector3();
   function headScreen(i) {
-    const st = seats[i]; if (!st.av) return null;
-    const v = new THREE.Vector3(0, st.av.userData.height * 0.88 + 0.6, 0); st.g.localToWorld(v); v.project(cam);
+    const st = seats[i], s = S && S.seats[i]; if (!st || !st.av) return null;
+    const av = s && duel.get(s.id) || st.av; if (!av.visible && !duel.get(s && s.id)) return null;
+    av.updateWorldMatrix(true, false);
+    tmp.set(0, av.userData.height + 0.55, 0); av.localToWorld(tmp); tmp.project(cam);
+    if (tmp.z > 1) return null;
     const r = renderer.domElement.getBoundingClientRect();
-    return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+    return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height };
   }
   const el = renderer.domElement;
   el.addEventListener("pointermove", ev => {
     look.set((ev.clientX / innerWidth) * 2 - 1, (ev.clientY / innerHeight) * 2 - 1);
     if (ev.pointerType !== "mouse") return;
-    const i = seatAt(ev); hover = i;
-    el.style.cursor = i >= 0 && S && ((!S.seats[i] && S.phase === "lobby" && !S.isHost) || (i === S.mine && S.phase === "lobby")) ? "pointer" : i >= 0 && S && S.seats[i] ? "help" : "default";
+    const i = seatAt(ev);
+    const free = i >= 0 && S && !S.seats[i] && S.phase === "lobby" && i < (S.openSeats || 81);
+    el.style.cursor = i >= 0 && S && ((free && !S.isHost) || (i === S.mine && S.phase === "lobby") || (S.isHost && S.seats[i] && S.phase === "lobby")) ? "pointer" : i >= 0 && S && S.seats[i] ? "help" : "default";
     h.onHover(i >= 0 && S && S.seats[i] ? i : -1);
   });
-  el.addEventListener("pointerleave", () => { hover = -1; h.onHover(-1); });
+  el.addEventListener("pointerleave", () => h.onHover(-1));
   el.addEventListener("click", ev => { const i = seatAt(ev); if (i >= 0) h.onSeat(i, ev.pointerType !== "mouse"); else h.onHover(-1); });
 
+  let last = 0, lastShot = "";
   function animate() {
     raf = requestAnimationFrame(animate);
-    const t = clock.getElapsedTime(), dt = Math.min(clock.getDelta ? 0.016 : 0.016, 0.05);
-    const b = camBase();
-    cam.position.set(b.pos.x + look.x * 0.8 + Math.sin(t * 0.13) * 0.3, b.pos.y - look.y * 0.4, b.pos.z);
-    if (S && S.phase === "q") cam.position.z -= Math.min(1.5, (Date.now() - (S.q.deadline - S.think)) / 10000);
-    cam.lookAt(b.at);
-    bulbs.forEach((bl, i) => bl.material.color.set(((i + Math.floor(t * 4)) % 3 === 0) ? "#fff3c4" : "#8a5a2b"));
-    // projecteur qui balaie la salle pendant la réflexion
-    spot.intensity = S && S.phase === "q" ? 260 : 0;
-    spot.target.position.set(Math.sin(t * 0.9) * 7, 2, -6 - Math.cos(t * 0.6) * 4);
+    const t = clock.getElapsedTime(), dt = Math.min(0.05, t - last); last = t;
+    // caméra : coupe franche quand on change de plan (comme en régie), puis léger mouvement à l'intérieur du plan
+    const b = shot(t), cut = b.key !== lastShot || b.follow; lastShot = b.key;
+    const lerp = cut ? 1 : 1 - Math.pow(0.02, dt);
+    const target = b.pos.clone(); target.x += look.x * 0.6; target.y -= look.y * 0.3;
+    if (S && S.phase === "q") target.z -= Math.min(1.5, (Date.now() - (S.q.deadline - S.think)) / 10000);
+    camPos.lerp(target, lerp); camAt.lerp(b.at, lerp);
+    cam.position.copy(camPos); cam.lookAt(camAt);
+    // lumières : rouge sur les 5 dernières secondes, noir complet à zéro
+    let rem = 99; if (S && S.phase === "q") rem = (S.q.deadline - Date.now()) / 1000;
+    const red = rem <= 5 ? Math.min(1, (5 - rem) / 5) : 0, black = S && S.phase === "q" && rem <= 0 ? 1 : 0;
+    hemi.color.copy(warm).lerp(redC, red * 0.8); hemi.intensity = black ? 0.25 : 1.6 - red * 0.5; key.color.copy(keyWarm).lerp(redC, red); key.intensity = black ? 0.1 : 1.6;
+    bulbs.forEach((bl, i) => bl.material.color.set(red ? (((i + Math.floor(t * 10)) % 2) ? "#ff4a2a" : "#3a0d06") : ((i + Math.floor(t * 4)) % 3 === 0) ? "#fff3c4" : "#8a5a2b"));
+    spot.intensity = S && S.phase === "q" ? 260 : S && S.phase === "end" ? 400 : 0;
+    if (S && S.phase === "end") spot.target.position.set(0, 1, STAGE_Z - 0.6); else spot.target.position.set(Math.sin(t * 0.9) * 7, 2, -6 - Math.cos(t * 0.6) * 4);
     ring.material.color.setHSL(0.11, 0.8, 0.45 + Math.sin(t * 4) * 0.15);
-    if (hostAv) { hostAv.userData.parts.armR.rotation.z = 0.12 + (S && S.phase === "q" ? Math.max(0, Math.sin(t * 2)) * 0.6 : 0); hostAv.userData.parts.body.position.y = Math.sin(t * 2) * 0.02; }
+    if (hostAv) { const p = hostAv.userData.parts; p.armR.rotation.z = 0.12 + (S && (S.phase === "q" || S.phase === "ann") ? 1.2 + Math.sin(t * 3) * 0.2 : 0); p.body.position.y = Math.sin(t * 2) * 0.02; }
+    // confettis
+    if (confetti.visible) { for (let i = 0; i < CONF; i++) { confP[i * 3] += confV[i * 3] * dt; confP[i * 3 + 1] += confV[i * 3 + 1] * dt; confP[i * 3 + 2] += confV[i * 3 + 2] * dt; if (confP[i * 3 + 1] < 0.4) confP[i * 3 + 1] = 0.4; } confG.attributes.position.needsUpdate = true; }
+    podiumAvs.forEach((av, i) => { const p = av.userData.parts; p.body.position.y = i === 0 ? Math.abs(Math.sin(t * 5)) * 0.25 : 0; p.armL.rotation.z = -2.5; p.armR.rotation.z = 2.5 + Math.sin(t * 6 + i) * 0.2; });
+    for (const [id, av] of duel) { const p = av.userData.parts, s = S && S.seats.find(x => x && x.id === id); p.body.position.y = Math.sin(t * 3) * 0.03; if (s && s.answered) p.armR.rotation.z = 2.5; else p.armR.rotation.z = 0.12; mood(av, rem <= 3 && s && !s.answered ? "panic" : "base"); }
     seats.forEach((st, i) => {
+      if (st.extra.visible) st.extra.position.y = Math.abs(Math.sin(t * 2 + st.phase0)) * (S && S.phase === "rev" ? 0.12 : 0.02);
       if (!st.av) return;
       const p = st.av.userData.parts, s = S && S.seats[i], a = st.anim, e = t - a.t0;
       p.body.position.set(0, Math.sin(t * 2 + st.phase0) * 0.015, 0); p.body.rotation.set(0, 0, 0); p.head.rotation.set(0, Math.sin(t * 0.7 + st.phase0) * 0.15, 0);
       p.armL.rotation.set(0, 0, -0.12); p.armR.rotation.set(0, 0, 0.12);
       st.av.position.set(0, 0.06, 0.05); st.av.rotation.set(0, 0, 0);
+      // expression : panique sur les 3 dernières secondes si pas de réponse, déçu après une erreur
+      mood(st.av, s && S.phase === "q" && rem <= 3 && !s.answered ? "panic" : s && S.phase === "rev" && s.lost ? "sad" : "base");
       if (s && s.answered) { p.armR.rotation.z = 2.5 + Math.sin(t * 6 + i) * 0.1; }
-      const won = S && S.phase === "end" && S.winners.some(w => s && w.id === s.id);
-      if (won || (S && S.phase === "rev" && S.winners.length && S.winners.some(w => s && w.id === s.id))) { p.body.position.y = Math.abs(Math.sin(t * 6)) * 0.35; p.armL.rotation.z = -2.6; p.armR.rotation.z = 2.6; }
+      const won = S && (S.phase === "end" || S.phase === "rev") && S.winners.some(w => s && w.id === s.id);
+      if (won) { p.body.position.y = Math.abs(Math.sin(t * 6)) * 0.35; p.armL.rotation.z = -2.6; p.armR.rotation.z = 2.6; }
       switch (a.kind) {
         case "sit": if (e < 0.5) { st.av.position.y = 0.06 + (1 - e / 0.5) * 0.8; } break;
         case "good": if (e < 1.2) { p.body.position.y = Math.abs(Math.sin(e * 8)) * 0.2 * (1 - e / 1.2); tint(st.av, C.green, 0.5 * (1 - e / 1.2)); } else if (e < 1.3) tint(st.av, "#000", 0); break;
@@ -200,8 +272,18 @@ export function createStage(parent, rows, h) {
           else { st.av.visible = false; st.sprite.visible = false; }
           break;
         case "wave": if (e < 2) p.armR.rotation.z = 2.4 + Math.sin(e * 12) * 0.4; break;
-        case "clap": if (e < 2) { const c = Math.abs(Math.sin(e * 10)); p.armL.rotation.set(-1.2, 0, -0.5 * c); p.armR.rotation.set(-1.2, 0, 0.5 * c); } break;
+        case "clap": case "bravo": if (e < 2) { const c = Math.abs(Math.sin(e * 10)); p.armL.rotation.set(-1.2, 0, -0.5 * c); p.armR.rotation.set(-1.2, 0, 0.5 * c); } break;
         case "dance": if (e < 2.4) { p.body.rotation.z = Math.sin(e * 8) * 0.25; p.armL.rotation.z = -1.5 - Math.sin(e * 8) * 0.6; p.armR.rotation.z = 1.5 - Math.sin(e * 8) * 0.6; p.body.position.y = Math.abs(Math.sin(e * 8)) * 0.12; } break;
+        case "lol": if (e < 2) { p.body.rotation.x = -0.25 + Math.sin(e * 20) * 0.05; p.armL.rotation.set(-0.6, 0, -0.3); p.armR.rotation.set(-0.6, 0, 0.3); } break;
+        case "ohno": if (e < 2) { p.armL.rotation.z = -2.9; p.armR.rotation.z = 2.9; p.head.rotation.y = Math.sin(e * 6) * 0.3; mood(st.av, "panic"); } break;
+        case "think": if (e < 2.4) { p.armR.rotation.set(-1.9, 0, -0.5); p.head.rotation.set(0.15, 0, 0.2 + Math.sin(e * 2) * 0.05); } break;
+        case "facepalm": if (e < 2) { p.armR.rotation.set(-2.3, 0, -0.35); p.head.rotation.x = 0.35; mood(st.av, "sad"); } break;
+        case "cry": if (e < 2.4) { p.armL.rotation.set(-2, 0, 0.3); p.armR.rotation.set(-2, 0, -0.3); p.head.rotation.x = 0.3; p.body.position.y = Math.abs(Math.sin(e * 14)) * 0.03; mood(st.av, "sad"); } break;
+        case "love": if (e < 2) { p.armL.rotation.set(-1.4, 0, 0.6); p.armR.rotation.set(-1.4, 0, -0.6); p.body.rotation.z = Math.sin(e * 5) * 0.12; } break;
+        case "flex": if (e < 2) { const f = 0.2 + Math.abs(Math.sin(e * 6)) * 0.3; p.armL.rotation.set(0, 0, -1.6 - f); p.armR.rotation.set(0, 0, 1.6 + f); p.body.position.y = 0.05; } break;
+        case "yodel": if (e < 2.6) { p.armL.rotation.set(-2.1, 0, 0.5); p.armR.rotation.set(-2.1, 0, -0.5); p.head.rotation.x = -0.35 + Math.sin(e * 9) * 0.08; mood(st.av, "panic"); } break; // mains en porte-voix
+        case "salute": if (e < 2) { p.armR.rotation.set(0, 0, 2.3); p.armR.rotation.x = -0.6; p.body.position.y = 0.04; } break;
+        case "shrug": if (e < 1.8) { const u = Math.min(1, e * 4); p.armL.rotation.z = -0.12 - u * 0.9; p.armR.rotation.z = 0.12 + u * 0.9; p.head.rotation.z = 0.2 * u; } break;
       }
     });
     renderer.render(scene, cam);
@@ -215,12 +297,12 @@ export function createStage(parent, rows, h) {
   };
 }
 
-// Petit aperçu qui tourne, pour l'écran de création de personnage.
+// Petit aperçu qui tourne, pour l'écran de création de personnage. canvas conservé pour la photo souvenir.
 export function createPreview(parent) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; parent.appendChild(renderer.domElement);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
-  cam.position.set(0, 1.25, 4.4); cam.lookAt(0, 0.85, 0);
+  cam.position.set(0, 1.45, 5); cam.lookAt(0, 1.0, 0);
   scene.add(new THREE.HemisphereLight("#ffe7c2", "#2a160b", 1.8));
   const key = new THREE.DirectionalLight("#fff1d6", 1.8); key.position.set(2, 4, 5); scene.add(key);
   const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.3, 24), toon(C.mustard)); stool.position.y = 0.17; scene.add(stool);
@@ -238,7 +320,8 @@ export function createPreview(parent) {
     renderer.render(scene, cam);
   })();
   return {
-    setSkin(s) { if (av) scene.remove(av); av = buildAvatar(s); av.position.y = 0.2; scene.add(av); },
+    setSkin(s, sign) { if (av) scene.remove(av); av = buildAvatar(s, { sign }); av.position.y = 0.2; scene.add(av); },
+    photo() { renderer.render(scene, cam); return el.toDataURL("image/png"); },
     destroy() { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); el.remove(); },
   };
 }
