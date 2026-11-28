@@ -45,10 +45,10 @@ function sector(rIn, rOut, a, depth) {
 export function createStage(parent, rows, h, quality = {}) {
   const low = !!quality.low;
   const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: low ? "low-power" : "high-performance" });
-  renderer.setPixelRatio(low ? 1 : Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(low ? 1 : Math.min(Math.max(devicePixelRatio, 1.5), 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   parent.appendChild(renderer.domElement);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(C.dark); scene.fog = new THREE.Fog(C.dark, 26, 48);
-  const cam = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
+  const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 90);
 
   const hemi = new THREE.HemisphereLight("#ffe7c2", "#2a160b", 1.6); scene.add(hemi);
   const key = new THREE.DirectionalLight("#fff1d6", 1.6); key.position.set(3, 10, 12); scene.add(key);
@@ -94,11 +94,13 @@ export function createStage(parent, rows, h, quality = {}) {
   const chairSeatG = new THREE.BoxGeometry(0.72, 0.1, 0.55), chairBackG = new THREE.BoxGeometry(0.72, 0.6, 0.08);
   // figurants : silhouettes simples et grisées, pour que la salle ne paraisse pas vide
   const extraM = toon("#6b5546"), extraBodyG = new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), extraHeadG = new THREE.SphereGeometry(0.24, 10, 8);
+  const riserM = toon("#c4541c");
   let k = 0;
   rows.forEach((n, ri) => {
     const R = R0 + ri * RGAP, y = ri * RISE + 0.05, step = SPACING / R, half = ((n - 1) / 2) * step;
-    const tier = new THREE.Mesh(sector(R - 0.78, R + 0.78, half + step * 0.9, y), toon(ri % 2 ? "#5a3520" : "#6b3f24")); scene.add(tier);
-    const lip = new THREE.Mesh(sector(R - 0.8, R - 0.72, half + step * 0.9, y + 0.02), toon(C.orange)); scene.add(lip);
+    // marche : dessus brun, côtés (contremarche) orange. Elle déborde de 15 cm devant la marche précédente :
+    // les parois ne sont jamais au même endroit, donc plus de scintillement entre deux rangées.
+    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 0.9, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); scene.add(tier);
     for (let c = 0; c < n; c++, k++) {
       const a = -half + c * step, g = new THREE.Group();
       g.position.set(R * Math.sin(a), y, -R * Math.cos(a)); g.rotation.y = -a;

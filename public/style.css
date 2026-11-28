@@ -17,7 +17,7 @@ button{cursor:pointer}
 
 /* écran cathodique : lignes de balayage + vignette, par-dessus tout, sans bloquer les clics */
 .crt{position:fixed;inset:0;pointer-events:none;z-index:50;
-  background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(10,5,2,.55) 100%)}
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.08) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(10,5,2,.55) 100%)}
 @media (prefers-reduced-motion:no-preference){.crt{animation:flick 6s infinite steps(1)}}
 @keyframes flick{0%,97%{opacity:1}98%{opacity:.85}}
 
