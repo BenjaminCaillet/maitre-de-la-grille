@@ -314,7 +314,7 @@ function speakFor(prev, S) {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
     const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`) + (S.ann.kind === "tf" ? " " + line("tf", "Vrai ou faux ?") : "");
-    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, 1500, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
+    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, 2700, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
   }
   if (prev.phase !== "q" && S.phase === "q") {
     if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question (si enregistrée)
@@ -500,14 +500,14 @@ function rulesHTML() {
 function wheelHTML() {
   const W = S.ann.wheel && S.ann.wheel.length ? S.ann.wheel : [S.ann.cat], n = W.length, seg = 360 / n, idx = Math.max(0, W.indexOf(S.ann.cat));
   const cols = ["#e2611f", "#e7a72a", "#2f7d74", "#8c3b2a", "#6b8f3a", "#5a3d7a", "#c8372d", "#2c4a7a"];
-  const end = 360 * 5 - (idx + 0.5) * seg, elapsed = Math.max(0, 2500 - (S.ann.until - (Date.now() + off))) / 1000;
+  const end = 360 * 4 - (idx + 0.5) * seg, elapsed = Math.max(0, (S.ann.dur || 4200) - (S.ann.until - (Date.now() + off))) / 1000;
   const pt = a => [100 + 96 * Math.sin(a * Math.PI / 180), 100 - 96 * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1)).join(",");
   const short = t => t.length > 13 ? t.slice(0, 12) + "…" : t;
   const slices = W.map((c, i) => { const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2;
     return `<path d="M100,100 L${pt(a0)} A96,96 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1)} Z" fill="${n === 1 ? cols[0] : cols[i % cols.length]}" stroke="#3b2416" stroke-width="2"/>` +
       `<text transform="rotate(${mid} 100 100)" x="100" y="30" text-anchor="middle" font-size="${n > 6 ? 9 : 11}" font-weight="700" fill="#f2e3c6">${esc(short(c))}</text>`; }).join("");
   return `<div class="mid ann"><div class="wheel" style="--end:${end}deg;animation-delay:-${elapsed}s"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="spin" style="animation-delay:-${elapsed}s">${slices}<circle cx="100" cy="100" r="14" fill="#3b2416"/></g><polygon points="92,0 108,0 100,16" fill="#f2e3c6" stroke="#3b2416" stroke-width="2"/></svg></div>
-    <div class="flip" style="animation-delay:${Math.max(0, 1.9 - elapsed)}s"><span>${esc(S.ann.cat)}</span></div></div>`;
+    <div class="flip" style="animation-delay:${Math.max(0, 3.2 - elapsed)}s"><span>${esc(S.ann.cat)}</span></div></div>`;
 }
 function nextThemeHTML() {
   if (!S.catChoices || !S.catChoices.length || (S.pickMode !== "vote" && S.pickMode !== "random") || S.winners.length) return "";

@@ -96,9 +96,14 @@ const flowers = col => canvasTex("flo" + col, 128, 128, (g, w, h) => {
 function starPath(g, cx, cy, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); }
 const FLAGS = {
   3: g => { g.fillStyle = "#da291c"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 12, 12, 40); g.fillRect(12, 26, 40, 12); },
-  4: g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 32, 64); g.fillStyle = "#d52b1e"; g.fillRect(32, 0, 32, 64); // Valais : 13 étoiles de couleurs alternées
-    const P = [[12, 10], [12, 22], [12, 34], [12, 46], [22, 56], [22, 16], [22, 40], [42, 16], [42, 40], [42, 56], [52, 10], [52, 22], [52, 34]];
-    P.forEach(([x, y]) => { g.fillStyle = x < 32 ? "#d52b1e" : "#fff"; starPath(g, x, y, 5); }); },
+  4: g => { // Valais : blanc à la hampe, rouge au battant, 13 étoiles en 3 colonnes (4-5-4) de la couleur opposée au fond
+    g.fillStyle = "#fff"; g.fillRect(0, 0, 32, 64); g.fillStyle = "#e8423f"; g.fillRect(32, 0, 32, 64);
+    const Y4 = [14.3, 26.3, 38.2, 50.2], Y5 = [9.1, 21.1, 33.1, 45, 57];
+    g.fillStyle = "#e8423f"; Y4.forEach(y => starPath(g, 14.6, y, 6.6));
+    g.fillStyle = "#fff"; Y4.forEach(y => starPath(g, 49.5, y, 6.6));
+    for (const [x0, col] of [[0, "#e8423f"], [32, "#fff"]]) { // étoiles du milieu, coupées en deux par la ligne de partage
+      g.save(); g.beginPath(); g.rect(x0, 0, 32, 64); g.clip(); g.fillStyle = col; Y5.forEach(y => starPath(g, 32, y, 6.6)); g.restore();
+    } },
   5: g => { g.fillStyle = "#111"; g.fillRect(0, 0, 64, 32); g.fillStyle = "#fff"; g.fillRect(0, 32, 64, 32); },
   6: g => { g.fillStyle = "#d52b1e"; g.fillRect(0, 0, 64, 32); g.fillStyle = "#0a3a8c"; g.fillRect(0, 32, 64, 32); },
   7: g => { g.fillStyle = "#0a5bb5"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(64, 64); g.closePath(); g.fill(); },
