@@ -282,7 +282,10 @@ function placeSay() {
   if (!sayEl || sayEl.hidden) return;
   if (Date.now() > sayUntil || screen !== "room") { sayEl.hidden = true; return; }
   const p = stage && stage.hostScreen ? stage.hostScreen() : null;
-  if (p) { sayEl.classList.remove("fixed"); sayEl.style.left = Math.max(130, Math.min(innerWidth - 130, p.x)) + "px"; sayEl.style.top = p.y + "px"; }
+  if (p) { // jamais sous l'écran de la télé : si la tête de Gégé est trop haute, la bulle descend juste sous l'écran
+    const tv = $(".tv"), floor = tv ? tv.getBoundingClientRect().bottom + sayEl.offsetHeight + 16 : 0;
+    sayEl.classList.remove("fixed"); sayEl.style.left = Math.max(130, Math.min(innerWidth - 130, p.x)) + "px"; sayEl.style.top = Math.max(p.y, floor) + "px";
+  }
   else sayEl.classList.add("fixed");
 }
 setInterval(placeSay, 200); // filet de sécurité si l'image 3D est en pause

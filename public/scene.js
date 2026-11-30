@@ -35,6 +35,16 @@ function raysDisc() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const heartTex = [];
+// marathon : le score à la place des cœurs (et la carte du joker s'il reste)
+function scoreTex(pts, joker) {
+  const key = "s" + pts + (joker ? "j" : "");
+  if (heartTex[key]) return heartTex[key];
+  const c = document.createElement("canvas"); c.width = 168; c.height = 40; const g = c.getContext("2d"), w = joker ? 128 : 168;
+  g.fillStyle = C.brown; g.beginPath(); g.roundRect(4, 4, w - 8, 32, 14); g.fill();
+  g.fillStyle = C.mustard; g.font = 'bold 24px "Archivo Narrow", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(pts + " pts", w / 2, 21);
+  if (joker) { g.fillStyle = C.cream; g.strokeStyle = C.brown; g.lineWidth = 3; g.beginPath(); g.roundRect(136, 4, 26, 32, 5); g.fill(); g.stroke(); g.fillStyle = C.red; g.fillText("J", 149, 21); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (heartTex[key] = t);
+}
 // cœurs au-dessus de la tête, et une petite carte « J » tant que le joker n'est pas utilisé
 function hearts(n, joker) {
   const key = n + (joker ? "j" : "");
@@ -138,7 +148,7 @@ export function createStage(parent, rows, h, quality = {}) {
     if (!S || S.phase === "lobby" || S.phase === "wait") {
       big("Le Roi du Gradin", 200, 92, C.mustard); txt(S ? "Salle " + S.code + " · " + S.count + " candidats" : "", W / 2, 330, 40, C.cream);
     } else if (S.phase === "ann") {
-      txt("Et maintenant…", W / 2, 150, 44, C.cream); big(S.ann.cat, 280, 78, C.mustard);
+      txt("Le Roi du Gradin", W / 2, 140, 44, C.cream); big("Question " + S.round + (S.maxQ ? " / " + S.maxQ : ""), 280, 84, C.mustard);
     } else if (S.phase === "end") {
       const w = S.winners || [], tw = S.winTeam >= 0 && S.teams ? S.teams[S.winTeam] : null;
       txt(tw ? "Victoire de l’équipe" : w.length > 1 ? "Égalité !" : "Roi du gradin", W / 2, 140, 48, C.cream);
@@ -289,7 +299,8 @@ export function createStage(parent, rows, h, quality = {}) {
       st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : s && S.teams && s.team != null && S.teams[s.team] ? teamM(S.teams[s.team].col) : chairBackM;
       st.extra.visible = fill && !s && !burnt.has(i) && !closed && (i * 7) % 3 !== 0; // pas tous les sièges : un public clairsemé
       st.sprite.visible = !!s && S.phase !== "lobby" && st.av.visible;
-      if (s) { st.sprite.map = null; st.sprite.material.map = hearts(Math.max(0, s.h), !!(S.opts && S.opts.joker && !s.joker && S.phase !== "end")); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
+      if (s) { st.sprite.map = null; const jk = !!(S.opts && S.opts.joker && !s.joker && S.phase !== "end");
+        st.sprite.material.map = S.maxQ ? scoreTex(s.score || 0, jk) : hearts(Math.max(0, s.h), jk); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
       if (s && S.phase === "rev" && prev && prev.phase === "q") st.anim = { t0: now, kind: s.lost ? (s.h <= 0 ? "eject" : "hit") : "good" };
       if (s && (S.phase === "ann" || S.phase === "q") && prev && prev.phase === "rev") { st.anim = { t0: now, kind: "" }; if (st.av) { st.av.visible = true; tint(st.av, "#000", 0); } }
     });
