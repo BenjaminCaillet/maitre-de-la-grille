@@ -410,7 +410,8 @@ const ALL = BASE.concat(
   require("./questions/monde-1"), require("./questions/monde-2"),
   require("./questions/monde-3"), require("./questions/monde-4"),
   require("./questions/anime"),
-  require("./questions/extra-1"), // lot 1 : Littérature, Maths, Informatique, Espace, Inventions
+  require("./questions/extra-1"),
+  require("./questions/extra-2"), // lot 2 : Mythologie, Jeux vidéo, Suisse, Corps humain // lot 1 : Littérature, Maths, Informatique, Espace, Inventions
   require("./questions/openquizzdb"), // 2 300 questions d'OpenQuizzDB (CC BY-SA 4.0, scripts/openquizzdb.js)
   require("./questions/drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
   require("./questions/formes"), // silhouettes de pays (scripts/formes.js)
