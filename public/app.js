@@ -452,7 +452,7 @@ function room() {
     S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
     canFull && `<button class="chip" id="tvm">${document.fullscreenElement || document.webkitFullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button>`,
     seated && `<button class="chip${panel === "emotes" ? " on" : ""}" data-p="emotes">Réagir</button>`,
-    `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Réglages</button>`,
+    `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Paramètres</button>`,
     '<button class="chip" id="quit">Quitter</button>',
   ].filter(Boolean).join("");
   h += `<div class="dock">${ctl || "<span></span>"}<div class="side">${chips}</div></div>`;
@@ -580,7 +580,7 @@ function panelHTML(hostLobby, seated) {
   }
   if (panel === "settings") {
     const v = A.volumes();
-    return `<div class="sheet small-sheet" role="dialog" aria-label="Réglages"><div class="th-head"><b>Réglages</b></div>
+    return `<div class="sheet small-sheet" role="dialog" aria-label="Paramètres"><div class="th-head"><b>Paramètres</b></div>
       <button class="btn ghost small" id="mute">${A.isMuted() ? "Activer le son" : "Couper le son"}</button>
       <label class="lab" for="vm">Musique${A.nowPlaying() ? ` <small>· ♪ ${esc(A.nowPlaying())}</small>` : ""}</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
       <label class="lab" for="vs">Effets</label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}">
