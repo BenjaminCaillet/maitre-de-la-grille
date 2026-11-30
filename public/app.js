@@ -30,7 +30,9 @@ let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", last
 let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
 // réglages d'affichage, propres à l'appareil
 let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", "high") === "low" ? "low" : "high";
-const use3D = () => GL;
+// la 3D peut aussi lâcher en cours de route (carte graphique saturée, contexte WebGL perdu) : on la relance, puis on bascule en plan 2D
+let glFail = !GL, glLost = 0;
+const use3D = () => GL && !glFail;
 document.documentElement.dataset.text = textSize;
 
 document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
@@ -88,7 +90,7 @@ function loge(editing) {
   </div>
   <div id="lerr"></div>
   <button class="btn" id="go" style="margin-top:14px">${editing ? "Enregistrer" : "Entrer sur le plateau"}</button></div>`;
-  if (use3D()) { preview = createPreview($("#pv")); preview.setSkin(skin, signTxt); }
+  if (use3D()) { try { preview = createPreview($("#pv")); preview.setSkin(skin, signTxt); } catch (e) { preview = null; } }
   const refresh = () => { traits(); preview && preview.setSkin(skin, signTxt); };
   const traits = () => {
     $("#traits").innerHTML = ORDER.map(k => {
@@ -205,7 +207,18 @@ function ensureStage() {
   document.body.classList.add("inroom");
   if (!use3D() || stage) return;
   stageEl.hidden = false;
-  stage = createStage(stageEl, S.rows, {
+  try { stage = makeStage(); } catch (e) { console.warn("3D indisponible", e); stage = null; glFail = true; stageEl.hidden = true; }
+}
+function stageLost() { // contexte WebGL perdu : on reconstruit la salle en 3D légère, et après 3 pertes on passe au plan 2D
+  glLost++; if (stage) { try { stage.destroy(); } catch {} stage = null; }
+  stageEl.innerHTML = ""; stageEl.hidden = true;
+  if (quality !== "low") { quality = "low"; pref.set("quality", "low"); }
+  if (glLost >= 3) glFail = true;
+  setTimeout(() => { if (S && screen === "room") room(); }, 1200);
+}
+function makeStage() {
+  return createStage(stageEl, S.rows, {
+    onLost: stageLost,
     onSeat(i, touch) {
       if (!S) return; const s = S.seats[i];
       if (S.canSet && s && S.phase === "lobby" && i !== S.mine) { if (confirm(`Retirer ${s.name} du plateau ?`)) send({ t: "kick", seat: i }); return; }
@@ -428,7 +441,7 @@ function room() {
     if (rev && S.isHost && !S.winners.length) ctl = challengeButtons();
   }
   h += "</div></div>";
-  if (!use3D()) h += flat();
+  if (!use3D()) h += flat() + `<p class="nogl">${GL ? "La 3D s’est arrêtée sur cet appareil (carte graphique saturée). Recharge la page pour la relancer." : "La 3D ne démarre pas sur ce navigateur. Vérifie que l’accélération graphique est activée (Chrome : Paramètres, Système), puis recharge la page."}</p>`;
   const seated = S.mine >= 0;
   const hostLobby = S.canSet && S.phase === "lobby" && S.allCats;
   const chips = [
@@ -532,7 +545,7 @@ function panelHTML(hostLobby, seated) {
     const O = S.opts, seg = (k, vals, unit) => vals.map(v => `<button class="seg${O[k] === v ? " on" : ""}" data-o="${k}" data-v="${v}">${v}${unit}</button>`).join("");
     const tog = (k, label, help) => `<label class="tog"><input type="checkbox" data-t="${k}"${O[k] ? " checked" : ""}><span><b>${label}</b><small>${help}</small></span></label>`;
     const teamSeg = [[0, "Sans"], [2, "2"], [3, "3"], [4, "4"]].map(([v, l]) => `<button class="seg${(O.teams || 0) === v ? " on" : ""}" data-o="teams" data-v="${v}">${l}</button>`).join("");
-    return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span>le joker est activé d’office</span></div>
+    return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span></span></div>
       <p class="lab">Temps de réponse</p><div class="segs">${seg("think", [10, 15, 20], " s")}</div>
       <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 8], "")}</div>
       <p class="lab">Équipes <small>· chaque candidat choisit la sienne dans le hall</small></p><div class="segs">${teamSeg}</div>

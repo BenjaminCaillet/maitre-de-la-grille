@@ -371,6 +371,7 @@ export function createStage(parent, rows, h, quality = {}) {
     return { x: r.left + (tmp.x + 1) / 2 * r.width, y: r.top + (1 - tmp.y) / 2 * r.height };
   }
   const el = renderer.domElement;
+  el.addEventListener("webglcontextlost", ev => { ev.preventDefault(); cancelAnimationFrame(raf); raf = -1; if (h.onLost) setTimeout(h.onLost, 0); });
   el.addEventListener("pointermove", ev => {
     look.set((ev.clientX / innerWidth) * 2 - 1, (ev.clientY / innerHeight) * 2 - 1);
     if (ev.pointerType !== "mouse") return;
@@ -384,6 +385,7 @@ export function createStage(parent, rows, h, quality = {}) {
 
   let last = 0, lastShot = "";
   function animate() {
+    if (raf === -1) return; // contexte perdu : la salle va être reconstruite
     raf = requestAnimationFrame(animate);
     const t = clock.getElapsedTime(), dt = Math.min(0.05, t - last); last = t;
     // caméra : coupe franche quand on change de plan (comme en régie), puis léger mouvement à l'intérieur du plan

@@ -284,3 +284,4 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .vt.on{background:var(--mustard)}
 .vt:disabled{cursor:default}
 .vt b{color:var(--orange);margin-left:4px}
+.nogl{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:min(560px,calc(100% - 24px));margin:0;background:var(--paper);color:var(--brown);border:3px solid var(--brown);border-radius:12px;padding:6px 12px;font-size:14px;text-align:center}
