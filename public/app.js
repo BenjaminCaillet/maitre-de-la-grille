@@ -73,11 +73,9 @@ function loge(editing) {
   fixLocks();
   let signTxt = me ? me.sign : get("sign") || "";
   app.innerHTML = `<h1 class="logo">${GAME}</h1><div class="stripes"></div>
-  <p class="tag">${editing ? "Retouche ton personnage." : "Choisis un pseudo, habille ton personnage, et installe-toi dans les gradins."}</p>
   <div class="panel"><h2>La loge</h2><div class="loge">
-    <div><div class="preview" id="pv">${use3D() ? "<small>Glisse pour le faire tourner</small>" : ""}</div>
-      ${use3D() ? '<button class="btn ghost small" id="photo" style="margin-top:8px">Photo souvenir</button>' : ""}
-      <p class="note">${have.size ? have.size + " badge" + (have.size > 1 ? "s" : "") + ". " : ""}Couronne, trophée, baguette étoile et mégaphone se débloquent avec les badges (voir ta fiche).</p></div>
+    <div><div class="preview" id="pv"></div>
+      ${use3D() ? '<button class="btn ghost small" id="photo" style="margin-top:8px">Photo souvenir</button>' : ""}</div>
     <div>
       <label class="lab" for="nm">Pseudo</label>
       <input class="field" id="nm" maxlength="16" autocomplete="nickname" value="${esc(name)}" placeholder="Ton pseudo">
@@ -167,8 +165,7 @@ function home() {
   screen = "home"; leaveStage(); banner(); A.music("lobby");
   let h = `<h1 class="logo">${GAME}</h1><div class="stripes"></div><p class="tag">Trois cœurs. Quinze secondes. Un seul restera debout.</p>
   <div class="panel me"><span>Tu joues en tant que <b>${esc(me.name)}</b>${me.wins ? ` · ${me.wins} victoire${me.wins > 1 ? "s" : ""}` : ""}</span><span><button class="linkish" id="edit">Modifier mon personnage</button> · <button class="linkish" id="out">Changer de joueur</button></span></div>
-  <div class="panel"><h2>Lancer une émission</h2><div class="row2"><button class="btn" id="create">Je présente</button><button class="btn alt" id="createAuto">Partie automatique</button></div>
-  <p class="note"><b>Je présente</b> : tu poses les questions et tu ne joues pas. <b>Partie automatique</b> : Gégé, le présentateur virtuel, anime l’émission et tu joues avec les autres.</p></div>
+  <div class="panel"><h2>Lancer une émission</h2><div class="row2"><button class="btn" id="create">Je présente</button><button class="btn alt" id="createAuto">Partie automatique</button></div></div>
   <div class="panel"><h2>Rejoindre les gradins</h2>`;
   const fiche = profileHTML();
   if (!rooms.length) h += '<p class="note">Aucun plateau public ouvert pour l’instant.</p>';
@@ -538,8 +535,7 @@ function panelHTML(hostLobby, seated) {
     return `<div class="sheet" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
       <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button></div>
-      <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div>
-      <p class="note">Il faut au moins un thème. Une question déjà posée ne revient pas de la soirée.</p></div>`;
+      <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div></div>`;
   }
   if (panel === "opts" && hostLobby) {
     const O = S.opts, seg = (k, vals, unit) => vals.map(v => `<button class="seg${O[k] === v ? " on" : ""}" data-o="${k}" data-v="${v}">${v}${unit}</button>`).join("");
@@ -565,18 +561,17 @@ function panelHTML(hostLobby, seated) {
   if (panel === "bots" && hostLobby) {
     const nb = S.seats.filter(s => s && s.bot).length, free = S.openSeats - S.count;
     return `<div class="sheet small-sheet" role="dialog" aria-label="Bots"><div class="th-head"><b>Bots de test</b><span>${nb} bot${nb > 1 ? "s" : ""}</span></div>
-      <p class="note">Pour essayer une salle pleine : les bots répondent avec un niveau variable et réagissent parfois. Ils ne comptent pas dans les statistiques.</p>
       <div class="emos"><button class="chip" data-b="5"${free ? "" : " disabled"}>+ 5 bots</button><button class="chip" data-b="20"${free ? "" : " disabled"}>+ 20 bots</button>
       <button class="chip" data-b="fill"${free ? "" : " disabled"}>Remplir (${free})</button><button class="chip" data-b="clear"${nb ? "" : " disabled"}>Retirer les bots</button></div></div>`;
   }
   if (panel === "invite" && (S.isHost || S.autoHost)) {
     const url = location.origin + "/s/" + S.code;
     return `<div class="sheet invite" role="dialog" aria-label="Inviter"><div class="th-head"><b>Inviter des candidats</b><span>${esc(S.code)}</span></div>
-      <div class="inv"><div id="qr" class="qr"></div><div><p class="note">Scanne le code ou ouvre ce lien :</p><p class="url">${esc(url)}</p><button class="btn ghost small" id="copy">Copier le lien</button></div></div></div>`;
+      <div class="inv"><div id="qr" class="qr"></div><div><p class="url">${esc(url)}</p><button class="btn ghost small" id="copy">Copier le lien</button></div></div></div>`;
   }
   if (panel === "emotes" && seated) {
     return `<div class="sheet small-sheet" role="dialog" aria-label="Réactions"><div class="emos">${EMOTE_LIST.map(([e, l], i) => `<button class="chip" data-e="${e}">${l}${i < 9 ? ` <kbd>${i + 1}</kbd>` : ""}</button>`).join("")}</div>
-      <p class="lab">Messages rapides</p><div class="emos quickmsg">${QUICK.map((t, i) => `<button class="chip" data-qm="${i}">${esc(t)}</button>`).join("")}</div><p class="note">Touches 1 à 9 quand le panneau est ouvert (hors question).</p></div>`;
+      <p class="lab">Messages rapides</p><div class="emos quickmsg">${QUICK.map((t, i) => `<button class="chip" data-qm="${i}">${esc(t)}</button>`).join("")}</div></div>`;
   }
   if (panel === "settings") {
     const v = A.volumes();
@@ -587,7 +582,7 @@ function panelHTML(hostLobby, seated) {
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
       ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
-      <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>      <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre, V ou F en vrai ou faux, J pour le joker${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
+      <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div></div>`;
   }
   return "";
 }
