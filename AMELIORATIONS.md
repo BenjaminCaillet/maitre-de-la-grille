@@ -61,7 +61,7 @@ Les règles du jeu ne changent pas. Tout ce qui touche au déroulé est une **op
 - [x] 44 Taille du texte (3 tailles)
 - [x] 45 Sous-titres des sons
 - [x] 46 Raccourcis clavier (A-D / 1-4 répondre, Espace action du présentateur, 1-9 émotes, Échap fermer)
-- [x] 47 Affichage 3D / 3D légère / 2D
+- [x] 47 Affichage 3D / 3D légère (le plan 2D a été retiré)
 
 ### Technique
 - [x] 48 Tests automatiques (7 scénarios) lancés sur GitHub à chaque envoi

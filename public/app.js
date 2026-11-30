@@ -30,7 +30,7 @@ let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", last
 let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
 // réglages d'affichage, propres à l'appareil
 let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", "high") === "low" ? "low" : "high";
-// la 3D peut aussi lâcher en cours de route (carte graphique saturée, contexte WebGL perdu) : on la relance, puis on bascule en plan 2D
+// la 3D peut aussi lâcher en cours de route (carte graphique saturée, contexte WebGL perdu) : on la relance ; après 3 pertes, on invite à recharger
 let glFail = !GL, glLost = 0;
 const use3D = () => GL && !glFail;
 document.documentElement.dataset.text = textSize;
@@ -209,7 +209,7 @@ function ensureStage() {
   stageEl.hidden = false;
   try { stage = makeStage(); } catch (e) { console.warn("3D indisponible", e); stage = null; glFail = true; stageEl.hidden = true; }
 }
-function stageLost() { // contexte WebGL perdu : on reconstruit la salle en 3D légère, et après 3 pertes on passe au plan 2D
+function stageLost() { // contexte WebGL perdu : on reconstruit la salle en 3D légère, et après 3 pertes on invite à recharger la page
   glLost++; if (stage) { try { stage.destroy(); } catch {} stage = null; }
   stageEl.innerHTML = ""; stageEl.hidden = true;
   if (quality !== "low") { quality = "low"; pref.set("quality", "low"); }
@@ -287,7 +287,7 @@ function placeSay() {
   if (p) { sayEl.classList.remove("fixed"); sayEl.style.left = Math.max(130, Math.min(innerWidth - 130, p.x)) + "px"; sayEl.style.top = p.y + "px"; }
   else sayEl.classList.add("fixed");
 }
-setInterval(placeSay, 200); // en 2D (pas d image 3D), on la recale quand même régulièrement
+setInterval(placeSay, 200); // filet de sécurité si l'image 3D est en pause
 function say(text, delay = 0, spoken, clips) {
   const mode = voiceNow(); if (mode === "off") return;
   clips = (clips || []).filter(Boolean);
@@ -441,7 +441,7 @@ function room() {
     if (rev && S.isHost && !S.winners.length) ctl = challengeButtons();
   }
   h += "</div></div>";
-  if (!use3D()) h += flat() + `<p class="nogl">${GL ? "La 3D s’est arrêtée sur cet appareil (carte graphique saturée). Recharge la page pour la relancer." : "La 3D ne démarre pas sur ce navigateur. Vérifie que l’accélération graphique est activée (Chrome : Paramètres, Système), puis recharge la page."}</p>`;
+  if (!use3D()) h += `<div class="nogl" role="alert"><p>${GL ? "La 3D s’est arrêtée sur cet appareil (carte graphique saturée)." : "La 3D ne démarre pas sur ce navigateur. Vérifie que l’accélération graphique est activée (Chrome : Paramètres, Système)."}</p><button class="btn small" id="reload3d">Recharger la page</button></div>`;
   const seated = S.mine >= 0;
   const hostLobby = S.canSet && S.phase === "lobby" && S.allCats;
   const chips = [
@@ -473,11 +473,11 @@ function room() {
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => send({ t: "emote", e: b.dataset.e }));
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { panel = panel === b.dataset.p ? "" : b.dataset.p; room(); });
-  app.querySelectorAll(".flat .s").forEach(b => b.onclick = () => { const i = +b.dataset.s, s = S.seats[i]; if (S.canSet && s && S.phase === "lobby" && i !== S.mine) { if (confirm(`Retirer ${s.name} ?`)) send({ t: "kick", seat: i }); } else if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) send({ t: "sit", seat: i }); else if (i === S.mine && S.phase === "lobby") send({ t: "stand" }); });
   $("#quit").onclick = () => { ss.set("code", null); put("lastRoom", null); location.href = "/" + location.search; };
   if ($("#report")) $("#report").onclick = () => { const note = prompt("Qu’est-ce qui ne va pas ? (facultatif)") || ""; send({ t: "report", note }); };
   if ($("#adbtn")) $("#adbtn").onclick = () => send({ t: "ad" });
   if ($("#tvm")) $("#tvm").onclick = toggleFull;
+  if ($("#reload3d")) $("#reload3d").onclick = () => location.reload();
   bindPanel();
   fillTip(); tickClock(); fitStage();
 }
@@ -647,11 +647,6 @@ function answer(i) {
   if (!S || S.phase !== "q") return; const mineS = S.mine >= 0 && S.seats[S.mine];
   if (!mineS || mineS.h <= 0 || mineS.skip || i >= S.q.opts.length || Date.now() + off > S.q.deadline) return;
   sfx("click"); send({ t: "answer", i });
-}
-function flat() { // affichage 2D (sans WebGL, ou choisi dans les réglages)
-  let h = '<div class="flat" aria-label="Gradins">', k = 0; const burnt = new Set(S.burnt || []);
-  S.rows.forEach(n => { h += '<div class="r">'; for (let c = 0; c < n; c++, k++) { const s = S.seats[k], closed = k >= S.openSeats; h += s ? `<button class="s${k === S.mine ? " me" : ""}" data-s="${k}" title="${esc(s.name + (S.phase === "lobby" ? "" : " · " + "♥".repeat(Math.max(0, s.h))))}">${esc(s.name[0])}</button>` : `<button class="s free${burnt.has(k) ? " burnt" : ""}${closed ? " closed" : ""}" data-s="${k}" aria-label="Siège libre"${closed ? " disabled" : ""}></button>`; } h += "</div>"; });
-  return h + "</div>";
 }
 // la salle se cadre sous l'écran de la question
 function fitStage() { const tv = $(".tv"); if (stage && tv) stage.setInset(tv.getBoundingClientRect().bottom * 0.8); }

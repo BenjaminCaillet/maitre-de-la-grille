@@ -5,7 +5,7 @@ Quiz multijoueur façon plateau télé des années 70. Un présentateur ouvre le
 Toutes les fonctions (options du présentateur, émotes, invitation, accessibilité…) sont listées dans [AMELIORATIONS.md](AMELIORATIONS.md).
 
 - **Connexion** : un pseudo libre + un personnage créé dans « la loge ». Pas de compte, pas de mot de passe.
-- **3D** : Three.js, personnages construits par code (aucun modèle à télécharger). Repli 2D automatique si WebGL est indisponible.
+- **3D** : Three.js, personnages construits par code (aucun modèle à télécharger). Si la carte graphique lâche, la salle se relance en 3D légère.
 - **Son** : musique et bruitages synthétisés dans le navigateur (aucun fichier audio).
 - **Thèmes** : 20 catégories, le présentateur choisit celles de l'émission avant de commencer.
 - Le serveur fait foi (réponses, cœurs, éliminations) : impossible de tricher depuis le navigateur. Les parties vivent en mémoire.
