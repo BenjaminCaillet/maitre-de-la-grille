@@ -407,7 +407,14 @@ const BASE = [
 ];
 
 // questions internationales (dossier questions/), pour ne pas centrer le quiz sur un seul pays
-module.exports = BASE.concat(
+const ALL = BASE.concat(
   require("./questions/monde-1"), require("./questions/monde-2"),
   require("./questions/monde-3"), require("./questions/monde-4"),
+  require("./questions/drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
 );
+// anecdotes « Le saviez-vous ? » (questions/faits.js), rangées par texte exact de la question
+const FAITS = require("./questions/faits");
+for (const q of ALL) if (!q[4] && FAITS[q[1]]) q[4] = FAITS[q[1]];
+const orphan = Object.keys(FAITS).filter(k => !ALL.some(q => q[1] === k));
+if (orphan.length) console.warn("Anecdotes sans question correspondante :", orphan);
+module.exports = ALL;

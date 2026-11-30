@@ -81,6 +81,26 @@ COMMENT ENREGISTRER
   [outro-1]  C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !
   [outro-2]  Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !
 
+▸ QUESTION SURPRISE — Avant la question surprise (une par émission, sans enjeu). Complice, amusé.
+  [surprise-1]  Attention, attention ! Question surprise de Gégé ! Aucun cœur en jeu, c’est juste pour le plaisir !
+  [surprise-2]  Petite pause dans la tension : voici ma question surprise ! Personne ne sera éjecté, promis juré !
+
+▸ VRAI OU FAUX — Avant une question vrai ou faux (manche éclair). Rapide, enjoué.
+  [tf-1]  Manche éclair : vrai ou faux ? Pas le temps de réfléchir, suivez votre instinct !
+  [tf-2]  Vrai ou faux ? Une chance sur deux… mais laquelle ?
+
+▸ LE PLUS RAPIDE — Après une question : on salue le plus rapide à avoir bien répondu. Admiratif.
+  [fastest-1]  Mention spéciale pour la main la plus rapide du plateau !
+  [fastest-2]  Quelle vitesse ! Le projecteur est pour notre champion de la rapidité !
+
+▸ VICTOIRE D’ÉQUIPE — Mode équipes : la dernière équipe debout gagne. Fier, collectif.
+  [teamwin-1]  C’est une victoire d’équipe ! Les derniers debout portent haut les couleurs de leur clan !
+  [teamwin-2]  Une équipe entière sur le toit du gradin ! Bravo à tous ses membres !
+
+▸ FIN DU MARATHON — Mode marathon : fin des 20 questions, on annonce le classement aux points. Haletant.
+  [marathonend-1]  Fin du marathon ! Vingt questions, des points plein les poches : voici le classement !
+  [marathonend-2]  Le marathon est terminé ! Reprenez votre souffle, on compte les points !
+
 ▸ PRÉSENTATION — Petite phrase de présentation (sert de test dans les réglages). Sympathique.
   [hello-1]  Bonsoir, c’est Gégé ! Cravate ajustée, sourire réglé : je suis prêt pour l’émission !
 
@@ -169,10 +189,14 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
   [ann-culture-generale-1]  Un peu de tout, beaucoup de pièges : culture générale !
   [ann-culture-generale-2]  Thème culture générale : tout peut arriver !
 
+▸ Drapeaux
+  [ann-drapeaux-1]  Hissez les couleurs : thème drapeaux !
+  [ann-drapeaux-2]  Petit tour des mâts du monde entier : voici les drapeaux !
+
 
 3. FACULTATIF : LES QUESTIONS
 ------------------------------------------------------------
-Il y a 861 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
+Il y a 914 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
 d’amis : elles restent simplement affichées à l’écran. Les répliques ci-dessus suffisent pour l’ambiance.
 
-TOTAL : 78 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).
+TOTAL : 90 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).

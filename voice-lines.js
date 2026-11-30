@@ -67,6 +67,26 @@ const LINES = {
     "C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !",
     "Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !",
   ],
+  surprise: [
+    "Attention, attention ! Question surprise de Gégé ! Aucun cœur en jeu, c’est juste pour le plaisir !",
+    "Petite pause dans la tension : voici ma question surprise ! Personne ne sera éjecté, promis juré !",
+  ],
+  tf: [
+    "Manche éclair : vrai ou faux ? Pas le temps de réfléchir, suivez votre instinct !",
+    "Vrai ou faux ? Une chance sur deux… mais laquelle ?",
+  ],
+  fastest: [
+    "Mention spéciale pour la main la plus rapide du plateau !",
+    "Quelle vitesse ! Le projecteur est pour notre champion de la rapidité !",
+  ],
+  teamWin: [
+    "C’est une victoire d’équipe ! Les derniers debout portent haut les couleurs de leur clan !",
+    "Une équipe entière sur le toit du gradin ! Bravo à tous ses membres !",
+  ],
+  marathonEnd: [
+    "Fin du marathon ! Vingt questions, des points plein les poches : voici le classement !",
+    "Le marathon est terminé ! Reprenez votre souffle, on compte les points !",
+  ],
   hello: ["Bonsoir, c’est Gégé ! Cravate ajustée, sourire réglé : je suis prêt pour l’émission !"],
 };
 
@@ -91,6 +111,8 @@ const ANN = {
   "Inventions": ["Eurêka ! Thème inventions !", "Place aux génies du bricolage : voici les inventions !"],
   "Mythologie": ["Les dieux nous regardent : thème mythologie !", "Attention aux monstres : on passe à la mythologie !"],
   "Maths & logique": ["Calculatrices interdites : thème maths et logique !", "Musclez vos neurones : voici maths et logique !"],
+  "Drapeaux": ["Hissez les couleurs : thème drapeaux !", "Petit tour des mâts du monde entier : voici les drapeaux !"],
+  "Question surprise": ["Roulement de tambour… c’est la question surprise de Gégé !", "Surprise ! Celle-là, je l’ai écrite moi-même !"],
   "Culture générale": ["Un peu de tout, beaucoup de pièges : culture générale !", "Thème culture générale : tout peut arriver !"],
 };
 function announceLines(categories) {

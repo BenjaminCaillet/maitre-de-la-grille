@@ -20,7 +20,7 @@ function client(id, name, extra) {
 async function setup(n, opts) {
   const host = client("h" + Math.random(), "Hote"); await host.open;
   host.send({ t: "create" }); const s0 = await host.until(s => s.code);
-  if (opts) host.send({ t: "opts", opts });
+  host.send({ t: "opts", opts: { surprise: false, ...opts } }); // pas de question surprise : les tests comptent les cœurs
   const players = [];
   for (let i = 0; i < n; i++) { const p = client("p" + i + Math.random(), "Joueur" + i); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: i }); players.push(p); }
   await host.until(s => s.count === n);
@@ -142,7 +142,7 @@ test("partie automatique : un autre joueur ne peut rien régler", async () => {
   const ps = await p.until(s => s.code === s0.code);
   assert.equal(ps.canSet, false); assert.equal(ps.allCats, undefined);
   p.send({ t: "cats", cats: ["Sport"] }); p.send({ t: "start" }); await new Promise(r => setTimeout(r, 150));
-  assert.equal(owner.state.cats.length, 20); assert.equal(owner.state.phase, "lobby");
+  assert.equal(owner.state.cats.length, 21); assert.equal(owner.state.phase, "lobby");
   close([owner, p]);
 });
 
@@ -192,4 +192,108 @@ test("difficulté : seules les questions du niveau choisi sont posées", async (
     await host.until(s => s.phase === "rev");
   }
   close([host, ...players]);
+});
+
+// ---- options de jeu ajoutées ensuite ----
+const answerAll = (ps, room, right = true) => ps.forEach(p => p.send({ t: "answer", i: right ? room.correct : (room.correct + 1) % room.opts4.length }));
+async function round(host, i) { host.send({ t: "challenge" }); await host.until(s => s.phase === "q" && s.round === i); }
+
+test("joker : passer la question sans perdre de cœur, une seule fois par émission", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  await round(host, 1);
+  assert.equal(a.state.myJoker, true);
+  a.send({ t: "joker" }); await a.until(s => s.seats[s.mine].skip === true);
+  a.send({ t: "answer", i: 0 }); // une fois le joker joué, on ne peut plus répondre
+  b.send({ t: "answer", i: room.correct });
+  let s = await host.until(s => s.phase === "rev");
+  assert.equal(s.seats[0].h, 3, "pas de cœur perdu avec le joker"); assert.equal(s.seats[0].lost, false);
+  await round(host, 2);
+  assert.equal(a.state.myJoker, false, "le joker est déjà utilisé");
+  a.send({ t: "joker" }); await new Promise(r => setTimeout(r, 60));
+  s = await host.until(s => s.phase === "rev");
+  assert.equal(s.seats[0].h, 2, "deuxième question : le silence coûte un cœur");
+  close([host, a, b]);
+});
+
+test("cœur bonus : 3 bonnes réponses d'affilée rendent un cœur", async () => {
+  const { host, players: [a, b], room } = await setup(2, { bonusHeart: true, tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  await round(host, 1); answerAll([a], room, false); answerAll([b], room); await host.until(s => s.phase === "rev");
+  assert.equal(host.state.seats[0].h, 2);
+  for (let i = 2; i <= 4; i++) { await round(host, i); answerAll([a, b], room); await host.until(s => s.phase === "rev"); }
+  assert.equal(host.state.seats[0].h, 3, "le cœur perdu est rendu"); assert.equal(host.state.seats[0].bonus, true);
+  assert.equal(host.state.seats[1].h, 3, "jamais plus de 3 cœurs");
+  close([host, a, b]);
+});
+
+test("vrai ou faux : une question sur 4, deux choix", async () => {
+  const { host, players, room } = await setup(2, { tf: true, tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 4; i++) {
+    await round(host, i); const q = host.state.q;
+    if (i < 4) assert.equal(q.opts.length, 4);
+    else { assert.equal(q.kind, "tf"); assert.deepEqual(q.opts, ["Vrai", "Faux"]); assert.ok(q.prop); }
+    answerAll(players, room); await host.until(s => s.phase === "rev");
+  }
+  const q = host.state.q; assert.equal(q.correct === 0, q.prop === q.answer, "Vrai si la réponse proposée est la bonne");
+  close([host, ...players]);
+});
+
+test("équipes : chacun choisit, la dernière équipe debout gagne", async () => {
+  const { host, players, room } = await setup(4, { teams: 2 });
+  const [a, b, c, d] = players;
+  a.send({ t: "team", team: 0 }); b.send({ t: "team", team: 0 }); c.send({ t: "team", team: 1 }); d.send({ t: "team", team: 1 });
+  await host.until(s => s.seats[0].team === 0 && s.seats[1].team === 0 && s.seats[2].team === 1 && s.seats[3].team === 1);
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 3; i++) { await round(host, i); answerAll([a, b], room); await host.until(s => s.phase === "rev" || s.phase === "end"); }
+  const end = await host.until(s => s.phase === "end");
+  assert.equal(end.winTeam, 0); assert.deepEqual(end.winners.map(w => w.name).sort(), ["Joueur0", "Joueur1"]);
+  close([host, ...players]);
+});
+
+test("marathon : pas d'éjection, 20 questions, le meilleur score gagne", async () => {
+  const { host, players: [a, b], room } = await setup(2, { marathon: true, auto: true });
+  host.send({ t: "start" });
+  for (let i = 1; i <= 20; i++) {
+    await host.until(s => s.phase === "q" && s.round === i, 6000);
+    a.send({ t: "answer", i: room.correct });
+    await host.until(s => (s.phase === "rev" || s.phase === "end") && s.round === i, 6000);
+  }
+  const end = await host.until(s => s.phase === "end", 6000);
+  assert.deepEqual(end.winners.map(w => w.name), ["Joueur0"]);
+  assert.ok(end.ranking[0].score >= 200, "au moins 10 points par bonne réponse"); assert.equal(end.ranking[1].score, 0);
+  assert.equal(b.state.seats[1].h, 3, "personne ne perd de cœur en marathon");
+  close([host, a, b]);
+});
+
+test("question surprise : sans enjeu ; prime de vitesse : le plus rapide est désigné", async () => {
+  const { host, players: [a, b], room } = await setup(2, { surprise: true, tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  let sawSurprise = false;
+  for (let i = 1; i <= 5; i++) {
+    await round(host, i);
+    a.send({ t: "answer", i: room.correct }); await new Promise(r => setTimeout(r, 30)); b.send({ t: "answer", i: room.correct });
+    const s = await host.until(s => s.phase === "rev");
+    if (s.q.kind === "surprise") { sawSurprise = true; assert.equal(s.q.fastest, null); assert.equal(s.q.lvl, null); }
+    else assert.equal(s.q.fastest && s.q.fastest.name, "Joueur0", "A a répondu en premier");
+  }
+  assert.ok(sawSurprise, "une question surprise entre la 3e et la 5e");
+  close([host, a, b]);
+});
+
+test("fiche joueur : statistiques et badges dans le jeton, objets réservés", async () => {
+  const { host, players: [a, b], room } = await setup(2);
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 3; i++) { await round(host, i); a.send({ t: "answer", i: room.correct }); await host.until(s => s.phase === "rev" || s.phase === "end"); }
+  await a.until(() => a.msgs.some(m => m.reward)); await b.until(() => b.msgs.some(m => m.reward));
+  const ra = a.msgs.find(m => m.reward), me = await (await fetch("http://localhost:3999/api/me", { headers: { "x-token": ra.reward } })).json();
+  assert.equal(me.st.played, 1); assert.equal(me.st.wins, 1); assert.equal(me.st.ok, 3); assert.equal(me.st.flaw, 1);
+  assert.ok(me.badges.includes("premier") && me.badges.includes("sansfaute"));
+  assert.ok(ra.badges.some(x => x.id === "sansfaute"), "nouveaux badges annoncés");
+  const lb = await (await fetch("http://localhost:3999/api/login", { method: "POST", headers: { "Content-Type": "application/json", "x-token": ra.reward }, body: JSON.stringify({ name: "Joueur0", skin: { held: 11, hat: 6 } }) })).json();
+  assert.equal(lb.me.skin.held, 11, "baguette étoile débloquée par « sans faute »"); assert.equal(lb.me.skin.hat, 6);
+  const nb = await (await fetch("http://localhost:3999/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Nouveau", skin: { held: 10 } }) })).json();
+  assert.equal(nb.me.skin.held, 0, "trophée refusé sans 5 victoires");
+  close([host, a, b]);
 });
