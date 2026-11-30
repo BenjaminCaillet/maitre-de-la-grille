@@ -126,10 +126,11 @@ test("partie automatique : Gégé présente, le créateur joue, tout s'enchaîne
   owner.send({ t: "sit", seat: 0 });
   await owner.until(s => s.mine === 0 && s.opts.auto === true && s.startAt === 0);
   const p = client("q" + Math.random(), "Invite"); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: 1 });
-  await owner.until(s => s.count === 2 && s.startAt > 0); // minimum atteint : compte à rebours
-  p.send({ t: "stand" }); await owner.until(s => s.count === 1 && s.startAt === 0); // annulé s'il repart
-  p.send({ t: "sit", seat: 1 });
-  await owner.until(s => s.phase === "q", 4000); // démarre tout seul
+  await owner.until(s => s.count === 2);
+  await new Promise(r => setTimeout(r, 600)); assert.equal(owner.state.phase, "lobby", "pas de départ automatique");
+  p.send({ t: "start" }); await new Promise(r => setTimeout(r, 100)); assert.equal(owner.state.phase, "lobby", "un invité ne peut pas lancer");
+  owner.send({ t: "start" }); // c'est le créateur qui lance
+  await owner.until(s => s.phase === "q", 4000);
   await owner.until(s => s.phase === "end", 15000); // personne ne répond : égalité au bout de 3 questions
   await owner.until(s => s.phase === "lobby" && s.count === 2, 4000); // nouveau plateau automatique
   close([owner, p]);
@@ -151,6 +152,7 @@ test("partie automatique : une salle désertée ne relance pas d'émission", asy
   owner.send({ t: "create", auto: true }); const s0 = await owner.until(s => s.code);
   owner.send({ t: "sit", seat: 0 });
   const p = client("q" + Math.random(), "Invite3"); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: 1 });
+  await owner.until(s => s.count === 2); owner.send({ t: "start" });
   await owner.until(s => s.phase === "end", 15000);
   close([owner, p]); // tout le monde part pendant le générique
   const room = rooms.get(s0.code);
@@ -334,7 +336,7 @@ test("pause : le créateur arrête l'enchaînement automatique, puis reprend", a
 test("joker après une réponse (changement d'avis) ; filtre questions en images", async () => {
   const { host, players: [a, b], room } = await setup(2, { tiebreak: true, images: true });
   const lob = await host.until(s => s.opts.images === true);
-  assert.ok(lob.poolSize > 150 && lob.poolSize < 260, "seulement les questions en images : " + lob.poolSize);
+  assert.ok(lob.poolSize > 100 && lob.poolSize < 260, "seulement les questions en images : " + lob.poolSize);
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   await round(host, 1);
   assert.ok(host.state.q.img || host.state.q.photo, "question en image");

@@ -284,6 +284,11 @@ export function buildAvatar(skin, opts = {}) {
     }
     add(geo("bridge", () => new THREE.BoxGeometry(0.07, 0.015, 0.015)), dark, 0, 0.06, 0.35);
   }
+  // bot : antenne de robot sur la tête (pour les distinguer d'un coup d'œil des vrais joueurs)
+  if (opts.bot) {
+    const stick = new THREE.Mesh(geo("antenna", () => new THREE.CylinderGeometry(0.018, 0.018, 0.34, 6)), toon("#9aa0a6")); stick.position.set(0, 0.52, 0); head.add(stick);
+    const tip = ink(new THREE.Mesh(geo("antTip", () => new THREE.SphereGeometry(0.06, 12, 10)), toon("#c8372d", { emissive: new THREE.Color("#ff3a2a"), emissiveIntensity: 0.6 })), 1.08); tip.position.set(0, 0.71, 0); head.add(tip);
+  }
   root.scale.setScalar(sc);
   // pancarte brandie au-dessus de la tête
   let signG = null;

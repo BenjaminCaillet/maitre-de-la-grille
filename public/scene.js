@@ -76,6 +76,14 @@ function wrapText(g, text, maxW) {
   for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
   if (cur) lines.push(cur); return lines;
 }
+// moquette du plateau : grands cercles concentriques brun, rouille et moutarde, très seventies
+function floorTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"), m = 512;
+  const cols = ["#24160e", "#3a1f10", "#24160e", "#5a2a12", "#24160e", "#6b4a14"];
+  for (let r = 512, i = 0; r > 0; r -= 18, i++) { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill(); }
+  const v = g.createRadialGradient(m, m, 100, m, m, 512); v.addColorStop(0, "rgba(26,15,8,0)"); v.addColorStop(1, "rgba(26,15,8,.9)"); g.fillStyle = v; g.fillRect(0, 0, 1024, 1024);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 function sector(rIn, rOut, a, depth) {
   const s = new THREE.Shape(), N = 40;
   for (let k = 0; k <= N; k++) { const t = -a + (2 * a * k) / N; s[k ? "lineTo" : "moveTo"](rOut * Math.sin(t), rOut * Math.cos(t)); }
@@ -103,7 +111,7 @@ export function createStage(parent, rows, h, quality = {}) {
   const warm = new THREE.Color("#ffe7c2"), redC = new THREE.Color("#ff5a3c"), keyWarm = new THREE.Color("#fff1d6");
 
   // sol, fond en rayons de soleil, scène ronde avec ampoules
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), toon("#24160e")); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshToonMaterial({ map: floorTex(), gradientMap: toon("#000").gradientMap })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -27); scene.add(back);
   // décor du fond : soleil qui tourne, arcs-en-ciel seventies avec ampoules, faisceaux de projecteurs qui balayent la salle
   const sun = new THREE.Mesh(new THREE.CircleGeometry(30, 72), new THREE.MeshBasicMaterial({ map: raysDisc(), fog: false })); sun.position.set(0, 6, -25.5); scene.add(sun);
@@ -252,13 +260,15 @@ export function createStage(parent, rows, h, quality = {}) {
   const teamBackM = new Map(); const teamM = col => { if (!teamBackM.has(col)) teamBackM.set(col, toon(col)); return teamBackM.get(col); };
   let cheerAt = -9, cheerLen = 0; // figurants debout qui applaudissent aux moments forts
   const riserM = toon("#c4541c");
-  let k = 0;
+  let k = 0; const stripPos = [];
   rows.forEach((n, ri) => {
     const R = R0 + ri * RGAP, y = ri * RISE + 0.05, step = SPACING / R, half = ((n - 1) / 2) * step;
     // quinconce : un rang sur deux décalé d un quart de place à gauche, l autre à droite (les têtes de derrière restent visibles)
     const shift = (ri % 2 ? 0.25 : -0.25) * step;
     // marche : dessus brun, côtés (contremarche) orange. Elle déborde de 15 cm devant la marche précédente :
     // les parois ne sont jamais au même endroit, donc plus de scintillement entre deux rangées.
+    { const a0 = half + step * 1.15, rr = R - 0.94, nB = Math.round((2 * a0 * rr) / 0.42); // ampoules le long du bord avant de la marche
+      for (let b = 0; b <= nB; b++) { const t = -a0 + (2 * a0 * b) / nB; stripPos.push({ x: rr * Math.sin(t), y: Math.max(0.08, y - 0.12), z: -rr * Math.cos(t), b, ri }); } }
     const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 1.15, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); tier.receiveShadow = true; scene.add(tier);
     for (let c = 0; c < n; c++, k++) {
       const a = -half + c * step + shift, g = new THREE.Group();
@@ -277,6 +287,8 @@ export function createStage(parent, rows, h, quality = {}) {
       seats.push({ g, seatM, backM, sprite, extra, av: null, key: "", anim: { t0: 0, kind: "" }, phase0: Math.random() * 6 });
     }
   });
+  const strip = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 6, 5), new THREE.MeshBasicMaterial(), stripPos.length);
+  { const m = new THREE.Matrix4(); stripPos.forEach((p, i) => { m.makeTranslation(p.x, p.y, p.z); strip.setMatrixAt(i, m); strip.setColorAt(i, new THREE.Color("#5a3a1a")); }); } scene.add(strip);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.05, 6, 30), new THREE.MeshBasicMaterial({ color: C.mustard })); ring.rotation.x = Math.PI / 2; ring.visible = false; scene.add(ring);
 
   // finale : les deux derniers descendent sur la scène, face à face
@@ -305,10 +317,10 @@ export function createStage(parent, rows, h, quality = {}) {
     if (prev && prev.phase !== "end" && S.phase === "end") { hostAnim = { kind: "point", t0: now + 0.3, long: true }; cheerAt = now + 0.3; cheerLen = 7; fwNext = now + 0.6; }
     const burnt = new Set(S.burnt || []), alive = S.seats.filter(s => s && s.h > 0), fill = S.phase !== "lobby" && S.count < 30;
     S.seats.forEach((s, i) => {
-      const st = seats[i], key = s ? s.id + JSON.stringify(s.skin) + (s.sign || "") : "";
+      const st = seats[i], key = s ? s.id + JSON.stringify(s.skin) + (s.sign || "") + (s.bot ? "b" : "") : "";
       if (key !== st.key) {
         if (st.av) { st.g.remove(st.av); st.av = null; }
-        if (s) { st.av = buildAvatar(s.skin, { sign: s.sign }); st.av.position.set(0, 0.06, 0.05); st.g.add(st.av); st.av.userData.parts.body.traverse(o => { if (o.isMesh) o.userData.seat = i; }); st.anim = { t0: now, kind: "sit" }; }
+        if (s) { st.av = buildAvatar(s.skin, { sign: s.sign, bot: s.bot }); st.av.position.set(0, 0.06, 0.05); st.g.add(st.av); st.av.userData.parts.body.traverse(o => { if (o.isMesh) o.userData.seat = i; }); st.anim = { t0: now, kind: "sit" }; }
         st.key = key;
       }
       const closed = i >= (S.openSeats || 80), pickable = !s && S.phase === "lobby" && !S.isHost && !closed;
@@ -332,7 +344,7 @@ export function createStage(parent, rows, h, quality = {}) {
       // finaliste assis sur un tabouret haut, au centre de la scène
       const g = new THREE.Group(); g.position.set(DUEL_POS[j].x, 0.35, STAGE_Z - 0.4); g.rotation.y = DUEL_POS[j].ry; // face à la caméra, légèrement tournés l un vers l autre
       const stool = new THREE.Mesh(duelStoolG, toon(C.mustard)); stool.position.y = 0.21; stool.castShadow = stool.receiveShadow = true; g.add(stool);
-      const av = buildAvatar(s.skin); av.position.y = 0.36; av.scale.setScalar(1.15); g.add(av);
+      const av = buildAvatar(s.skin, { bot: s.bot }); av.position.y = 0.36; av.scale.setScalar(1.15); g.add(av);
       g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id };
       // nom du finaliste, devant lui sur la scène
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(s.name), depthTest: false, transparent: true }));
@@ -481,6 +493,9 @@ export function createStage(parent, rows, h, quality = {}) {
     });
     archBulbPos.forEach((ab, i) => { const on = red ? (Math.floor(t * 10) + ab.k) % 2 : (ab.k + beatN * (ab.side > 0 ? 1 : -1) + 220) % 4 === 0 || (pat === 3 && beatN % 2 === 0); tmpC.copy(dimC).lerp(red ? redC : WALLC[(ab.k + Math.floor(beatN / 4)) % WALLC.length], on ? 1 - beatF * 0.3 : 0.12); archBulbs.setColorAt(i, tmpC); });
     archBulbs.instanceColor.needsUpdate = true;
+    // guirlandes des gradins : une vague qui remonte les rangées au rythme de la musique, rouge clignotant à la fin du chrono
+    stripPos.forEach((p, i) => { const on = red ? (Math.floor(t * 10) + p.b) % 2 : (p.b + p.ri * 2 + beatN * 2) % 6 < 2; tmpC.copy(dimC).lerp(red ? redC : WALLC[(p.ri + Math.floor(beatN / 4)) % WALLC.length], on ? 1 - beatF * 0.4 : 0.15); strip.setColorAt(i, tmpC); });
+    strip.instanceColor.needsUpdate = true;
     // projecteur sur le plus rapide
     const fs = S && S.phase === "rev" && S.q && S.q.fastest && seats[S.q.fastest.seat];
     if (fs && t < fastUntil) {

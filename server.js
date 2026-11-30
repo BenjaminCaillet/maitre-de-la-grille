@@ -137,7 +137,7 @@ function newRoom(host, autoHost) {
     autoHost: !!autoHost, owner: host.id, startAt: 0, startTimer: null,
     code, host: autoHost ? { ...BOT } : { id: host.id, name: host.name, skin: host.skin }, seats: Array(SEATS).fill(null), out: new Set(), kicked: new Set(),
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
-    clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [1, 2, 3], opts: { ...DEFAULT_OPTS },
+    clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [2, 3], opts: { ...DEFAULT_OPTS },
     seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, votes: new Map(), picker: null, pickedCat: null, tie: false, hostAway: false, hostTimer: null,
     kind: "qcm", prop: null, thinkMs: 15000, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
   };
@@ -147,6 +147,9 @@ function newRoom(host, autoHost) {
 const seated = r => r.seats.filter(Boolean);
 // partie automatique : compte à rebours dès que le minimum de joueurs est atteint, annulé s'il retombe en dessous
 function autoStartCheck(r) {
+  // plus de compte à rebours automatique : c'est le créateur de la salle qui lance l'émission
+  if (r.startAt) { clearTimeout(r.startTimer); r.startAt = 0; }
+  return;
   if (!r.autoHost || r.phase !== "lobby") return;
   // on ne compte que les joueurs assis ET connectés : une salle désertée ne relance pas d émission toute seule
   const online = new Set([...r.clients].map(c => c.user.id));
@@ -163,7 +166,7 @@ function view(r, id) {
   const mine = r.seats.findIndex(s => s && s.id === id), me = r.seats[mine], showQ = r.phase === "q" || r.phase === "rev", rev = r.phase === "rev";
   const isHost = id === r.host.id, canSet = isHost || (r.autoHost && id === r.owner); // qui peut régler thèmes et options
   return {
-    autoHost: r.autoHost, isOwner: r.autoHost && id === r.owner, startAt: r.startAt, canSet,
+    autoHost: r.autoHost, isOwner: r.autoHost && id === r.owner, startAt: r.startAt, ownerName: r.autoHost ? (seated(r).find(s => s.id === r.owner) || [...r.clients].map(c => c.user).find(u => u.id === r.owner) || {}).name || null : null, canSet,
     code: r.code, host: r.host, isHost, phase: r.phase, round: r.round, min: MIN, rows: ROWS, think: showQ ? r.thinkMs : r.opts.think * 1000, now: Date.now(),
     q: showQ ? {
       cat: r.cur[0], lvl: r.qi >= 0 ? QLVL[r.qi] : null, text: r.cur[1], opts: r.opts4, deadline: r.deadline, kind: r.kind, prop: r.prop,
