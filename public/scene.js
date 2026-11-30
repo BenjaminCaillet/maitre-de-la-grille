@@ -168,7 +168,7 @@ export function createStage(parent, rows, h, quality = {}) {
       if (q.photo) { // photo : le même détail zoomé que sur la télé, l'image entière à la réponse
         if (scrImgSrc !== q.photo.src) { scrImgSrc = q.photo.src; scrImg = new Image(); scrImg.onload = () => { scrKey = ""; }; scrImg.src = q.photo.src; }
         if (scrImg && scrImg.complete && scrImg.naturalWidth) {
-          const iw = scrImg.naturalWidth, ih = scrImg.naturalHeight, z = S.phase === "rev" ? 1 : q.photo.zoom, sw = iw / z, sh = ih / z;
+          const iw = scrImg.naturalWidth, ih = scrImg.naturalHeight, z = 1, sw = iw / z, sh = ih / z;
           const sx = Math.min(iw - sw, Math.max(0, iw * q.photo.focus[0] / 100 - sw / 2)), sy = Math.min(ih - sh, Math.max(0, ih * q.photo.focus[1] / 100 - sh / 2));
           const dh = 190, dw = Math.min(240, dh * sw / sh); g.drawImage(scrImg, sx, sy, sw, sh, 40, 70, dw, dh * (dw / (dh * sw / sh)));
         }

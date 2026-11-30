@@ -287,3 +287,4 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 @keyframes unzoom{from{transform:scale(var(--z))}to{transform:scale(1)}}
 .credit{text-align:center;font-size:12px;color:#9fb8b1;margin:0 0 4px}
 .jkc{display:inline-block;background:var(--cream);color:var(--red);border:2px solid var(--brown);border-radius:3px;font-weight:800;font-size:11px;line-height:1;padding:1px 3px;margin-left:4px;vertical-align:1px}
+.qphoto img,.qphoto.open img{transform:none;animation:none} /* zoom désactivé : l'image entière dès la question */
