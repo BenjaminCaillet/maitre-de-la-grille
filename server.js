@@ -185,6 +185,7 @@ function view(r, id) {
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
     // prochain thème : choisi par le présentateur, voté par les candidats, ou choisi par un candidat tiré au sort
     pickMode: r.opts.pickMode, catChoices: r.catChoices && (r.opts.pickMode !== "host" || isHost) ? r.catChoices : null,
+    voters: r.catChoices ? seated(r).filter(s => s.h > 0).length : 0, // pour savoir quand tout le monde a voté
     votes: r.opts.pickMode === "vote" && r.catChoices ? r.catChoices.map(c => [...r.votes.values()].filter(v => v === c).length) : null, myVote: r.votes.get(id) || null,
     picker: r.opts.pickMode === "random" && r.picker && r.catChoices ? { name: (seated(r).find(s => s.id === r.picker) || {}).name || "?", me: r.picker === id } : null, picked: r.pickedCat,
     ranking: r.phase === "end" ? ranking(r).map(x => ({ name: x.name, skin: x.skin, round: x.round, score: x.score })) : null,
@@ -256,6 +257,9 @@ function progLevel(r) {
 function nextQuestion(r, cat, want, tf) {
   const pool = poolFor(r, cat, want, tf);
   let fresh = pool.filter(i => !r.seen.has(i));
+  // pas deux drapeaux de suite (même dessin de question), sauf si on a explicitement choisi ce thème
+  const prev = r.qi >= 0 ? QS[r.qi] : null;
+  if (prev && prev[5] && !cat) { const other = fresh.filter(i => !QS[i][5]); if (other.length) fresh = other; }
   if (!fresh.length) { pool.forEach(i => r.seen.delete(i)); fresh = pool; } // tout a été vu : on recommence ce thème
   const i = fresh[crypto.randomInt(fresh.length)]; r.seen.add(i); return i;
 }
@@ -521,7 +525,7 @@ wss.on("connection", ws => {
     }
     if (m.t === "report" && r.phase === "rev" && r.cur) { // signalement d'une question douteuse : visible dans les journaux du serveur
       if (ws.reported === r.qi) return; ws.reported = r.qi;
-      console.log(JSON.stringify({ evt: "signalement", question: r.cur[1], reponse: r.cur[2], par: u.name, note: String(m.note || "").slice(0, 140) }));
+      console.log(JSON.stringify({ evt: "signalement", question: r.cur[1] + (r.cur[5] ? " [drapeau]" : ""), reponse: r.cur[2], par: u.name, note: String(m.note || "").slice(0, 140) }));
       return send(ws, { toast: "Merci, la question est signalée." });
     }
     const host = r.host.id === u.id;

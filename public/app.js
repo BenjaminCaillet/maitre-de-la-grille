@@ -361,6 +361,12 @@ function react(prev, S) {
     if (S.tie) showToast("Tout le monde est tombé en même temps : départage, chacun repart avec 1 cœur !");
   }
   if (prev.phase !== "end" && S.phase === "end") { sfx("win"); setTimeout(() => sfx("applause"), 400); }
+  // présentateur : prévenu quand le candidat désigné a choisi, ou quand tout le monde a voté
+  if (S.isHost && S.catChoices) {
+    if (S.picked && !prev.picked) { sfx("pick"); showToast(S.picker.name + " a choisi : " + S.picked); }
+    const n = S.votes ? S.votes.reduce((a, b) => a + b, 0) : 0, pn = prev.votes ? prev.votes.reduce((a, b) => a + b, 0) : 0;
+    if (S.pickMode === "vote" && S.voters && n >= S.voters && pn < S.voters) { sfx("pick"); showToast("Tout le monde a voté !"); }
+  }
   if (!prev.hostAway && S.hostAway) showToast("Le présentateur est absent : l’émission continue en pilote automatique.");
 }
 
@@ -533,6 +539,15 @@ function nextThemeHTML() {
 }
 function challengeButtons() { // option « thème au choix » : 3 boutons de thème au lieu d'un seul
   if (S.pickMode === "host" && S.catChoices && S.catChoices.length) return `<div class="pick"><span>Lancer le challenge :</span>${S.catChoices.map((c, i) => `<button class="btn ctl${i ? " alt" : ""}" data-a="challenge" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+  // vote ou candidat tiré au sort : le présentateur voit sur le bouton quel thème sera posé
+  if (S.catChoices && S.pickMode === "vote" && S.votes) {
+    const n = S.votes.reduce((a, b) => a + b, 0), top = Math.max(...S.votes), lead = S.catChoices.filter((_, i) => S.votes[i] === top);
+    const what = !n ? "thème au hasard" : lead.length > 1 ? "égalité, tirage au sort" : lead[0];
+    return `<div class="pick"><span>${n}/${S.voters} vote${n > 1 ? "s" : ""}${n >= S.voters ? " · tout le monde a voté" : ""}</span><button class="btn ctl" data-a="challenge">Lancer : ${esc(what)}</button></div>`;
+  }
+  if (S.catChoices && S.pickMode === "random" && S.picker) {
+    return `<div class="pick"><span>${S.picked ? esc(S.picker.name) + " a choisi" : esc(S.picker.name) + " choisit…"}</span><button class="btn ctl" data-a="challenge">Lancer : ${S.picked ? esc(S.picked) : "thème au hasard"}</button></div>`;
+  }
   return '<button class="btn ctl" data-a="challenge">Lancer le challenge</button>';
 }
 function credits() {

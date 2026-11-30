@@ -71,4 +71,5 @@ const F = [
   ["La Tunisie", svg(60, 40, R(0, 0, 60, 40, "#e70013") + '<circle cx="30" cy="20" r="10" fill="#ffffff"/><circle cx="31" cy="20" r="7" fill="#e70013"/><circle cx="33" cy="20" r="5.6" fill="#ffffff"/>' + star(31.5, 20, 4.2, "#e70013", -18)), 2, ["La Turquie", "L’Algérie", "Le Maroc"]],
 ];
 
-module.exports = F.map(([pays, img, lvl, wrong, fact]) => ["Drapeaux", "À quel pays appartient ce drapeau ?", pays, wrong, fact || null, { img, lvl, label: pays }]);
+const ASK = ["À quel pays appartient ce drapeau ?", "Quel pays hisse ce drapeau ?", "De quel pays est ce drapeau ?", "Ce drapeau flotte sur quel pays ?"];
+module.exports = F.map(([pays, img, lvl, wrong, fact], i) => ["Drapeaux", ASK[i % ASK.length], pays, wrong, fact || null, { img, lvl, label: pays }]);

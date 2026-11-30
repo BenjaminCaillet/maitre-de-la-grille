@@ -88,7 +88,6 @@ const BASE = [
 ["Géographie","Quelle est la capitale de la Nouvelle-Zélande ?","Wellington",["Auckland","Christchurch","Queenstown"]],
 ["Géographie","Quelle est la capitale du Brésil ?","Brasília",["Rio de Janeiro","São Paulo","Salvador"]],
 ["Géographie","Quelle est la capitale du Maroc ?","Rabat",["Casablanca","Marrakech","Fès"]],
-["Géographie","Quelle ville accueille le gouvernement fédéral suisse ?","Berne",["Zurich","Genève","Lausanne"]],
 ["Géographie","Quelle est la capitale du Canada ?","Ottawa",["Toronto","Montréal","Vancouver"]],
 ["Géographie","À quel pays le Groenland est-il rattaché ?","Le Danemark",["La Norvège","Le Canada","L’Islande"]],
 ["Géographie","Quel est le plus haut sommet des Alpes ?","Le mont Blanc",["Le Cervin","Le mont Rose","Le Grand Paradis"]],
