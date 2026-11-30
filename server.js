@@ -176,7 +176,7 @@ function view(r, id) {
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed,
       team: r.opts.teams ? s.team : undefined, score: r.opts.marathon ? s.score || 0 : undefined, gain: rev && r.opts.marathon ? s.gain || 0 : undefined, pick: r.phase === "rev" ? s.choice : -1 }),
-    mine, myChoice: me ? me.choice : -1, myJoker: !!(me && r.opts.joker && !me.jokerUsed),
+    mine, myChoice: me ? me.choice : -1, myJoker: !!(me && r.opts.joker && !r.opts.marathon && !me.jokerUsed),
     teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: m.reduce((a, s) => a + (s.score || 0), 0) }; }) : null,
     paused: !!r.paused,
     nextAt: r.phase === "rev" && !r.over && r.nextAt > Date.now() ? r.nextAt : 0, // pilote automatique : heure de la question suivante
@@ -206,6 +206,8 @@ function leave(ws) {
 }
 function attach(ws, r) {
   leave(ws); ws.room = r; r.clients.add(ws);
+  const seat = r.seats.find(s => s && s.id === ws.user.id); if (seat) { seat.skin = ws.user.skin; seat.sign = ws.user.sign; } // tenue retouchée dans la loge
+  if (ws.user.id === r.host.id) r.host.skin = ws.user.skin;
   autoStartCheck(r); // un joueur assis qui revient compte de nouveau
   if (ws.user.id === r.host.id) { clearTimeout(r.hostTimer); if (r.hostAway) { r.hostAway = false; } }
 }
@@ -560,7 +562,7 @@ wss.on("connection", ws => {
     }
     if (m.t === "stand" && r.phase === "lobby") { const j = r.seats.findIndex(s => s && s.id === u.id); if (j >= 0) r.seats[j] = null; autoStartCheck(r); return broadcast(r); }
     // joker : une fois par émission, passer la question en cours sans perdre de cœur (tant qu'on n'a pas répondu)
-    if (m.t === "joker" && r.phase === "q" && Date.now() <= r.deadline && r.opts.joker) {
+    if (m.t === "joker" && r.phase === "q" && Date.now() <= r.deadline && r.opts.joker && !r.opts.marathon) { // pas de joker en marathon
       const s = r.seats.find(x => x && x.id === u.id);
       if (s && s.h > 0 && !s.jokerUsed) { s.jokerUsed = true; s.skip = true; s.choice = -1; if (s.st) s.st.jok++; broadcast(r); } // possible même après avoir répondu : la réponse est annulée
       return;

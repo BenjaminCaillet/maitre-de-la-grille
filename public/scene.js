@@ -316,7 +316,7 @@ export function createStage(parent, rows, h, quality = {}) {
       st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : s && S.teams && s.team != null && S.teams[s.team] ? teamM(S.teams[s.team].col) : chairBackM;
       st.extra.visible = fill && !s && !burnt.has(i) && !closed && (i * 7) % 3 !== 0; // pas tous les sièges : un public clairsemé
       st.sprite.visible = !!s && S.phase !== "lobby" && st.av.visible;
-      if (s) { st.sprite.map = null; const jk = !!(S.opts && S.opts.joker && !s.joker && S.phase !== "end");
+      if (s) { st.sprite.map = null; const jk = !!(S.opts && S.opts.joker && !S.opts.marathon && !s.joker && S.phase !== "end");
         st.sprite.material.map = S.maxQ ? scoreTex(s.score || 0, jk) : hearts(Math.max(0, s.h), jk); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
       if (s && S.phase === "rev" && prev && prev.phase === "q") st.anim = { t0: now, kind: s.lost ? (s.h <= 0 ? "eject" : "hit") : "good" };
       if (s && (S.phase === "ann" || S.phase === "q") && prev && prev.phase === "rev") { st.anim = { t0: now, kind: "" }; if (st.av) { st.av.visible = true; tint(st.av, "#000", 0); } }
@@ -343,7 +343,7 @@ export function createStage(parent, rows, h, quality = {}) {
     const onPodium = S.phase === "end" && S.ranking ? new Set(S.ranking.slice(0, 3).map(r => r.name)) : null;
     S.seats.forEach((s, i) => {
       const st = seats[i]; if (!st.av || !s) return;
-      st.av.visible = !duel.has(s.id) && !(onPodium && onPodium.has(s.name)) && !(st.anim.kind === "eject" && now - st.anim.t0 > 3);
+      st.av.visible = !duel.has(s.id) && !(onPodium && onPodium.has(s.name)) && !(st.anim.kind === "eject" && now - st.anim.t0 > 3) && !(s.h <= 0 && !S.maxQ && S.phase !== "lobby" && S.phase !== "wait" && st.anim.kind !== "eject");
       if (!st.av.visible) st.sprite.visible = false;
     });
     // podium

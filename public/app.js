@@ -233,7 +233,7 @@ function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
   if (!s) { tip.hidden = true; return; }
   const hearts = S.phase === "lobby" ? "" : s.score != null ? ` · ${s.score} pts` : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
-  const jk = S.phase !== "lobby" && S.opts && S.opts.joker ? (s.joker ? "" : ' <span class="jkc" title="Joker en main">J</span>') : ""; // petite carte J tant que le joker n'est pas joué
+  const jk = S.phase !== "lobby" && S.opts && S.opts.joker && !S.opts.marathon ? (s.joker ? "" : ' <span class="jkc" title="Joker en main">J</span>') : ""; // petite carte J tant que le joker n'est pas joué
   const team = S.teams && s.team != null && S.teams[s.team] ? `<br><small style="color:${S.teams[s.team].col}">● Équipe ${esc(S.teams[s.team].name)}</small>` : "";
   tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + jk + team + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
 }
@@ -480,7 +480,9 @@ function room() {
   if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
   if (Date.now() < adUntil) h += adHTML();
   if (S.phase === "end" && S.ranking) h += credits();
+  const sheet0 = app.querySelector(".sheet"), keep = sheet0 ? { p: panel, y: sheet0.scrollTop } : null;
   app.innerHTML = h;
+  const sheet1 = app.querySelector(".sheet"); if (sheet1 && keep && keep.p === panel) sheet1.scrollTop = keep.y;
   app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { sfx("click"); send({ t: b.dataset.a, cat: b.dataset.cat }); });
   app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onpointerdown = e => { if (e.button === 0) answer(+b.dataset.i); });
   if ($("#joker")) $("#joker").onpointerdown = e => { if (e.button === 0) joker(); };
@@ -508,7 +510,7 @@ function teamPick() {
 function rulesHTML() {
   const O = S.opts || {}, li = [];
   li.push(O.marathon ? "Marathon : 20 questions, personne n’est éjecté. 10 points par bonne réponse, jusqu’à 5 de plus pour la vitesse." : "Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.");
-  if (O.joker) li.push(O.marathon ? "Joker : une fois dans l’émission, tu peux passer une question (elle ne compte pas)." : "Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
+  if (O.joker && !O.marathon) li.push("Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
   if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
   if (O.teams) li.push(O.marathon ? "Équipes : les points de l’équipe s’additionnent." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
   if (O.tf) li.push("Une question sur quatre est un vrai ou faux éclair.");
@@ -566,7 +568,7 @@ function panelHTML(hostLobby, seated) {
     return `<div class="sheet left" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
       <p class="lab">Questions</p><div class="segs"><button class="seg${S.opts.images ? "" : " on"}" data-img="0">Toutes</button><button class="seg${S.opts.images ? " on" : ""}" data-img="1">En images seulement</button></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
-      <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button></div>
+      <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button><button class="chip" data-q="nerd">Nerd</button></div>
       <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div></div>`;
   }
   if (panel === "opts" && hostLobby) {
@@ -622,6 +624,7 @@ function bindPanel() {
   const PRESET = {
     ch: ["Suisse", "Montagnes & Alpes", "Gastronomie", "Langue française", "Sport"],
     pop: ["Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
+    nerd: ["Jeux vidéo", "Anime", "Sciences", "Espace", "Maths & logique", "Inventions", "Cinéma & séries", "Mythologie"],
     savoir: ["Drapeaux", "Cartes", "Monuments", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
   };
   const pushCats = c => { if (c.length) { sfx("click"); send({ t: "cats", cats: c }); } else showToast("Garde au moins un thème."); };
