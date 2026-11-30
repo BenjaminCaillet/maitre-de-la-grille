@@ -258,6 +258,27 @@ export function music(m) {
   start(m);
 }
 
+// ---------- blind test : joue une mélodie écrite en notes ----------
+// format : "tempo|C5:1 D5:0.5 R:0.5 …" (note + octave, # pour dièse, b pour bémol, R = silence ; durée en temps)
+const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+function midi(n) { const m = n.match(/^([A-G])([#b]?)(-?\d)$/); if (!m) return null; return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); }
+let tuneStop = 0;
+export function tune(str) {
+  if (!ctx || muted) return 0;
+  const [bpm, notes] = str.split("|"), beat = 60 / (+bpm || 100);
+  const my = ++tuneStop; let t = ctx.currentTime + 0.08;
+  for (const tok of notes.trim().split(/\s+/)) {
+    const [n, d] = tok.split(":"), dur = (+d || 1) * beat;
+    if (tuneStop !== my) break;
+    if (n !== "R") { const m = midi(n); if (m != null) {
+      tone(t, m, dur * 0.95, { bus: sfxBus, type: "triangle", vol: 0.22, attack: 0.01 });
+      tone(t, m + 12, dur * 0.6, { bus: sfxBus, type: "sine", vol: 0.05, attack: 0.01 }); } }
+    t += dur;
+  }
+  duck(true); setTimeout(() => duck(false), (t - ctx.currentTime) * 1000);
+  return t - ctx.currentTime;
+}
+
 // ---------- jingle d'annonce, propre à chaque thème ----------
 const JINGLE = {
   "Sport": "fanfare", "Histoire": "fanfare", "Mythologie": "fanfare",

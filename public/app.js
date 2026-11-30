@@ -24,7 +24,7 @@ if (inviteCode) { ss.set("code", inviteCode.toUpperCase()); history.replaceState
 // reconnexion express : la dernière salle est retenue 3 heures, même après avoir fermé l'onglet
 const lastRoom = (() => { try { const o = JSON.parse(get("lastRoom")); return o && Date.now() - o.t < 3 * 36e5 ? o.code : null; } catch { return null; } })();
 let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", want = ss.get("code") || lastRoom, down = false, screen = "";
-let favTried = "", pending = null, revAt = 0; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
+let favTried = "", pending = null, revAt = 0, rankSel = [], rankRound = -1, betStake = 100; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
 let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("skin")) || {}); } catch { return defaultSkin(); } })();
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], openUntil = 0, prevPhase = "";
@@ -342,7 +342,7 @@ function speakFor(prev, S) {
 
 // sons et musique selon les changements d'état
 function react(prev, S) {
-  A.music(S.phase === "q" ? "think" : S.phase === "end" ? "end" : "lobby");
+  A.music(S.phase === "q" && S.q && S.q.tune ? "off" : S.phase === "q" || S.phase === "est" ? "think" : S.phase === "end" ? "end" : "lobby"); // blind test : silence pour écouter l'extrait
   // (murmure de foule continu retiré : il sonnait comme des vagues)
   if (!prev || prev.code !== S.code) { if (S.autoHost && S.phase === "lobby") say(line("welcome", "Bienvenue sur le plateau !"), 1200, null, [lineClip("welcome")]); return; }
   speakFor(prev, S);
@@ -350,7 +350,8 @@ function react(prev, S) {
   if (S.phase === "lobby" && S.seats.some(s => s && !prevIds.has(s.id))) sfx("sit");
   if (prev.phase === "lobby" && S.phase === "wait") { openUntil = Date.now() + 5000; sfx("win"); setTimeout(() => sfx("applause"), 900); setTimeout(() => S && room(), 5100); }
   if (prev.phase !== "ann" && S.phase === "ann") { A.jingle(S.ann.cat); if (captions) sfx("announce"); }
-  if (prev.phase !== "q" && S.phase === "q") sfx("start");
+  if (prev.phase !== "q" && S.phase === "q") { sfx("start"); if (S.q && S.q.tune) setTimeout(() => S && S.phase === "q" && A.tune(S.q.tune), 700); }
+  if (prev.phase !== "est" && S.phase === "est") { sfx("announce"); say("Égalité parfaite en finale ! Place à la question de départage : le plus proche l’emporte !", 300); }
   if (prev.phase === "q" && S.phase === "rev") {
     revAt = Date.now();
     const mine = S.mine >= 0 && S.seats[S.mine];
@@ -375,8 +376,8 @@ function meter(pct) { // applaudimètre à aiguille
 
 function room() {
   screen = "room"; ensureStage(); if (stage) stage.set(S); banner();
-  const PH = { lobby: "Plateau ouvert", wait: "En coulisses", ann: "Annonce", q: "Question", rev: "Réponse", end: "Générique" };
-  let h = `<div class="tv"><div class="screen"><div class="bar"><span>Présenté par <b style="letter-spacing:0">${esc(S.host.name)}</b></span><span>Salle <b>${esc(S.code)}</b></span><span>${PH[S.phase]}${S.round ? " · Q" + S.round + (S.maxQ ? "/" + S.maxQ : "") : ""}</span></div>`;
+  const PH = { lobby: "Plateau ouvert", wait: "En coulisses", ann: "Annonce", q: "Question", rev: "Réponse", end: "Générique", est: "Départage" };
+  let h = `<div class="tv"><div class="screen"><div class="bar"><span>Présenté par <b style="letter-spacing:0">${esc(S.host.name)}</b></span><span>Salle <b>${esc(S.code)}</b></span><span>${S.finale ? '<b class="finale-tag">Finale</b> ' : ""}${PH[S.phase]}${S.round ? " · Q" + S.round + (S.maxQ ? "/" + S.maxQ : "") : ""}</span></div>`;
   if (S.teams && S.phase !== "lobby") h += `<div class="teambar">${S.teams.map((t, k) => `<span class="${S.winTeam === k ? "won" : ""}" style="--c:${t.col}">${esc(t.name)} <b>${S.maxQ ? t.score + " pts" : t.alive + "/" + t.n}</b></span>`).join("")}</div>`;
   let ctl = "";
   const spect = !S.isHost && S.mine < 0, O = S.opts || {};
@@ -394,10 +395,12 @@ function room() {
     const sub = tw || w.length > 1 ? w.slice(0, 8).map(x => esc(x.name)).join(", ") + (w.length > 8 ? "…" : "") : S.maxQ ? (w[0] && w[0].score) + " points." : "Dernier debout de l’émission.";
     h += `<div class="mid win"><h2${tw ? ` style="color:${tw.col}"` : ""}>${title}</h2><p>${sub}${S.autoHost ? " Nouveau plateau dans quelques secondes." : ""}</p></div>`;
     if (S.isHost) ctl = '<button class="btn ctl" data-a="again">Nouvelle émission</button>';
+  } else if (S.phase === "est") {
+    h += estHTML();
   } else if (S.phase === "ann") {
-    h += wheelHTML();
+    h += wheelHTML() + bankHTML();
   } else if (!S.q) {
-    h += spect ? `<div class="mid"><h2>${S.out ? "Tu as été éjecté du plateau" : "Émission en cours"}</h2><p>${S.out ? "Reste pour voir qui sera le roi du gradin." : "Tu regardes en spectateur. Tu pourras t’installer à la prochaine émission."}</p></div>`
+    h += spect ? `<div class="mid"><h2>${S.out ? "Tu as été éjecté du plateau" : "Émission en cours"}</h2><p>${S.out ? (S.bank ? "Mais la partie continue : parie tes bucks sur les candidats encore en jeu !" : "Reste pour voir qui sera le roi du gradin.") : "Tu regardes en spectateur. Tu pourras t’installer à la prochaine émission."}</p>${bankHTML()}</div>`
       : `<div class="mid"><h2>L’émission va commencer…</h2>${rulesHTML()}${nextThemeHTML()}</div>`;
     if (S.isHost) ctl = challengeButtons();
   } else {
@@ -416,14 +419,19 @@ function room() {
     if (tf) h += `<div class="prop">Réponse proposée : <b>${esc(q.prop)}</b></div>`;
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
     if (!rev && skipped) h += '<p class="jk">Joker joué : cette question ne compte pas pour toi.</p>';
-    h += `<div class="opts${tf ? " two" : ""}">` + q.opts.map((o, i) => {
+    const rank = q.kind === "rank";
+    if (rank && rankRound !== S.round) { rankSel = []; rankRound = S.round; }
+    if (q.kind === "tune" && !rev) h += '<button class="btn ghost small replay" id="replay">Réécouter l’extrait</button>';
+    if (rank) h += rankHTML(q, rev, can);
+    else h += `<div class="opts${tf ? " two" : ""}">` + q.opts.map((o, i) => {
       let c = "opt", icon = ""; if (rev) { if (i === q.correct) { c += " good"; icon = '<span class="ic" aria-label="bonne réponse">✓</span>'; } else if (i === S.myChoice) { c += " bad"; icon = '<span class="ic" aria-label="ta réponse, fausse">✗</span>'; } } else if (i === myC) { c += " sel"; icon = '<span class="ic" aria-label="ton choix">●</span>'; }
-      const stat = rev && total ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
+      const stat = rev && total && !rank ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
       return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
     }).join("") + "</div>";
+    if (spect && S.bank) h += bankHTML();
     if (!rev && can && S.myJoker) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker</button>';
     if (rev) {
-      const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === q.correct).length, F = q.fastest;
+      const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = rank ? before.filter(s => !s.lost).length : before.filter(s => s.pick === q.correct).length, F = q.fastest;
       const lines = [
         tf && `<p class="fact"><b>Réponse :</b> ${esc(q.answer)}</p>`,
         F && `<p class="fast">Le plus rapide : <b>${esc(F.name)}</b> en ${(F.ms / 1000).toFixed(1).replace(".", ",")} s</p>`,
@@ -468,9 +476,18 @@ function room() {
   app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { sfx("click"); send({ t: b.dataset.a, cat: b.dataset.cat }); });
   app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onpointerdown = e => { if (e.button === 0) answer(+b.dataset.i); });
   if ($("#joker")) $("#joker").onpointerdown = e => { if (e.button === 0) joker(); };
+  app.querySelectorAll("[data-rk]").forEach(b => b.onpointerdown = () => { const i = +b.dataset.rk; if (rankSel.includes(i)) return; rankSel.push(i); sfx("click"); room(); });
+  if ($("#rkClear")) $("#rkClear").onclick = () => { rankSel = []; room(); };
+  if ($("#rkGo")) $("#rkGo").onclick = () => { if (rankSel.length === 4) { sfx("pick"); send({ t: "answer", order: rankSel }); } };
+  if ($("#replay")) $("#replay").onclick = () => { if (S.q && S.q.tune) A.tune(S.q.tune); };
+  if ($("#estGo")) { const go = () => { const v = +$("#estv").value; if ($("#estv").value !== "" && Number.isFinite(v)) { sfx("pick"); send({ t: "est", v }); } }; $("#estGo").onclick = go; $("#estv").onkeydown = e => { if (e.key === "Enter") go(); }; }
+  app.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => { betStake = +b.dataset.stake; room(); });
+  app.querySelectorAll("[data-bet]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "maj", side: b.dataset.bet === "maj1", stake: betStake }); });
+  app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "player", seat: +b.dataset.betp, stake: betStake }); });
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
-  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); });
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } });
+    if (m[4]) send({ t: "cats", cats: m[4] }); else if (blindOnly()) send({ t: "cats", cats: S.allCats.map(c => c.name) }); });
   app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => send({ t: "emote", e: b.dataset.e }));
@@ -484,15 +501,17 @@ function room() {
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
-const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, pickMode: "off", tiebreak: true };
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, buzzer: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "3 cœurs, 15 secondes, un joker.", {}],
-  ["eclair", "Éclair", "10 secondes pour répondre, et ça durcit au fil de l’émission.", { think: 10, progressive: true }],
   ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
   ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
+  ["blind", "Blind test", "Que des extraits musicaux à reconnaître.", { think: 20 }, ["Blind test"]],
+  ["buzzer", "Buzzer", "20 questions, seul le plus rapide marque, pas de retour en arrière.", { marathon: true, buzzer: true, think: 10 }],
 ];
-const modeOf = O => { for (const [id, , , d] of MODES) { const b = { ...MODE_BASE, ...d }; if (Object.keys(b).every(k => (O[k] ?? MODE_BASE[k]) === b[k])) return id; } return null; };
+const blindOnly = () => S && S.cats && S.cats.length === 1 && S.cats[0] === "Blind test";
+const modeOf = O => { for (const [id, , , d, cats] of MODES) { const b = { ...MODE_BASE, ...d }; if (!!cats !== blindOnly()) continue; if (Object.keys(b).every(k => (O[k] ?? MODE_BASE[k]) === b[k])) return id; } return null; };
 function modePick() {
   if (!S.canSet || S.phase !== "lobby") return "";
   const cur = modeOf(S.opts || {});
@@ -507,6 +526,9 @@ function teamPick() {
 function rulesHTML() {
   const O = S.opts || {}, li = [];
   li.push(O.marathon ? "Marathon : 20 questions, personne n’est éjecté. 10 points par bonne réponse, jusqu’à 5 de plus pour la vitesse." : "Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.");
+  if (O.buzzer) li.push("Buzzer : seul le plus rapide à trouver marque un point, et ta première réponse est définitive.");
+  if (!O.marathon) li.push("Finale : à deux, les questions sont plus dures et plus rapides. Si les deux tombent ensemble, une question d’estimation les départage.");
+  if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu.");
   if (O.joker && !O.marathon) li.push("Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
   if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
   if (O.teams) li.push(O.marathon ? "Équipes : les points de l’équipe s’additionnent." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
@@ -542,6 +564,47 @@ function nextThemeHTML() {
   if (P.me) return `<div class="nexttheme me"><span>Le sort t’a désigné : choisis le prochain thème !</span>${S.catChoices.map(c => `<button class="vt${S.picked === c ? " on" : ""}" data-pickcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
   return `<div class="nexttheme"><span><b>${esc(P.name)}</b> choisit le prochain thème${S.picked ? " : <b>" + esc(S.picked) + "</b>" : "…"}</span></div>`;
 }
+// classement : chaque élément touché reçoit le numéro suivant ; « Valider » envoie l'ordre
+function rankHTML(q, rev, can) {
+  const mineOrder = S.myOrder || (rankSel.length ? rankSel : null);
+  const pos = i => rev ? q.rankOrder.indexOf(i) : mineOrder ? mineOrder.indexOf(i) : -1;
+  let h = `<p class="rank-help">${rev ? "Le bon ordre :" : S.myOrder ? "Ton ordre est envoyé." : "Touche les éléments dans l’ordre demandé."}</p><div class="opts rank">`;
+  const items = rev ? q.rankOrder.map(i => [i, q.opts[i]]) : q.opts.map((o, i) => [i, o]);
+  for (const [i, o] of items) {
+    const p = pos(i), mineOk = rev && S.myOrder ? S.myOrder.indexOf(i) === q.rankOrder.indexOf(i) : null;
+    h += `<button class="opt${p >= 0 ? " sel" : ""}${mineOk === true ? " good" : mineOk === false ? " bad" : ""}" data-rk="${i}"${can && !S.myOrder ? "" : " disabled"}><span class="l">${p >= 0 ? p + 1 : "·"}</span><span>${esc(o)}</span></button>`;
+  }
+  h += "</div>";
+  if (!rev && can && !S.myOrder) h += `<div class="rank-ctl"><button class="btn ghost small" id="rkClear"${rankSel.length ? "" : " disabled"}>Effacer</button><button class="btn small" id="rkGo"${rankSel.length === 4 ? "" : " disabled"}>Valider</button></div>`;
+  return h;
+}
+// départage de la finale : chacun des deux finalistes tape un nombre, le plus proche gagne
+function estHTML() {
+  const E = S.est;
+  let h = `<div class="mid est"><h2>Question de départage</h2><p class="qtext">${esc(E.text)}</p>`;
+  if (E.result) {
+    h += `<p class="est-ans">Réponse : <b>${E.result.answer.toLocaleString("fr-CH")}${E.unit ? " " + esc(E.unit) : ""}</b></p><ul class="rules">${E.result.values.map(v => `<li>${esc(v.name)} : ${v.v == null ? "pas de réponse" : v.v.toLocaleString("fr-CH")}</li>`).join("")}</ul>`;
+    if (E.fact) h += `<p class="fact">${esc(E.fact)}</p>`;
+  } else if (E.mine && E.my == null) {
+    h += `<div class="qrow"><div class="clock" id="clk">20</div><div class="timer"><i id="tbar"></i></div></div><div class="est-in"><input class="field" id="estv" type="number" inputmode="numeric" placeholder="Ton estimation${E.unit ? " (" + esc(E.unit) + ")" : ""}"><button class="btn small" id="estGo">Valider</button></div>`;
+  } else h += `<p>${E.mine ? "Estimation envoyée : <b>" + E.my.toLocaleString("fr-CH") + "</b>. Le plus proche gagne la couronne !" : "Les deux finalistes sont tombés ensemble : le plus proche de la bonne réponse gagne !"}</p>`;
+  return h + "</div>";
+}
+// paris des éliminés : 1 000 bucks au départ, une mise par question
+function bankHTML() {
+  const B = S.bank; if (!B) return "";
+  const fmt = n => n.toLocaleString("fr-CH");
+  let h = `<div class="bank"><div class="bank-head"><b>Tes bucks : ${fmt(B.bal)}</b>${B.rescue ? " <small>(renfloué de 100)</small>" : ""}</div>`;
+  if (B.last) h += B.last.refund ? "<p>Mise remboursée (le candidat a joué son joker).</p>" : B.last.win ? `<p class="bank-win">Gagné ! +${fmt(B.last.gain)} bucks</p>` : `<p class="bank-lose">Perdu : -${fmt(B.last.stake)} bucks</p>`;
+  if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>"} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
+  else if (B.open && B.bal > 0) {
+    const stakes = [50, 100, 250, 500].filter(x => x <= B.bal); if (!stakes.includes(betStake) && betStake !== B.bal) betStake = stakes[0] || B.bal;
+    h += `<div class="bank-stakes">Mise : ${stakes.map(x => `<button class="seg${betStake === x ? " on" : ""}" data-stake="${x}">${x}</button>`).join("")}<button class="seg${betStake === B.bal ? " on" : ""}" data-stake="${B.bal}">Tapis</button></div>`;
+    h += `<div class="bank-bets"><button class="vt" data-bet="maj1">La majorité trouve <b>×${String(B.maj.yes).replace(".", ",")}</b></button><button class="vt" data-bet="maj0">La majorité se trompe <b>×${String(B.maj.no).replace(".", ",")}</b></button></div>`;
+    h += `<div class="bank-bets">${B.players.slice(0, 12).map(p => `<button class="vt" data-betp="${p.seat}">${esc(p.name)} trouve <b>×${String(p.odds).replace(".", ",")}</b></button>`).join("")}</div>`;
+  } else if (!B.bet && S.phase !== "rev") h += "<p>Les paris rouvrent à la prochaine question.</p>";
+  return h + "</div>";
+}
 function challengeButtons() { // option « thème au choix » : 3 boutons de thème au lieu d'un seul
   if (S.pickMode === "host" && S.catChoices && S.catChoices.length) return `<div class="pick"><span>Lancer le challenge :</span>${S.catChoices.map((c, i) => `<button class="btn ctl${i ? " alt" : ""}" data-a="challenge" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
   // vote ou candidat tiré au sort : le présentateur voit sur le bouton quel thème sera posé
@@ -559,7 +622,9 @@ function credits() {
   const nw = S.winners.length;
   const rows = S.ranking.map((r, i) => `<li><b>${i < nw ? 1 : i + 1}</b> ${esc(r.name)} <small>${r.score != null ? r.score + " pts" + (i < nw ? " · vainqueur" : "") : r.round == null ? (nw > 1 ? "co-roi du gradin" : "roi du gradin") : "éjecté à la question " + r.round}</small></li>`).join("");
   const tally = S.tally && S.tally.length > 1 ? `<h3>Classement de la soirée</h3><ol class="tally">${S.tally.map(t => `<li>${esc(t.name)} <small>${t.pts} pt${t.pts > 1 ? "s" : ""} · ${t.wins} victoire${t.wins > 1 ? "s" : ""}</small></li>`).join("")}</ol>` : "";
-  return `<div class="credits"><div class="roll"><h3>Générique</h3><ol>${rows}</ol>${tally}<p class="note">Présenté par ${esc(S.host.name)}</p></div></div>`;
+  const gamb = S.gamblers && S.gamblers.length ? `<h3>Roi du pari</h3><ol class="tally">${S.gamblers.map(g => `<li>${esc(g.name)} <small>${g.bal.toLocaleString("fr-CH")} bucks</small></li>`).join("")}</ol>` : "";
+  const hist = S.history && S.history.length ? `<h3>Les questions de l’émission</h3><ol class="recap">${S.history.map(x => `<li><small>Q${x.round} · ${esc(x.cat)}${x.finale ? " · finale" : ""}</small><br>${esc(x.text)}<br><b>${esc(x.answer)}</b> <small>· ${x.ok}/${x.n} ont trouvé${x.fastest ? " · le plus rapide : " + esc(x.fastest) : ""}${x.out.length ? " · éjecté" + (x.out.length > 1 ? "s" : "") + " : " + x.out.map(esc).join(", ") : ""}</small></li>`).join("")}</ol>` : "";
+  return `<div class="credits"><div class="roll"><h3>Générique</h3><ol>${rows}</ol>${tally}${gamb}${hist}<p class="note">Présenté par ${esc(S.host.name)}</p></div></div>`;
 }
 function panelHTML(hostLobby, seated) {
   if (panel === "themes" && hostLobby) {
@@ -698,6 +763,10 @@ document.addEventListener("keydown", e => {
 function tickClock() {
   const nx = $("#nx"); if (nx && S && S.nextAt) nx.textContent = Math.max(0, Math.ceil((S.nextAt - (Date.now() + off)) / 1000));
   const cd = $("#cd"); if (cd && S && S.startAt) cd.textContent = Math.max(0, Math.ceil((S.startAt - (Date.now() + off)) / 1000));
+  if (S && S.phase === "est" && S.est && !S.est.result) { // chrono du départage
+    const rem = Math.max(0, S.est.deadline - (Date.now() + off)), c = $("#clk"), b = $("#tbar");
+    if (c) c.textContent = Math.ceil(rem / 1000); if (b) b.style.transform = `scaleX(${rem / 20000})`; return;
+  }
   if (!S || S.phase !== "q") return;
   const rem = Math.max(0, S.q.deadline - (Date.now() + off)), sec = Math.ceil(rem / 1000);
   const c = $("#clk"), b = $("#tbar");

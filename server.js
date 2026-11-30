@@ -114,7 +114,7 @@ const CAT_NAMES = new Set(CATS.map(c => c.name));
 // difficulté de chaque question (1 facile, 2 normal, 3 difficile), rangée par empreinte du texte ; non notée = normal
 const DIFF = (() => { try { return JSON.parse(require("fs").readFileSync(path.join(__dirname, "difficultes.json"), "utf8")); } catch { return {}; } })();
 // questions qui ne se transforment pas bien en vrai ou faux : réponses oui/non, « lequel de ces… » (les choix ne sont pas affichés)
-const TF_OK = QS.map(q => !(q[5] && (q[5].rank || q[5].tune)) && !(/^(oui|non)/i.test(q[2]) || q[3].some(w => /^(oui|non)/i.test(w)) || /(lequel|laquelle|lesquels|lesquelles)/i.test(q[1]) || /de ces/i.test(q[1]) || /ou[^?]*?$/.test(q[1].split(":").pop())));
+const TF_OK = QS.map(q => !(q[5] && (q[5].rank || q[5].tune)) && !(/^(oui|non)\b/i.test(q[2]) || q[3].some(w => /^(oui|non)\b/i.test(w)) || /\b(lequel|laquelle|lesquels|lesquelles)\b/i.test(q[1]) || /\bde ces\b/i.test(q[1]) || /\bou\b[^?]*\?$/.test(q[1].split(":").pop())));
 const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").update(q[1]).digest("hex").slice(0, 10)] || 2);
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
