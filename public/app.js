@@ -383,8 +383,8 @@ function room() {
   if (S.phase === "lobby") {
     const themeLine = S.cats.length === S.catCount ? "Tous les thèmes" : "Thèmes : " + S.cats.map(esc).join(", ");
     const lvTxt = (S.levels || [1, 2, 3]).length < 3 ? "difficulté : " + S.levels.map(v => LEVELS[v - 1][1].toLowerCase()).join(" + ") : "";
-    const extras = [lvTxt, O.images && "questions en images", O.marathon && "marathon", O.teams && O.teams + " équipes", O.think !== 15 && O.think + " s pour répondre", O.bonusHeart && "cœur bonus", O.tf && "vrai ou faux", O.progressive && "difficulté progressive", !O.joker && "sans joker", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickMode === "host" && "thème au choix", O.pickMode === "vote" && "thème voté", O.pickMode === "random" && "thème choisi par un candidat", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
-    h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.count < S.min ? "Encore " + (S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " pour pouvoir commencer." : S.isOwner ? "Lance l’émission quand tout le monde est installé." : esc(S.ownerName || "Le créateur de la salle") + " va lancer l’émission.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p>${teamPick()}</div>`;
+    const md = modeOf(O), extras = md && md !== "classique" ? [lvTxt, "mode " + MODES.find(x => x[0] === md)[1].toLowerCase(), O.auto && !S.autoHost && "pilote automatique", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean) : [lvTxt, O.images && "questions en images", O.marathon && "marathon", O.teams && O.teams + " équipes", O.think !== 15 && O.think + " s pour répondre", O.bonusHeart && "cœur bonus", O.tf && "vrai ou faux", O.progressive && "difficulté progressive", !O.joker && "sans joker", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickMode === "host" && "thème au choix", O.pickMode === "vote" && "thème voté", O.pickMode === "random" && "thème choisi par un candidat", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
+    h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.count < S.min ? "Encore " + (S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " pour pouvoir commencer." : S.isOwner ? "Lance l’émission quand tout le monde est installé." : esc(S.ownerName || "Le créateur de la salle") + " va lancer l’émission.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p>${teamPick()}${modePick()}</div>`;
     if (S.isHost) ctl = `<button class="btn ctl" data-a="start"${S.count < S.min ? " disabled" : ""}>Commencer l’émission</button>`;
     if (S.isOwner) ctl = `<button class="btn ctl" data-a="start"${S.count < S.min ? " disabled" : ""}>Commencer l’émission</button>`;
   } else if (S.phase === "end") {
@@ -470,6 +470,7 @@ function room() {
   if ($("#joker")) $("#joker").onpointerdown = e => { if (e.button === 0) joker(); };
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); });
   app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => send({ t: "emote", e: b.dataset.e }));
@@ -482,6 +483,21 @@ function room() {
   fillTip(); tickClock(); fitStage();
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
+// modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, pickMode: "off", tiebreak: true };
+const MODES = [
+  ["classique", "Classique", "3 cœurs, 15 secondes, un joker.", {}],
+  ["eclair", "Éclair", "10 secondes, des vrai ou faux, ça durcit vite.", { think: 10, tf: true, progressive: true }],
+  ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
+  ["equipes", "Équipes", "2 équipes, le public vote le thème, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
+  ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
+];
+const modeOf = O => { for (const [id, , , d] of MODES) { const b = { ...MODE_BASE, ...d }; if (Object.keys(b).every(k => (O[k] ?? MODE_BASE[k]) === b[k])) return id; } return null; };
+function modePick() {
+  if (!S.canSet || S.phase !== "lobby") return "";
+  const cur = modeOf(S.opts || {});
+  return `<div class="modes">${MODES.map(([id, name, desc]) => `<button class="mode${cur === id ? " on" : ""}" data-mode="${id}" title="${esc(desc)}"><b>${name}</b><small>${esc(desc)}</small></button>`).join("")}</div>`;
+}
 function teamPick() {
   if (!S.teams) return "";
   const mineS = S.mine >= 0 && S.seats[S.mine];
@@ -510,7 +526,7 @@ function wheelHTML() {
   const lines = t => { if (t.length <= 11 || !t.includes(" ")) return [t.length > 16 ? t.slice(0, 15) + "…" : t]; let best = -1; for (let i = 0; i < t.length; i++) if (t[i] === " " && (best < 0 || Math.abs(i - t.length / 2) < Math.abs(best - t.length / 2))) best = i; return [t.slice(0, best), t.slice(best + 1)]; };
   const slices = W.map((c, i) => { const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2;
     return `<path d="M100,100 L${pt(a0)} A96,96 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1)} Z" fill="${n === 1 ? cols[0] : cols[i % cols.length]}" stroke="#3b2416" stroke-width="2"/>` +
-      `<text transform="rotate(${mid} 100 100)" text-anchor="middle" font-size="${n > 6 ? 8.5 : 10.5}" font-weight="700" fill="#f2e3c6">${lines(c).map((l, k, a) => `<tspan x="100" y="${(a.length > 1 ? 25 : 30) + k * 10}">${esc(l)}</tspan>`).join("")}</text>`; }).join("");
+      `<text transform="rotate(${mid > 180 ? mid + 90 : mid - 90} 100 100)" text-anchor="${mid > 180 ? "start" : "end"}" font-size="${n > 6 ? 11 : 13}" font-weight="700" fill="#f2e3c6" stroke="#3b2416" stroke-width="0.6" paint-order="stroke">${lines(c).map((l, k, a) => `<tspan x="${mid > 180 ? 10 : 190}" y="${100 + (a.length > 1 ? (k ? 9 : -2) : 4)}">${esc(l)}</tspan>`).join("")}</text>`; }).join("");
   return `<div class="mid ann"><div class="wheel" style="--end:${end}deg;animation-delay:-${elapsed}s"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="spin" style="animation-delay:-${elapsed}s">${slices}<circle cx="100" cy="100" r="14" fill="#3b2416"/></g><polygon points="92,0 108,0 100,16" fill="#f2e3c6" stroke="#3b2416" stroke-width="2"/></svg></div>
     <div class="flip" style="animation-delay:${Math.max(0, 3.2 - elapsed)}s"><span>${esc(S.ann.cat)}</span></div></div>`;
 }
