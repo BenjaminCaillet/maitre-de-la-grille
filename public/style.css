@@ -102,7 +102,10 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 
 .dock{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
 .dock .ctl{width:auto;min-width:220px}
-.dock .side{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.dock .side{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dock .side.left{margin-right:auto;justify-content:flex-start}
+.dock .side.right{margin-left:auto;justify-content:flex-end}
+.dock .side:empty{display:none}
 .chip{border:3px solid var(--brown);background:var(--cream);color:var(--brown);border-radius:999px;padding:7px 14px;font-weight:700;box-shadow:0 4px 0 var(--brown)}
 .chip.on{background:var(--mustard)}
 .sound{position:absolute;right:12px;bottom:calc(70px + env(safe-area-inset-bottom,0px));background:var(--cream);color:var(--brown);border:3px solid var(--brown);border-radius:14px;padding:12px;width:220px;box-shadow:5px 5px 0 var(--brown)}
@@ -213,7 +216,7 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
   .opt{min-height:44px}
   .dock{flex-direction:column-reverse;align-items:stretch}
   .dock .ctl{min-width:0;width:100%}
-  .dock .side{margin-left:0;justify-content:flex-start}
+  .dock .side.left,.dock .side.right{margin:0;justify-content:flex-start}
   .chip{padding:6px 11px;font-size:15px}
   .tv{padding:6px}
   .screen{padding:8px 10px 10px}
@@ -256,10 +259,6 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .ann .flip{margin-top:6px;animation:popin .5s cubic-bezier(.3,1.5,.5,1) both}
 .ann .flip span{animation:none;font-size:clamp(22px,5vw,36px)}
 @keyframes popin{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:scale(1)}}
-.opening .curtain{position:fixed;top:0;bottom:0;width:51%;background:repeating-linear-gradient(90deg,#7d1a14 0 22px,#a8261c 22px 34px,#8f2018 34px 48px);box-shadow:inset 0 -40px 60px rgba(0,0,0,.5);animation:curtain 1.6s .25s cubic-bezier(.6,0,.3,1) both;z-index:-1}
-.opening .curtain.l{left:0;--x:-100%}
-.opening .curtain.r{right:0;--x:100%}
-@keyframes curtain{to{transform:translateX(var(--x))}}
 .bubble.quick{max-width:180px;white-space:normal;font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
 .stats div{background:rgba(59,36,22,.08);border-radius:10px;padding:6px;text-align:center}
@@ -269,7 +268,6 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .badge{display:flex;flex-direction:column;border:2px dashed #b99a74;border-radius:10px;padding:5px 8px;opacity:.6}
 .badge.on{border-style:solid;border-color:var(--orange);opacity:1;background:rgba(226,97,31,.08)}
 .badge small{font-size:12px;color:#7a5a3e}
-@media (prefers-reduced-motion:reduce){.wheel .spin,.opening .curtain{animation-duration:.01s}}
 .nexttheme{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:8px;color:#cfe3dc;font-size:15px}
 .nexttheme.me span{color:var(--mustard);font-weight:700}
 .vt{font:inherit;font-weight:700;background:var(--paper);color:var(--brown);border:3px solid var(--brown);border-radius:99px;padding:3px 12px;cursor:pointer}

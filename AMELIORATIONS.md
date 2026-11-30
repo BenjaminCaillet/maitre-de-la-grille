@@ -84,7 +84,7 @@ Options du présentateur (désactivées par défaut, sauf le joker) :
 - [ ] 10 Question surprise de Gégé : retirée à ta demande
 - [x] 11 Roue des thèmes
 - [x] 12 Drapeaux dessinés par code (53 drapeaux, nouveau thème « Drapeaux »)
-- [x] 13 Écran géant derrière Gégé, 17 rideau du générique, 18 jingle par thème, 19 mur d'ampoules au rythme de la musique
+- [x] 13 Écran géant derrière Gégé, 18 jingle par thème, 19 mur d'ampoules au rythme de la musique
 - [x] 16 Projecteur sur le plus rapide, 20 feux d'artifice, 21 Gégé plus vivant, 22 figurants qui se lèvent et applaudissent
 - [x] 23 Tenues (costume, robe disco, survêtement, chemise hawaïenne), 24 objets à tenir (pom-pom, ballon, drapeaux suisse et cantonaux, fanion…)
 - [x] 26 Badges (10) qui débloquent couronne, trophée, baguette étoile, mégaphone ; 27 fiche joueur ; 28 siège favori

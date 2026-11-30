@@ -441,23 +441,25 @@ function room() {
   if (!use3D()) h += `<div class="nogl" role="alert"><p>${GL ? "La 3D s’est arrêtée sur cet appareil (carte graphique saturée)." : "La 3D ne démarre pas sur ce navigateur. Vérifie que l’accélération graphique est activée (Chrome : Paramètres, Système)."}</p><button class="btn small" id="reload3d">Recharger la page</button></div>`;
   const seated = S.mine >= 0;
   const hostLobby = S.canSet && S.phase === "lobby" && S.allCats;
-  const chips = [
-    (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
+  // à gauche : réglages de l'émission ; à droite : le reste (le plein écran est dans les paramètres)
+  const left = [
     hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
     hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
+    (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
+  ].filter(Boolean).join("");
+  const right = [
     S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
-    canFull && `<button class="chip" id="tvm">${document.fullscreenElement || document.webkitFullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button>`,
     seated && `<button class="chip${panel === "emotes" ? " on" : ""}" data-p="emotes">Réagir</button>`,
     `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Paramètres</button>`,
     '<button class="chip" id="quit">Quitter</button>',
   ].filter(Boolean).join("");
-  h += `<div class="dock">${ctl || "<span></span>"}<div class="side">${chips}</div></div>`;
+  h += `<div class="dock"><div class="side left">${left}</div>${ctl || ""}<div class="side right">${right}</div></div>`;
   h += panelHTML(hostLobby, seated);
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
   if (S.autoHost) h += '<div class="pill auto">Présentateur automatique</div>';
   if (toast) h += `<div class="toast" role="alert">${esc(toast)}</div>`;
-  if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><i class="curtain l"></i><i class="curtain r"></i><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
+  if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
   if (Date.now() < adUntil) h += adHTML();
   if (S.phase === "end" && S.ranking) h += credits();
   app.innerHTML = h;
@@ -576,7 +578,7 @@ function panelHTML(hostLobby, seated) {
   if (panel === "settings") {
     const v = A.volumes();
     return `<div class="sheet small-sheet" role="dialog" aria-label="Paramètres"><div class="th-head"><b>Paramètres</b></div>
-      <button class="btn ghost small" id="mute">${A.isMuted() ? "Activer le son" : "Couper le son"}</button>
+      ${canFull ? `<button class="btn ghost small" id="tvm">${document.fullscreenElement || document.webkitFullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button> ` : ""}<button class="btn ghost small" id="mute">${A.isMuted() ? "Activer le son" : "Couper le son"}</button>
       <label class="lab" for="vm">Musique${A.nowPlaying() ? ` <small>· ♪ ${esc(A.nowPlaying())}</small>` : ""}</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
       <label class="lab" for="vs">Effets</label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}">
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
