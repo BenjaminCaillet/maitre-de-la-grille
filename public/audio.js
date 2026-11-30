@@ -270,10 +270,13 @@ export function sfx(name) {
       for (let i = 0; i < 160; i++) { const u = Math.random(), at = u * 3, env = Math.sin(Math.PI * Math.min(1, u * 1.6)) * (1 - u * 0.5); noise(t + at, 0.03 + Math.random() * 0.03, { ...o, vol: 0.03 + env * 0.09 * Math.random(), bp: 1100 + Math.random() * 2600 }); }
       noise(t, 3, { ...o, vol: 0.05, bp: 1800 }); break; // souffle de fond de la foule
     }
-    case "drumroll": { // roulement qui accélère et monte, puis coup de cymbale
-      let at = 0, gap = 0.09;
-      while (at < 1.9) { noise(t + at, 0.06, { ...o, vol: 0.05 + (at / 1.9) * 0.14, bp: 1900 }); at += gap; gap = Math.max(0.028, gap * 0.94); }
-      noise(t + 2, 1.2, { ...o, vol: 0.12, hp: 5000 }); tone(t + 2, 43, 0.4, { ...o, type: "sine", vol: 0.3, glide: -12 }); break;
+    case "announce": { // annonce du thème : glissade de harpe qui monte, puis accord de cuivres (façon jeu télé)
+      const harp = [60, 62, 64, 67, 69, 72, 74, 76, 79, 81, 84];
+      harp.forEach((n, i) => { tone(t + i * 0.045, n, 0.6, { ...o, type: "triangle", vol: 0.06 }); tone(t + i * 0.045, n + 12, 0.25, { ...o, type: "sine", vol: 0.02 }); });
+      const hit = t + harp.length * 0.045 + 0.05;
+      [60, 64, 67, 72].forEach(n => tone(hit, n, 0.9, { ...o, type: "sawtooth", vol: 0.04, cutoff: 1900, attack: 0.02 })); // accord de do majeur
+      tone(hit, 48, 0.9, { ...o, type: "triangle", vol: 0.12 });
+      break;
     }
     case "emote": tone(t, 88, 0.08, { ...o, type: "sine", vol: 0.06 }); break;
   }

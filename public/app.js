@@ -33,7 +33,7 @@ document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
 document.addEventListener("keydown", () => A.unlock(), { capture: true });
 
 // bruitages + sous-titres optionnels
-const CAPTION = { sit: "grincement de chaise", start: "jingle", reveal: "roulement", drumroll: "roulement de tambour", good: "ding !", bad: "buzzer", eject: "éjection", win: "fanfare", applause: "applaudissements", tick: "tic-tac", emote: "réaction" };
+const CAPTION = { sit: "grincement de chaise", start: "jingle", reveal: "roulement", announce: "jingle d’annonce", good: "ding !", bad: "buzzer", eject: "éjection", win: "fanfare", applause: "applaudissements", tick: "tic-tac", emote: "réaction" };
 let capTimer = 0;
 function sfx(n) {
   A.sfx(n);
@@ -182,7 +182,7 @@ function ensureStage() {
       if (s) { pinned = !(pinned && tipSeat === i); tipSeat = pinned ? i : -1; fillTip(); }
     },
     onHover(i) { if (pinned) return; tipSeat = i; fillTip(); },
-    onFrame() { placeTip(); placeBubbles(); },
+    onFrame() { placeTip(); placeBubbles(); placeSay(); }, // bulles recalées à chaque image (suivent la caméra)
   }, { low: quality === "low" });
 }
 function fillTip() {
@@ -239,7 +239,7 @@ function placeSay() {
   if (p) { sayEl.classList.remove("fixed"); sayEl.style.left = Math.max(130, Math.min(innerWidth - 130, p.x)) + "px"; sayEl.style.top = p.y + "px"; }
   else sayEl.classList.add("fixed");
 }
-setInterval(placeSay, 200);
+setInterval(placeSay, 200); // en 2D (pas d image 3D), on la recale quand même régulièrement
 function say(text, delay = 0, spoken, clips) {
   const mode = voiceNow(); if (mode === "off") return;
   clips = (clips || []).filter(Boolean);
@@ -299,7 +299,7 @@ function react(prev, S) {
   const prevIds = new Set(prev.seats.filter(Boolean).map(s => s.id));
   if (S.phase === "lobby" && S.seats.some(s => s && !prevIds.has(s.id))) sfx("sit");
   if (prev.phase === "lobby" && S.phase === "wait") { openUntil = Date.now() + 5000; sfx("win"); setTimeout(() => sfx("applause"), 900); setTimeout(() => S && room(), 5100); }
-  if (prev.phase !== "ann" && S.phase === "ann") sfx("drumroll");
+  if (prev.phase !== "ann" && S.phase === "ann") sfx("announce");
   if (prev.phase !== "q" && S.phase === "q") sfx("start");
   if (prev.phase === "q" && S.phase === "rev") {
     const mine = S.mine >= 0 && S.seats[S.mine];
