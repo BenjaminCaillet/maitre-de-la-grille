@@ -293,7 +293,7 @@ function speakFor(prev, S) {
 // sons et musique selon les changements d'état
 function react(prev, S) {
   A.music(S.phase === "q" ? "think" : S.phase === "end" ? "end" : "lobby");
-  A.crowd(S.phase === "lobby" || S.phase === "wait" || S.phase === "end");
+  // (murmure de foule continu retiré : il sonnait comme des vagues)
   if (!prev || prev.code !== S.code) { if (S.autoHost && S.phase === "lobby") say(line("welcome", "Bienvenue sur le plateau !"), 1200, null, [lineClip("welcome")]); return; }
   speakFor(prev, S);
   const prevIds = new Set(prev.seats.filter(Boolean).map(s => s.id));
