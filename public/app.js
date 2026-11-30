@@ -211,8 +211,13 @@ function placeBubbles() {
 // ---- voix du présentateur ----
 // « babble » (par défaut) : Gégé babille comme une marionnette et sa phrase s affiche dans une bulle ;
 // « tts » : voix de synthèse de l appareil (option, on choisit une voix « naturelle » si elle existe) ; « off » : silence.
-let voiceMode = pref.get("voiceMode", null); // null = automatique : babillage avec Gégé, rien avec un présentateur humain
-const voiceNow = () => voiceMode || (S && S.autoHost ? "babble" : "off");
+let voiceMode = pref.get("voiceMode", null); // null = automatique : la voix de Gégé (ou son babillage) avec le présentateur virtuel, rien avec un humain
+let VM = null; // manifeste des fichiers de voix (public/voice/manifest.json), absent tant qu'ils ne sont pas générés
+fetch("/voice/manifest.json").then(r => r.ok ? r.json() : null).then(m => { VM = m; }, () => {});
+const hasVoice = () => !!(VM && Object.keys(VM.lines || {}).length);
+const voiceNow = () => { const m = voiceMode || (S && S.autoHost ? "voice" : "off"); return m === "voice" && !hasVoice() ? "babble" : m; };
+const lineClip = key => { const ids = VM && VM.lines[key]; return ids && ids.length ? "/voice/l/" + ids[Math.floor(Math.random() * ids.length)] + ".mp3" : null; };
+const qClip = id => id ? "/voice/q/" + id + ".mp3" : null;
 let frVoice = null;
 function pickVoice() {
   const vs = speechSynthesis.getVoices().filter(v => /^fr/i.test(v.lang)), nat = v => /natural|online|neural|google|premium|enhanced/i.test(v.name);
@@ -233,8 +238,13 @@ function placeSay() {
   else sayEl.classList.add("fixed");
 }
 setInterval(placeSay, 200);
-function say(text, delay = 0, spoken) {
+function say(text, delay = 0, spoken, clips) {
   const mode = voiceNow(); if (mode === "off") return;
+  clips = (clips || []).filter(Boolean);
+  if (mode === "voice" && clips.length) { // voix enregistrée ; si un fichier manque, babillage
+    setTimeout(() => A.voice(clips).then(d => showSay(text, Math.max(2500, d * 1000 + 800)), () => { const d = A.babble(text); showSay(text, Math.max(2600, d * 1000 + 1800)); }), delay);
+    return;
+  }
   setTimeout(() => {
     if (mode === "tts" && frVoice && !A.isMuted()) {
       speechSynthesis.cancel();
@@ -247,22 +257,32 @@ function say(text, delay = 0, spoken) {
 const nameList = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
 function speakFor(prev, S) {
   const host = S.host.name;
-  if (prev.phase === "lobby" && S.phase === "lobby" && !prev.startAt && S.startAt) say("Plus que vingt secondes avant le début de l’émission !");
-  if (prev.phase === "lobby" && S.phase === "wait") say(`Bonsoir et bienvenue dans Le Roi du Gradin ! Ce soir, ${S.count} candidats, trois cœurs chacun. Que le meilleur reste debout !`, 600);
-  if (prev.phase !== "ann" && S.phase === "ann") say(pick([`Et maintenant… ${S.ann.cat} !`, `Question suivante, thème : ${S.ann.cat}.`, `On passe à ${S.ann.cat} !`]), 300);
-  if (prev.phase !== "q" && S.phase === "q") say(pick(["À vous de jouer !", "Quinze secondes, top chrono !", "Réfléchissez bien…", "C’est parti !"]).replace("Quinze", S.think === 10000 ? "Dix" : S.think === 20000 ? "Vingt" : "Quinze"), 0, S.q.text);
+  if (prev.phase === "lobby" && S.phase === "lobby" && !prev.startAt && S.startAt) say("Plus que vingt secondes avant le début de l’émission !", 0, null, [lineClip("countdown")]);
+  if (prev.phase === "lobby" && S.phase === "wait") say(`Bonsoir et bienvenue dans Le Roi du Gradin ! Ce soir, ${S.count} candidats, trois cœurs chacun. Que le meilleur reste debout !`, 600, null, [lineClip("intro")]);
+  if (prev.phase !== "ann" && S.phase === "ann") {
+    const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
+    const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
+    say(`Et maintenant… ${S.ann.cat} !`, 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]);
+  }
+  if (prev.phase !== "q" && S.phase === "q") {
+    if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question
+    else say(pick(["À vous de jouer !", "Le chrono tourne !", "Réfléchissez bien…", "C’est parti !"]), 0, S.q.text, [lineClip("go")]);
+  }
+  if (S.phase === "q" && S.q.vr) A.preloadClip(qClip(S.q.vr));
   if (prev.phase === "q" && S.phase === "rev") {
     const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = before.filter(s => !s.lost).length;
     const out = S.seats.filter(s => s && s.lost && s.h <= 0).map(s => s.name);
-    let t = "La bonne réponse était : " + S.q.opts[S.q.correct] + ". ";
-    if (!ok) t += pick(["Personne n’a trouvé !", "Aïe, personne !"]); else if (ok === before.length) t += pick(["Tout le monde a juste, bravo !", "Sans faute pour tout le monde !"]);
-    if (out.length) t += " " + nameList(out) + (out.length > 1 ? " quittent" : " quitte") + " le plateau !";
-    if (S.tie) t += " Égalité parfaite : on repart avec un cœur chacun !";
-    say(t, 500);
+    let t = "La bonne réponse était : " + S.q.opts[S.q.correct] + ". ", comment = "mixed";
+    if (S.tie) { t += " Égalité parfaite : on repart avec un cœur chacun !"; comment = "tie"; }
+    else if (out.length) { t += " " + nameList(out) + (out.length > 1 ? " quittent" : " quitte") + " le plateau !"; comment = out.length > 1 ? "ejectMany" : "eject"; }
+    else if (!ok) { t += "Personne n’a trouvé !"; comment = "nobody"; }
+    else if (ok === before.length) { t += "Tout le monde a juste, bravo !"; comment = "allGood"; }
+    say(t, 500, null, [qClip(S.q.vr), lineClip(comment)]);
   }
   if (prev.phase !== "end" && S.phase === "end") {
     const w = S.winners.map(x => x.name);
-    say(w.length > 1 ? `Égalité ! ${nameList(w)} se partagent la couronne !` : `${w[0]} est le roi du gradin ! Bravo !${S.autoHost ? " C’était " + host + ", à tout de suite pour une nouvelle émission !" : ""}`, 800);
+    say(w.length > 1 ? `Égalité ! ${nameList(w)} se partagent la couronne !` : `${w[0]} est le roi du gradin ! Bravo !${S.autoHost ? " C’était " + host + ", à tout de suite pour une nouvelle émission !" : ""}`, 800,
+      null, [lineClip(w.length > 1 ? "tieEnd" : "winner"), S.autoHost ? lineClip("outro") : null]);
   }
 }
 
@@ -427,8 +447,7 @@ function panelHTML(hostLobby, seated) {
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
       ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère"], ["2d", "2D"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
-      <p class="lab">Voix de Gégé</p><div class="segs">${[["babble", "Babillage"], ["tts", "Voix réelle"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>${voiceNow() === "tts" && !frVoice ? '<p class="note">Pas de voix naturelle sur cet appareil : Gégé babille à la place.</p>' : ""}
-      <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
+      <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>      <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
   }
   return "";
 }
@@ -451,7 +470,7 @@ function bindPanel() {
   app.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { textSize = +b.dataset.ts; pref.set("textSize", textSize); document.documentElement.dataset.text = textSize; room(); });
   app.querySelectorAll("[data-qu]").forEach(b => b.onclick = () => { quality = b.dataset.qu; pref.set("quality", quality); if (stage) { stage.destroy(); stage = null; stageEl.hidden = true; } room(); });
   if ($("#cap")) $("#cap").onchange = e => { captions = e.target.checked; pref.set("captions", captions); };
-  app.querySelectorAll("[data-vm]").forEach(b => b.onclick = () => { voiceMode = b.dataset.vm; pref.set("voiceMode", voiceMode); if ("speechSynthesis" in window) speechSynthesis.cancel(); room(); say("Bonsoir, c’est Gégé !"); });
+  app.querySelectorAll("[data-vm]").forEach(b => b.onclick = () => { voiceMode = b.dataset.vm; pref.set("voiceMode", voiceMode); if ("speechSynthesis" in window) speechSynthesis.cancel(); room(); say("Bonsoir, c’est Gégé ! Ravi de vous retrouver !", 0, null, [lineClip("hello")]); });
 }
 const qrCache = new Map(); // le panneau est redessiné à chaque mise à jour : on garde le QR déjà calculé
 async function drawQR(url) {

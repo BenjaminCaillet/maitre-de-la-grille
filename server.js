@@ -2,6 +2,11 @@ require("dotenv").config();
 const http = require("http"), crypto = require("crypto"), path = require("path");
 const express = require("express"), { WebSocketServer } = require("ws");
 const QS = require("./questions");
+const { revealText } = require("./voice-lines");
+// voix de Gégé : fichiers générés par scripts/voice-gen.js (absents tant que la génération n a pas été faite)
+const VOICE = (() => { try { const m = JSON.parse(require("fs").readFileSync(path.join(__dirname, "public", "voice", "manifest.json"), "utf8")); return { name: m.voice, has: new Set(m.q) }; } catch { return null; } })();
+const vid = t => crypto.createHash("sha1").update(VOICE.name + "|" + t).digest("hex").slice(0, 12);
+const VQ = QS.map(q => { if (!VOICE) return {}; const a = vid(q[1]), b = vid(revealText(q[2])); return { q: VOICE.has.has(a) ? a : null, r: VOICE.has.has(b) ? b : null }; });
 
 const GAME = "Le Roi du Gradin";
 const PORT = process.env.PORT || 3000, MIN = +process.env.MIN_PLAYERS || 5;
@@ -118,7 +123,7 @@ function view(r, id) {
   return {
     autoHost: r.autoHost, isOwner: r.autoHost && id === r.owner, startAt: r.startAt, canSet,
     code: r.code, host: r.host, isHost, phase: r.phase, round: r.round, min: MIN, rows: ROWS, think: r.opts.think * 1000, now: Date.now(),
-    q: showQ ? { cat: r.cur[0], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null } : null,
+    q: showQ ? { cat: r.cur[0], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null, vq: VQ[r.qi].q, vr: r.phase === "rev" ? VQ[r.qi].r : null } : null,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, pick: r.phase === "rev" ? s.choice : -1 }),

@@ -44,3 +44,11 @@ Offre gratuite : le serveur s'endort après 15 minutes sans visite et met enviro
 - `public/avatar.js` : construction des personnages (traits et couleurs).
 - `public/audio.js` : musique et effets.
 - `public/style.css` : direction artistique.
+
+## Voix de Gégé (présentateur automatique)
+La voix est générée **une fois** avec Azure Speech (voix neuronale suisse romande, niveau gratuit) et rangée dans `public/voice/`.
+1. Mettre `AZURE_SPEECH_KEY` et `AZURE_SPEECH_REGION` dans `.env` (voir `.env.example`).
+2. `node scripts/voice-gen.js --dry` pour compter (≈ 81 000 caractères pour tout, le gratuit en permet 500 000 par mois).
+3. `node scripts/voice-gen.js --only=lines` (≈ 5 min), puis `node scripts/voice-gen.js` pour les questions (≈ 1 h 30, peut être interrompu et relancé).
+4. Commiter `public/voice/` et pousser : le site joue les fichiers, la clé n'est jamais en ligne.
+Sans ces fichiers, Gégé babille. Après avoir ajouté des questions, relancer l'étape 3 : seules les nouvelles sont générées.

@@ -43,6 +43,25 @@ export function babble(text) {
   duck(true); setTimeout(() => duck(false), (t - t0) * 1000 + 150);
   return t - t0;
 }
+// voix enregistrée de Gégé : enchaîne plusieurs clips MP3 (ex. révélation puis commentaire). Renvoie la durée totale (s).
+const clipCache = new Map(); let voiceSrc = [], voiceGain = null;
+async function loadClip(url) {
+  if (!clipCache.has(url)) clipCache.set(url, fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ctx.decodeAudioData(b)).catch(e => { clipCache.delete(url); throw e; }));
+  return clipCache.get(url);
+}
+export function preloadClip(url) { if (ctx && url) loadClip(url).catch(() => {}); }
+export async function voice(urls) {
+  if (!ctx || muted || !urls.length) return 0;
+  const bufs = await Promise.all(urls.map(loadClip));
+  voiceSrc.forEach(s => { try { s.stop(); } catch {} }); voiceSrc = [];
+  if (!voiceGain) { voiceGain = ctx.createGain(); voiceGain.connect(master); }
+  voiceGain.gain.value = Math.min(1.4, sfxVol * 1.5); // la voix passe devant les effets
+  let t = ctx.currentTime + 0.05;
+  for (const b of bufs) { const s = ctx.createBufferSource(); s.buffer = b; s.connect(voiceGain); s.start(t); voiceSrc.push(s); t += b.duration + 0.25; }
+  const total = t - ctx.currentTime;
+  duck(true); clearTimeout(voice.t); voice.t = setTimeout(() => duck(false), total * 1000);
+  return total;
+}
 // la musique baisse pendant que le présentateur parle
 export function duck(on) { if (duckNode) duckNode.gain.setTargetAtTime(on ? 0.3 : 1, ctx.currentTime, 0.12); }
 // murmure du public : bruit filtré, en boucle, dont le volume ondule doucement
