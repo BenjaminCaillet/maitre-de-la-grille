@@ -87,7 +87,7 @@ function ink(mesh, k = 1.06) {
 }
 // torse en forme de poire, tourné autour d'un axe (plus doux qu'un cylindre)
 function torsoGeo(w, h) {
-  const P = [[0, 0], [0.26, 0.01], [0.33, 0.08], [0.34, 0.2], [0.3, 0.34], [0.22, 0.44], [0.12, 0.49], [0, 0.5]];
+  const P = [[0, 0], [0.25, 0.02], [0.32, 0.15], [0.34, 0.4], [0.33, 0.64], [0.29, 0.82], [0.2, 0.94], [0.1, 0.99], [0, 1]]; // du bassin aux épaules
   return new THREE.LatheGeometry(P.map(([x, y]) => new THREE.Vector2(x * w, y * h)), 28);
 }
 
@@ -102,14 +102,18 @@ export function buildAvatar(skin, opts = {}) {
   const dark = flat("#1d120b"), pantsM = toon(TRAITS.pants.colors[s.pants]);
   // silhouette : [largeur, hauteur du torse, échelle générale]
   const [w, th, sc] = [[1, 1, 1], [1.22, 0.95, 1.02], [0.9, 1.2, 1.04], [0.95, 0.85, 0.9]][s.body];
-  const seatY = 0.3, torsoH = 0.62 * th, neckY = seatY + torsoH;
+  const seatY = 0.3, torsoH = 0.5 * th, neckY = seatY + torsoH;
 
   // torse
   const torso = ink(new THREE.Mesh(geo("torso" + s.body, () => torsoGeo(w, torsoH)), topM), 1.05);
   torso.position.y = seatY; torso.scale.z = 0.85; body.add(torso);
   if (s.pattern === 2) { // grand col pointu, très seventies
-    const colG = geo("collar", () => new THREE.ConeGeometry(0.11, 0.3, 3));
-    for (const side of [-1, 1]) { const c = new THREE.Mesh(colG, toon("#f2e3c6")); c.position.set(side * 0.1, neckY - 0.1, 0.17 * w); c.rotation.set(-1.25, 0, side * 0.85); body.add(c); }
+    // deux pointes de col plates, posées à plat sur la poitrine (et non plus des cônes qui flottent)
+    const colG = geo("collar", () => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.17, 0.02); sh.lineTo(0.05, -0.2); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 }); });
+    for (const side of [-1, 1]) {
+      const c = ink(new THREE.Mesh(colG, toon("#f2e3c6")), 1.04);
+      c.scale.x = side; c.position.set(side * 0.02, neckY - 0.03, 0.12 * w); c.rotation.x = -0.55; body.add(c);
+    }
   } else if (s.pattern === 3) {
     { const tn = new THREE.Mesh(geo("turtle", () => new THREE.CylinderGeometry(0.15, 0.18, 0.13, 20)), topM); tn.position.set(0, neckY - 0.02, 0); body.add(tn); }
   }
@@ -119,20 +123,23 @@ export function buildAvatar(skin, opts = {}) {
   for (const side of [-1, 1]) {
     const x = side * 0.14 * w;
     const thigh = new THREE.Mesh(thighG, pantsM); thigh.rotation.x = Math.PI / 2; thigh.position.set(x, seatY + 0.04, 0.2); body.add(thigh);
-    const shin = new THREE.Mesh(flareG, pantsM); shin.position.set(x, seatY - 0.22, 0.42); body.add(shin);
+    const knee = new THREE.Mesh(geo("knee", () => new THREE.SphereGeometry(0.108, 14, 10)), pantsM); knee.position.set(x, seatY + 0.03, 0.4); body.add(knee); // genou arrondi
+    const shin = new THREE.Mesh(flareG, pantsM); shin.position.set(x, seatY - 0.17, 0.42); body.add(shin);
     const shoe = new THREE.Mesh(shoeG, dark); shoe.scale.set(0.9, 0.55, 1.4); shoe.position.set(x, seatY - 0.44, 0.5); body.add(shoe);
   }
   // bras (pivot à l'épaule pour les animations), mains en moufle
   const armG = geo("arm", () => new THREE.CapsuleGeometry(0.07, 0.3, 4, 12)), handG = geo("hand", () => new THREE.SphereGeometry(0.085, 16, 12));
   const arms = [];
   for (const side of [-1, 1]) {
-    const pivot = new THREE.Group(); pivot.position.set(side * (0.27 * w + 0.04), neckY - 0.1, 0);
+    const pivot = new THREE.Group(); pivot.position.set(side * (0.28 * w + 0.03), neckY - 0.09, 0);
     const a = new THREE.Mesh(armG, topM); a.position.y = -0.2; pivot.add(a);
     const h = new THREE.Mesh(handG, tone); h.position.y = -0.42; h.scale.set(1, 1.05, 0.9); pivot.add(h);
     pivot.rotation.z = side * 0.12; body.add(pivot); arms.push(pivot);
   }
   // tête : grosse et ronde, style figurine
-  const head = new THREE.Group(); head.position.y = neckY + 0.33; body.add(head);
+  // cou : relie la tête au torse (plus aucun vide entre les deux)
+  const neck = new THREE.Mesh(geo("neck", () => new THREE.CylinderGeometry(0.1, 0.12, 0.18, 16)), tone); neck.position.y = neckY - 0.01; body.add(neck);
+  const head = new THREE.Group(); head.position.y = neckY + 0.31; body.add(head);
   const skull = ink(new THREE.Mesh(geo("head", () => new THREE.SphereGeometry(0.36, 36, 28)), tone), 1.045);
   skull.scale.set(1, 0.96, 0.95); head.add(skull);
   for (const side of [-1, 1]) { const ear = new THREE.Mesh(geo("ear", () => new THREE.SphereGeometry(0.075, 14, 10)), tone); ear.position.set(side * 0.35, -0.02, 0); head.add(ear); }
@@ -174,11 +181,11 @@ export function buildAvatar(skin, opts = {}) {
   // coiffure (contour foncé sur les grandes masses)
   const cap = geo("hairCap", () => new THREE.SphereGeometry(0.375, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5));
   const ball = geo("ball", () => new THREE.SphereGeometry(0.2, 20, 14));
-  const hairCap = (sy = 0.85) => ink(add(cap, hairM, 0, 0.03, -0.015, 1, sy, 1), 1.035);
+  const hairCap = (sy = 0.85) => { const h = ink(add(cap, hairM, 0, 0.05, -0.03, 1, sy, 1), 1.035); h.rotation.x = -0.28; return h; };
   switch (s.hair) {
     case 1: hairCap(); break;
     case 2: ink(add(ball, hairM, 0, 0.17, -0.06, 2.45, 2.1, 2.2), 1.04); break;
-    case 3: hairCap(); ink(add(geo("long", () => new THREE.CylinderGeometry(0.33, 0.37, 0.55, 24, 1, true, Math.PI * 0.6, Math.PI * 0.8)), hairM, 0, -0.2, -0.02), 1.03).rotation.y = Math.PI; break;
+    case 3: hairCap(); ink(add(geo("long", () => new THREE.CapsuleGeometry(0.3, 0.32, 6, 18)), hairM, 0, -0.16, -0.12, 1.22, 1, 0.75), 1.03); break; // volume de cheveux qui tombe dans le dos
     case 4: for (let i = 0; i < 4; i++) add(geo("spike", () => new THREE.ConeGeometry(0.07, 0.24, 8)), hairM, 0, 0.38 - i * 0.03, 0.15 - i * 0.12).rotation.x = -0.3 - i * 0.25; break;
     case 5: hairCap(0.8); ink(add(ball, hairM, 0, 0.38, -0.12, 0.7, 0.7, 0.7), 1.05); break;
     case 6: hairCap(); ink(add(ball, hairM, 0, 0.28, 0.14, 1.45, 0.8, 1.25), 1.04); break;
