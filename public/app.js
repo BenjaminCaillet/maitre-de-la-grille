@@ -24,7 +24,7 @@ if (inviteCode) { ss.set("code", inviteCode.toUpperCase()); history.replaceState
 // reconnexion express : la dernière salle est retenue 3 heures, même après avoir fermé l'onglet
 const lastRoom = (() => { try { const o = JSON.parse(get("lastRoom")); return o && Date.now() - o.t < 3 * 36e5 ? o.code : null; } catch { return null; } })();
 let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", want = ss.get("code") || lastRoom, down = false, screen = "";
-let favTried = "", pending = null; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
+let favTried = "", pending = null, revAt = 0; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
 let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("skin")) || {}); } catch { return defaultSkin(); } })();
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
@@ -353,6 +353,7 @@ function react(prev, S) {
   if (prev.phase !== "ann" && S.phase === "ann") { A.jingle(S.ann.cat); if (captions) sfx("announce"); }
   if (prev.phase !== "q" && S.phase === "q") sfx("start");
   if (prev.phase === "q" && S.phase === "rev") {
+    revAt = Date.now();
     const mine = S.mine >= 0 && S.seats[S.mine];
     if (mine && !mine.skip) setTimeout(() => sfx(mine.lost ? "bad" : "good"), 400);
     if (mine && mine.bonus) setTimeout(() => { sfx("pick"); showToast("+1 cœur : trois bonnes réponses d’affilée !"); }, 1200);
@@ -424,7 +425,12 @@ function room() {
     const myC = S.myChoice >= 0 ? S.myChoice : !rev && pending && pending.round === S.round ? pending.i : -1;
     h += `<span class="cat">${esc(q.cat)}</span>${tf ? '<span class="cat tf">Vrai ou faux</span>' : ""}${q.lvl ? `<span class="lvl" title="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}" aria-label="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}">${"★".repeat(q.lvl)}${"☆".repeat(3 - q.lvl)}</span>` : ""}`;
     h += `<div class="qtext">${esc(q.text)}</div>`;
-    if (q.img) h += `<div class="qimg" role="img" aria-label="Drapeau à reconnaître">${q.img}</div>`; // dessin généré par le serveur (drapeaux)
+    if (q.img) h += `<div class="qimg" role="img" aria-label="Image à reconnaître">${q.img}</div>`; // dessin généré par le serveur (drapeaux, cartes)
+    if (q.photo) { // photo : un détail zoomé pendant la question, l'image entière se dévoile à la réponse
+      const [fx, fy] = q.photo.focus, el = rev ? Math.max(0, (Date.now() - revAt) / 1000) : 0;
+      h += `<div class="qphoto${rev ? " open" : ""}" style="--z:${q.photo.zoom}"><img src="${esc(q.photo.src)}" alt="" style="transform-origin:${fx}% ${fy}%;animation-delay:-${el}s"></div>`;
+      if (rev && q.photo.credit) h += `<p class="credit">${esc(q.photo.credit)}</p>`;
+    }
     if (tf) h += `<div class="prop">Réponse proposée : <b>${esc(q.prop)}</b></div>`;
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
     if (!rev && skipped) h += '<p class="jk">Joker joué : cette question ne compte pas pour toi.</p>';
@@ -617,7 +623,7 @@ function bindPanel() {
   const PRESET = {
     ch: ["Suisse", "Montagnes & Alpes", "Gastronomie", "Langue française", "Sport"],
     pop: ["Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
-    savoir: ["Drapeaux", "Cartes", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
+    savoir: ["Drapeaux", "Cartes", "Monuments", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
   };
   const pushCats = c => { if (c.length) { sfx("click"); send({ t: "cats", cats: c }); } else showToast("Garde au moins un thème."); };
   app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => pushCats(b.dataset.q === "all" ? S.allCats.map(c => c.name) : PRESET[b.dataset.q].filter(n => S.allCats.some(c => c.name === n))));

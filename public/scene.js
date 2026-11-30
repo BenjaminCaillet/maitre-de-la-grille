@@ -156,13 +156,21 @@ export function createStage(parent, rows, h, quality = {}) {
     } else if (q) {
       txt(q.cat.toUpperCase() + (q.kind === "tf" ? " · VRAI OU FAUX" : ""), W / 2, 40, 30, C.mustard);
       let top = 96, textW = W - 80;
-      if (q.img) { // drapeau : dessiné à gauche
+      if (q.photo) { // photo : le même détail zoomé que sur la télé, l'image entière à la réponse
+        if (scrImgSrc !== q.photo.src) { scrImgSrc = q.photo.src; scrImg = new Image(); scrImg.onload = () => { scrKey = ""; }; scrImg.src = q.photo.src; }
+        if (scrImg && scrImg.complete && scrImg.naturalWidth) {
+          const iw = scrImg.naturalWidth, ih = scrImg.naturalHeight, z = S.phase === "rev" ? 1 : q.photo.zoom, sw = iw / z, sh = ih / z;
+          const sx = Math.min(iw - sw, Math.max(0, iw * q.photo.focus[0] / 100 - sw / 2)), sy = Math.min(ih - sh, Math.max(0, ih * q.photo.focus[1] / 100 - sh / 2));
+          const dh = 190, dw = Math.min(240, dh * sw / sh); g.drawImage(scrImg, sx, sy, sw, sh, 40, 70, dw, dh * (dw / (dh * sw / sh)));
+        }
+      } else if (q.img) { // drapeau : dessiné à gauche
         if (scrImgSrc !== q.img) { scrImgSrc = q.img; scrImg = new Image(); scrImg.onload = () => { scrKey = ""; }; scrImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(q.img); }
         if (scrImg && scrImg.complete && scrImg.naturalWidth) { const ih = 150, iw = ih * scrImg.naturalWidth / scrImg.naturalHeight; g.drawImage(scrImg, 50, 80, iw, ih); }
       }
       g.font = 'bold 40px "Archivo Narrow", sans-serif';
-      const lines = wrapText(g, q.text + (q.kind === "tf" ? " → " + q.prop : ""), q.img ? textW - 260 : textW).slice(0, 3);
-      lines.forEach((l, i) => txt(l, q.img ? W / 2 + 120 : W / 2, top + i * 46, 40, C.cream));
+      const pic = q.img || q.photo;
+      const lines = wrapText(g, q.text + (q.kind === "tf" ? " → " + q.prop : ""), pic ? textW - 260 : textW).slice(0, 3);
+      lines.forEach((l, i) => txt(l, pic ? W / 2 + 120 : W / 2, top + i * 46, 40, C.cream));
       const rows = q.opts.length > 2 ? 2 : 1, y0 = 300, cw = (W - 90) / 2;
       q.opts.forEach((o, i) => {
         const x = 30 + (i % 2) * (cw + 30), y = y0 + Math.floor(i / 2) * 100 + (rows === 1 ? 40 : 0);

@@ -281,3 +281,8 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .sheet.left{right:auto;left:12px} /* panneaux des boutons de gauche */
 .nx{margin:6px 0 0;font-size:14px;color:#cfe3dc}
 .nx b{color:var(--mustard)}
+.qphoto{display:flex;justify-content:center;margin:8px auto;width:fit-content;max-width:100%;overflow:hidden;border:3px solid var(--brown);border-radius:8px;box-shadow:0 4px 0 var(--brown);line-height:0}
+.qphoto img{height:min(170px,26vh);width:auto;max-width:100%;display:block;transform:scale(var(--z))}
+.qphoto.open img{animation:unzoom 1.6s cubic-bezier(.3,.7,.2,1) both}
+@keyframes unzoom{from{transform:scale(var(--z))}to{transform:scale(1)}}
+.credit{text-align:center;font-size:12px;color:#9fb8b1;margin:0 0 4px}

@@ -167,7 +167,8 @@ function view(r, id) {
     code: r.code, host: r.host, isHost, phase: r.phase, round: r.round, min: MIN, rows: ROWS, think: showQ ? r.thinkMs : r.opts.think * 1000, now: Date.now(),
     q: showQ ? {
       cat: r.cur[0], lvl: r.qi >= 0 ? QLVL[r.qi] : null, text: r.cur[1], opts: r.opts4, deadline: r.deadline, kind: r.kind, prop: r.prop,
-      img: r.cur[5] ? r.cur[5].img : null, correct: rev ? r.correct : null, fact: rev ? r.cur[4] || null : null,
+      img: r.cur[5] ? r.cur[5].img || null : null,
+      photo: r.cur[5] && r.cur[5].photo ? { src: r.cur[5].photo, focus: r.cur[5].focus, zoom: r.cur[5].zoom, credit: rev ? r.cur[5].credit : null } : null, correct: rev ? r.correct : null, fact: rev ? r.cur[4] || null : null,
       answer: rev ? r.cur[2] : null, fastest: rev ? r.fastest : null,
       vq: r.qi >= 0 ? VQ[r.qi].q : null, vr: rev && r.qi >= 0 ? VQ[r.qi].r : null,
     } : null,
