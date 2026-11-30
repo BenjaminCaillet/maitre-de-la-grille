@@ -190,7 +190,8 @@ function view(r, id) {
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
     // prochain thème : choisi par le présentateur, voté par les candidats, ou choisi par un candidat tiré au sort
     pickMode: r.opts.pickMode, catChoices: r.catChoices && (r.opts.pickMode !== "host" || isHost) ? r.catChoices : null,
-    voters: r.catChoices ? seated(r).filter(s => s.h > 0).length : 0, // pour savoir quand tout le monde a voté
+    voters: r.catChoices ? seated(r).filter(s => s.h > 0 && (r.voteTeam == null || s.team === r.voteTeam)).length : 0, // pour savoir quand tout le monde a voté
+    voteTeam: r.catChoices && r.opts.pickMode === "vote" ? r.voteTeam ?? null : null,
     votes: r.opts.pickMode === "vote" && r.catChoices ? r.catChoices.map(c => [...r.votes.values()].filter(v => v === c).length) : null, myVote: r.votes.get(id) || null,
     picker: r.opts.pickMode === "random" && r.picker && r.catChoices ? { name: (seated(r).find(s => s.id === r.picker) || {}).name || "?", me: r.picker === id } : null, picked: r.pickedCat,
     ranking: r.phase === "end" ? ranking(r).map(x => ({ name: x.name, skin: x.skin, round: x.round, score: x.score })) : null,
@@ -224,14 +225,19 @@ function pickCategories(r) { // 3 thèmes au choix pour la prochaine question (o
 }
 // prépare le choix du prochain thème ; en mode « vote », les bots votent ; en mode « au hasard », un candidat (humain de préférence) est désigné
 function openChoice(r) {
-  r.catChoices = pickCategories(r); r.votes = new Map(); r.pickedCat = null; r.picker = null;
+  r.catChoices = pickCategories(r); r.votes = new Map(); r.pickedCat = null; r.picker = null; r.voteTeam = null;
   const alive = seated(r).filter(s => s.h > 0), online = new Set([...r.clients].map(c => c.user.id));
+  // équipes + vote : chaque équipe choisit à son tour (parmi celles qui ont encore des candidats), ses membres votent
+  if (r.opts.pickMode === "vote" && r.opts.teams) {
+    const live = [...new Set(alive.map(s => s.team))].filter(t => t != null).sort((a, b) => a - b);
+    if (live.length) { const next = live.find(t => t > (r.voteTurn ?? -1)); r.voteTeam = next ?? live[0]; r.voteTurn = r.voteTeam; }
+  }
   if (r.opts.pickMode === "random") {
     const humans = alive.filter(s => !s.bot && online.has(s.id)), pool = humans.length ? humans : alive;
     const p = pool[crypto.randomInt(Math.max(1, pool.length))]; r.picker = p ? p.id : null;
     if (p && p.bot) { const round = r.round; setTimeout(() => { if (r.round === round && r.picker === p.id && r.catChoices) { r.pickedCat = r.catChoices[crypto.randomInt(r.catChoices.length)]; broadcast(r); } }, (1500 + Math.random() * 2000) * MS); }
   }
-  if (r.opts.pickMode === "vote") for (const s of alive) if (s.bot && Math.random() < 0.7) {
+  if (r.opts.pickMode === "vote") for (const s of alive) if (s.bot && (r.voteTeam == null || s.team === r.voteTeam) && Math.random() < 0.7) {
     const round = r.round; setTimeout(() => { if (r.round === round && r.catChoices && s.h > 0) { r.votes.set(s.id, r.catChoices[crypto.randomInt(r.catChoices.length)]); broadcast(r); } }, (800 + Math.random() * 4000) * MS);
   }
 }
@@ -481,7 +487,7 @@ function hostAction(r, t, m) {
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
-    r.winTeam = -1; r.kind = "qcm"; r.paused = false;
+    r.winTeam = -1; r.kind = "qcm"; r.paused = false; r.voteTurn = -1;
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
     r.catChoices = null; if (picking(r)) openChoice(r);
     if (auto(r)) schedule(r, 6000 * MS, () => challenge(r)); // laisse passer le générique d'ouverture
@@ -554,7 +560,7 @@ wss.on("connection", ws => {
     }
     if ((m.t === "vote" || m.t === "pickcat") && r.catChoices && (r.phase === "wait" || r.phase === "rev") && r.catChoices.includes(m.cat)) {
       const s = r.seats.find(x => x && x.id === u.id);
-      if (m.t === "vote" && r.opts.pickMode === "vote" && s && s.h > 0) { r.votes.set(u.id, m.cat); broadcast(r); }
+      if (m.t === "vote" && r.opts.pickMode === "vote" && s && s.h > 0 && (r.voteTeam == null || s.team === r.voteTeam)) { r.votes.set(u.id, m.cat); broadcast(r); }
       if (m.t === "pickcat" && r.opts.pickMode === "random" && r.picker === u.id) { r.pickedCat = m.cat; broadcast(r); }
       return;
     }

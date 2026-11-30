@@ -346,3 +346,20 @@ test("joker après une réponse (changement d'avis) ; filtre questions en images
   assert.equal(s.seats[0].h, 3, "le joker annule la mauvaise réponse déjà donnée");
   close([host, a, b]);
 });
+
+test("équipes : le thème est choisi à tour de rôle, par vote des membres de l'équipe", async () => {
+  const { host, players, room } = await setup(4, { teams: 2, pickMode: "vote", tiebreak: true });
+  const [a, b, c, d] = players;
+  a.send({ t: "team", team: 0 }); b.send({ t: "team", team: 0 }); c.send({ t: "team", team: 1 }); d.send({ t: "team", team: 1 });
+  await host.until(s => s.seats[3] && s.seats[3].team === 1 && s.seats[0].team === 0);
+  host.send({ t: "start" }); const w = await a.until(s => s.phase === "wait" && s.catChoices && s.voteTeam != null);
+  const vt = w.voteTeam, [inT, outT] = vt === 0 ? [a, c] : [c, a];
+  outT.send({ t: "vote", cat: w.catChoices[0] }); inT.send({ t: "vote", cat: w.catChoices[2] });
+  await host.until(s => s.votes && s.votes.reduce((p, q) => p + q, 0) === 1);
+  assert.equal(host.state.votes[2], 1, "seul le vote de l'équipe dont c'est le tour compte");
+  host.send({ t: "challenge" }); const q = await host.until(s => s.phase === "q");
+  assert.equal(q.q.cat, w.catChoices[2]);
+  answerAll(players, room); const r2 = await host.until(s => s.phase === "rev" && s.voteTeam != null);
+  assert.notEqual(r2.voteTeam, vt, "l'autre équipe choisit ensuite");
+  close([host, ...players]);
+});

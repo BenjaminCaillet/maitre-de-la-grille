@@ -487,9 +487,9 @@ function room() {
 const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "3 cœurs, 15 secondes, un joker.", {}],
-  ["eclair", "Éclair", "10 secondes, des vrai ou faux, ça durcit vite.", { think: 10, tf: true, progressive: true }],
+  ["eclair", "Éclair", "10 secondes pour répondre, et ça durcit au fil de l’émission.", { think: 10, progressive: true }],
   ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
-  ["equipes", "Équipes", "2 équipes, le public vote le thème, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
+  ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
 ];
 const modeOf = O => { for (const [id, , , d] of MODES) { const b = { ...MODE_BASE, ...d }; if (Object.keys(b).every(k => (O[k] ?? MODE_BASE[k]) === b[k])) return id; } return null; };
@@ -534,7 +534,9 @@ function nextThemeHTML() {
   if (!S.catChoices || !S.catChoices.length || (S.pickMode !== "vote" && S.pickMode !== "random") || S.winners.length) return "";
   const mineS = S.mine >= 0 && S.seats[S.mine], alive = mineS && mineS.h > 0;
   if (S.pickMode === "vote") {
-    return `<div class="nexttheme"><span>${alive ? "Vote pour le prochain thème :" : "Le public vote pour le prochain thème :"}</span>${S.catChoices.map((c, i) => `<button class="vt${S.myVote === c ? " on" : ""}" data-vote="${esc(c)}"${alive ? "" : " disabled"}>${esc(c)} <b>${S.votes ? S.votes[i] : 0}</b></button>`).join("")}</div>`;
+    const VT = S.voteTeam != null && S.teams ? S.teams[S.voteTeam] : null, canVote = alive && (!VT || mineS.team === S.voteTeam);
+    const label = VT ? (canVote ? `Ton équipe (${esc(VT.name)}) choisit le prochain thème :` : `L’équipe <b style="color:${VT.col}">${esc(VT.name)}</b> choisit le prochain thème :`) : alive ? "Vote pour le prochain thème :" : "Le public vote pour le prochain thème :";
+    return `<div class="nexttheme"><span>${label}</span>${S.catChoices.map((c, i) => `<button class="vt${S.myVote === c ? " on" : ""}" data-vote="${esc(c)}"${canVote ? "" : " disabled"}>${esc(c)} <b>${S.votes ? S.votes[i] : 0}</b></button>`).join("")}</div>`;
   }
   const P = S.picker; if (!P) return "";
   if (P.me) return `<div class="nexttheme me"><span>Le sort t’a désigné : choisis le prochain thème !</span>${S.catChoices.map(c => `<button class="vt${S.picked === c ? " on" : ""}" data-pickcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
