@@ -445,10 +445,10 @@ function room() {
   const seated = S.mine >= 0;
   const hostLobby = S.canSet && S.phase === "lobby" && S.allCats;
   const chips = [
-    hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
-    hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
-    hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
+    hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
+    hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
+    hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
     S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
     canFull && `<button class="chip" id="tvm">${document.fullscreenElement || document.webkitFullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button>`,
     seated && `<button class="chip${panel === "emotes" ? " on" : ""}" data-p="emotes">Réagir</button>`,
