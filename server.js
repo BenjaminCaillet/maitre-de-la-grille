@@ -88,7 +88,7 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
 const ANNOUNCE = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickCat: false, priv: false, rows: 8 };
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickCat: false, priv: false, rows: 8, joker: true, bonusHeart: false };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const openSeats = r => ROWS.slice(0, r.opts.rows).reduce((a, b) => a + b, 0);
 
@@ -132,8 +132,8 @@ function view(r, id) {
     q: showQ ? { cat: r.cur[0], lvl: QLVL[r.qi], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null, vq: VQ[r.qi].q, vr: r.phase === "rev" ? VQ[r.qi].r : null } : null,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
-    seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, pick: r.phase === "rev" ? s.choice : -1 }),
-    mine, myChoice: me ? me.choice : -1, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
+    seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed, pick: r.phase === "rev" ? s.choice : -1 }),
+    mine, myChoice: me ? me.choice : -1, myJoker: !!(me && r.opts.joker && !me.jokerUsed), count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
     cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && canSet ? CATS : undefined,
     levels: r.levels, poolSize: r.phase === "lobby" && canSet ? poolFor(r).length : undefined,
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
@@ -185,7 +185,7 @@ function challenge(r, cat) {
   r.catChoices = null; r.tie = false;
   r.round++; r.qi = nextQuestion(r, cat); r.cur = QS[r.qi];
   r.opts4 = shuffle([r.cur[2], ...r.cur[3]]); r.correct = r.opts4.indexOf(r.cur[2]);
-  seated(r).forEach(s => { s.choice = -1; s.lost = false; });
+  seated(r).forEach(s => { s.choice = -1; s.lost = false; s.skip = false; s.bonus = false; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
   r.phase = "ann"; r.annUntil = Date.now() + ANNOUNCE;
   schedule(r, ANNOUNCE, () => { r.phase = "q"; r.deadline = Date.now() + r.opts.think * 1000 * MS; schedule(r, (r.opts.think * 1000 + 300) * MS, () => reveal(r)); botsAnswer(r); });
@@ -231,8 +231,15 @@ function reveal(r) {
   if (r.phase !== "q") return;
   clearTimeout(r.timer); r.phase = "rev";
   const before = seated(r).filter(s => s.h > 0);
-  before.forEach(s => { s.lost = s.choice !== r.correct; if (s.lost) s.h--; });
+  before.forEach(s => {
+    if (s.skip) { s.lost = false; return; } // joker : question passée, aucun cœur perdu
+    s.lost = s.choice !== r.correct;
+    if (s.lost) { s.h--; s.streak = 0; } else s.streak = (s.streak || 0) + 1;
+    // cœur bonus (option) : 3 bonnes réponses d'affilée rendent un cœur, sans dépasser 3
+    if (r.opts.bonusHeart && s.streak >= 3 && s.h < 3) { s.h++; s.streak = 0; s.bonus = true; }
+  });
   const humans = before.filter(s => !s.bot); // les bots ne faussent pas les statistiques des questions
+  humans.splice(0, humans.length, ...humans.filter(s => !s.skip));
   STAT[r.qi].asked += humans.length; STAT[r.qi].ok += humans.filter(s => !s.lost).length;
   botsReact(r);
   let alive = before.filter(s => s.h > 0);
@@ -279,7 +286,7 @@ function hostAction(r, t, m) {
     const o = m.opts, R = r.opts;
     if ([10, 15, 20].includes(o.think)) R.think = o.think;
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
-    for (const k of ["auto", "tiebreak", "pickCat", "priv"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    for (const k of ["auto", "tiebreak", "pickCat", "priv", "joker", "bonusHeart"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if (r.autoHost) { R.auto = true; R.pickCat = false; } // sans humain, l'émission s'enchaîne forcément toute seule
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
     return;
@@ -290,7 +297,7 @@ function hostAction(r, t, m) {
     r.kicked.add(r.seats[m.seat].id); r.seats[m.seat] = null;
   } else if (t === "start" && r.phase === "lobby" && seated(r).length >= MIN) {
     clearTimeout(r.startTimer); r.startAt = 0;
-    seated(r).forEach(s => { s.h = 3; s.choice = -1; s.lost = false; });
+    seated(r).forEach(s => { s.h = 3; s.choice = -1; s.lost = false; s.jokerUsed = false; s.streak = 0; });
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
     r.catChoices = r.opts.pickCat ? pickCategories(r) : null;
@@ -299,7 +306,7 @@ function hostAction(r, t, m) {
     const cat = typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : r.catChoices ? r.catChoices[0] : null;
     challenge(r, cat);
   } else if (t === "again" && r.phase === "end") {
-    clearTimeout(r.timer); seated(r).forEach(s => { s.h = 3; s.choice = -1; s.lost = false; });
+    clearTimeout(r.timer); seated(r).forEach(s => { s.h = 3; s.choice = -1; s.lost = false; s.jokerUsed = false; s.streak = 0; });
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
   } else if (t === "ad" && (r.phase === "wait" || (r.phase === "rev" && !auto(r)))) {
@@ -359,9 +366,15 @@ wss.on("connection", ws => {
       autoStartCheck(r); return broadcast(r);
     }
     if (m.t === "stand" && r.phase === "lobby") { const j = r.seats.findIndex(s => s && s.id === u.id); if (j >= 0) r.seats[j] = null; autoStartCheck(r); return broadcast(r); }
+    // joker : une fois par émission, passer la question en cours sans perdre de cœur (tant qu'on n'a pas répondu)
+    if (m.t === "joker" && r.phase === "q" && Date.now() <= r.deadline && r.opts.joker) {
+      const s = r.seats.find(x => x && x.id === u.id);
+      if (s && s.h > 0 && !s.jokerUsed && s.choice < 0) { s.jokerUsed = true; s.skip = true; broadcast(r); }
+      return;
+    }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline) {
       const s = r.seats.find(x => x && x.id === u.id), i = +m.i;
-      if (s && s.h > 0 && Number.isInteger(i) && i >= 0 && i < 4) { s.choice = i; broadcast(r); }
+      if (s && s.h > 0 && !s.skip && Number.isInteger(i) && i >= 0 && i < 4) { s.choice = i; broadcast(r); }
     }
   });
   ws.on("close", () => leave(ws));
