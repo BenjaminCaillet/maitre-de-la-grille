@@ -8,16 +8,19 @@ export const TRAITS = {
   hair:    { label: "Coiffure", names: ["Chauve", "Courte", "Afro", "Longue", "Crête", "Chignon", "Banane", "Couettes", "Mulet"] },
   hairCol: { label: "Couleur cheveux", colors: ["#1f1510", "#4a2c17", "#8a5a2b", "#d9a441", "#e8d9a8", "#b8471d", "#9aa0a6", "#2f7d74"] },
   top:     { label: "Haut", colors: ["#e2611f", "#e7a72a", "#2f7d74", "#8c3b2a", "#6b8f3a", "#5a3d7a", "#2c4a7a", "#f2e3c6"] },
-  pattern: { label: "Motif", names: ["Uni", "Rayures", "Grand col", "Col roulé"] },
+  pattern: { label: "Tenue", names: ["Uni", "Rayures", "Grand col", "Col roulé", "Costume", "Robe disco", "Survêtement", "Chemise hawaïenne"] },
   pants:   { label: "Pattes d’eph", colors: ["#3b2416", "#2c4a7a", "#8a5a2b", "#e7a72a", "#f2e3c6", "#8c3b2a"] },
   hat:     { label: "Chapeau", names: ["Aucun", "Casquette", "Haut-de-forme", "Bonnet", "Cowboy", "Bandeau", "Couronne"] },
   face:    { label: "Visage", names: ["Sourire", "Rieur", "Surpris", "Sérieux", "Moustache"] },
   beard:   { label: "Barbe", names: ["Aucune", "Barbe", "Bouc", "Favoris"] },
   glasses: { label: "Lunettes", names: ["Aucune", "Rondes", "Grandes", "Soleil"] },
   extra:   { label: "Accessoire", names: ["Aucun", "Nœud pap", "Boucles d’oreilles", "Collier"] },
+  held:    { label: "Dans la main", names: ["Rien", "Pom-pom", "Ballon", "Drapeau suisse", "Drapeau valaisan", "Drapeau fribourgeois", "Drapeau tessinois", "Drapeau zurichois", "Drapeau zougois", "Fanion", "Trophée", "Baguette étoile", "Mégaphone"] },
 };
-export const ORDER = ["body", "tone", "hair", "hairCol", "top", "pattern", "pants", "hat", "face", "beard", "glasses", "extra"];
+export const ORDER = ["body", "tone", "hair", "hairCol", "top", "pattern", "pants", "hat", "face", "beard", "glasses", "extra", "held"];
 export const CROWN = 6;
+// objets réservés à certains badges : [trait, valeur, badge] (même liste que LOCKS dans server.js)
+export const LOCKS = [["hat", CROWN, "premier"], ["held", 10, "roi5"], ["held", 11, "sansfaute"], ["held", 12, "habitue"]];
 // palettes vintage : appliquent d'un coup les couleurs (haut, bas, cheveux) sans toucher aux formes
 export const PALETTES = {
   "Disco":            { top: 5, pants: 4, hairCol: 3, pattern: 2 },
@@ -27,7 +30,7 @@ export const PALETTES = {
 };
 export const count = k => (TRAITS[k].names || TRAITS[k].colors).length;
 export function randomSkin(wins) { const s = {}; for (const k of ORDER) s[k] = Math.floor(Math.random() * count(k)); if (s.hat === CROWN && !wins) s.hat = 0; return s; }
-export function defaultSkin() { return { body: 0, tone: 2, hair: 1, hairCol: 1, top: 0, pattern: 2, pants: 0, hat: 0, face: 0, beard: 0, glasses: 0, extra: 0 }; }
+export function defaultSkin() { return { body: 0, tone: 2, hair: 1, hairCol: 1, top: 0, pattern: 2, pants: 0, hat: 0, face: 0, beard: 0, glasses: 0, extra: 0, held: 0 }; }
 // même silhouette, couleurs tirées au hasard (« me faire un jumeau »)
 export function recolor(s) { const o = { ...s }; for (const k of ["tone", "hairCol", "top", "pants"]) o[k] = Math.floor(Math.random() * count(k)); return o; }
 
@@ -67,6 +70,41 @@ function stripes(color) {
   stripeTex.set(color, t); return t;
 }
 
+// paillettes (robe disco) et fleurs (chemise hawaïenne) : petites textures dessinées une fois par couleur
+const texCache = new Map();
+function canvasTex(key, w, h, draw, repeat) {
+  if (texCache.has(key)) return texCache.get(key);
+  const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d"), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(repeat[0], repeat[1]); }
+  texCache.set(key, t); return t;
+}
+const sequins = col => canvasTex("seq" + col, 64, 64, (g, w, h) => {
+  g.fillStyle = col; g.fillRect(0, 0, w, h);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { g.fillStyle = (x + y) % 3 ? "rgba(255,255,255,.45)" : "rgba(255,240,180,.9)"; g.beginPath(); g.arc(x * 8 + (y % 2) * 4 + 2, y * 8 + 4, 2.4, 0, 7); g.fill(); }
+}, [4, 4]);
+const flowers = col => canvasTex("flo" + col, 128, 128, (g, w, h) => {
+  g.fillStyle = col; g.fillRect(0, 0, w, h);
+  const F = [[24, 26, "#f2e3c6"], [86, 20, "#f08a7a"], [56, 70, "#f2e3c6"], [110, 92, "#f08a7a"], [18, 104, "#f2e3c6"]];
+  for (const [x, y, c] of F) {
+    g.fillStyle = "#3f7a3a"; g.beginPath(); g.ellipse(x + 12, y + 8, 12, 5, 0.6, 0, 7); g.fill();
+    g.fillStyle = c; for (let i = 0; i < 5; i++) { const a = i * 1.2566; g.beginPath(); g.arc(x + Math.cos(a) * 7, y + Math.sin(a) * 7, 6, 0, 7); g.fill(); }
+    g.fillStyle = "#e7a72a"; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill();
+  }
+}, [2, 2]);
+// drapeaux tenus à la main (suisse et quelques cantons au dessin simple)
+function starPath(g, cx, cy, r) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; g[i ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+const FLAGS = {
+  3: g => { g.fillStyle = "#da291c"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.fillRect(26, 12, 12, 40); g.fillRect(12, 26, 40, 12); },
+  4: g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 32, 64); g.fillStyle = "#d52b1e"; g.fillRect(32, 0, 32, 64); // Valais : 13 étoiles de couleurs alternées
+    const P = [[12, 10], [12, 22], [12, 34], [12, 46], [22, 56], [22, 16], [22, 40], [42, 16], [42, 40], [42, 56], [52, 10], [52, 22], [52, 34]];
+    P.forEach(([x, y]) => { g.fillStyle = x < 32 ? "#d52b1e" : "#fff"; starPath(g, x, y, 5); }); },
+  5: g => { g.fillStyle = "#111"; g.fillRect(0, 0, 64, 32); g.fillStyle = "#fff"; g.fillRect(0, 32, 64, 32); },
+  6: g => { g.fillStyle = "#d52b1e"; g.fillRect(0, 0, 64, 32); g.fillStyle = "#0a3a8c"; g.fillRect(0, 32, 64, 32); },
+  7: g => { g.fillStyle = "#0a5bb5"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#fff"; g.beginPath(); g.moveTo(0, 0); g.lineTo(64, 0); g.lineTo(64, 64); g.closePath(); g.fill(); },
+  8: g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 64, 64); g.fillStyle = "#0a5bb5"; g.fillRect(0, 22, 64, 20); },
+};
+
 const G = {}; // géométries partagées entre tous les personnages
 function geo(name, make) { return G[name] || (G[name] = make()); }
 
@@ -98,7 +136,9 @@ export function buildAvatar(skin, opts = {}) {
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
   const toneCol = TRAITS.tone.colors[s.tone], tone = toon(toneCol), hairM = toon(TRAITS.hairCol.colors[s.hairCol]);
   const topCol = TRAITS.top.colors[s.top];
-  const topM = s.pattern === 1 ? toon("#ffffff", { map: stripes(topCol) }) : toon(topCol);
+  const topM = s.pattern === 1 ? toon("#ffffff", { map: stripes(topCol) })
+    : s.pattern === 5 ? toon("#ffffff", { map: sequins(topCol), emissive: new THREE.Color(topCol), emissiveIntensity: 0.18 })
+    : s.pattern === 7 ? toon("#ffffff", { map: flowers(topCol) }) : toon(topCol);
   const dark = flat("#1d120b"), pantsM = toon(TRAITS.pants.colors[s.pants]);
   // silhouette : [largeur, hauteur du torse, échelle générale]
   const [w, th, sc] = [[1, 1, 1], [1.22, 0.95, 1.02], [0.9, 1.2, 1.04], [0.95, 0.85, 0.9]][s.body];
@@ -116,6 +156,19 @@ export function buildAvatar(skin, opts = {}) {
     }
   } else if (s.pattern === 3) {
     { const tn = new THREE.Mesh(geo("turtle", () => new THREE.CylinderGeometry(0.15, 0.18, 0.13, 20)), topM); tn.position.set(0, neckY - 0.02, 0); body.add(tn); }
+  } else if (s.pattern === 4) { // costume : plastron blanc, cravate, revers plus foncés
+    const shirt = new THREE.Mesh(geo("shirtV", () => { const sh = new THREE.Shape(); sh.moveTo(-0.1, 0); sh.lineTo(0.1, 0); sh.lineTo(0, -0.3); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: false }); }), toon("#f2e3c6"));
+    shirt.position.set(0, neckY - 0.01, 0.15 * w); shirt.rotation.x = -0.42; body.add(shirt);
+    const tie = new THREE.Mesh(geo("tie", () => new THREE.CapsuleGeometry(0.025, 0.17, 3, 8)), toon("#8c1d18")); tie.position.set(0, neckY - 0.14, 0.215 * w); tie.rotation.x = -0.42; body.add(tie);
+    const lapM = toon(new THREE.Color(topCol).multiplyScalar(0.7).getStyle());
+    const lapG = geo("lapel", () => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.11, 0.01); sh.lineTo(0.02, -0.32); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: false }); });
+    for (const side of [-1, 1]) { const l = new THREE.Mesh(lapG, lapM); l.scale.x = side; l.position.set(side * 0.09, neckY - 0.01, 0.15 * w); l.rotation.x = -0.42; body.add(l); }
+  } else if (s.pattern === 5) { // robe disco : jupe évasée à paillettes
+    const skirt = new THREE.Mesh(geo("skirt", () => new THREE.CylinderGeometry(0.3, 0.46, 0.26, 28, 1, true)), topM.clone()); skirt.material.side = THREE.DoubleSide;
+    skirt.scale.set(w, 1, 1); skirt.position.set(0, seatY - 0.02, 0.1); body.add(skirt);
+  } else if (s.pattern === 7) { // chemise hawaïenne : col ouvert
+    const colG = geo("collar", () => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.17, 0.02); sh.lineTo(0.05, -0.2); sh.closePath(); return new THREE.ExtrudeGeometry(sh, { depth: 0.02, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 1 }); });
+    for (const side of [-1, 1]) { const c = ink(new THREE.Mesh(colG, topM), 1.04); c.scale.x = side; c.position.set(side * 0.02, neckY - 0.03, 0.12 * w); c.rotation.x = -0.55; body.add(c); }
   }
   // jambes assises : cuisses vers l'avant, tibias évasés (pattes d'éléphant), chaussures arrondies
   const thighG = geo("thigh", () => new THREE.CapsuleGeometry(0.105, 0.3, 4, 12)), flareG = geo("flare", () => new THREE.CylinderGeometry(0.1, 0.17, 0.4, 16));
@@ -134,8 +187,12 @@ export function buildAvatar(skin, opts = {}) {
     const pivot = new THREE.Group(); pivot.position.set(side * (0.28 * w + 0.03), neckY - 0.09, 0);
     const a = new THREE.Mesh(armG, topM); a.position.y = -0.2; pivot.add(a);
     const h = new THREE.Mesh(handG, tone); h.position.y = -0.42; h.scale.set(1, 1.05, 0.9); pivot.add(h);
+    if (s.pattern === 6) { const st = new THREE.Mesh(geo("tstripe", () => new THREE.CapsuleGeometry(0.018, 0.3, 3, 6)), toon("#f2e3c6")); st.position.set(side * 0.06, -0.2, 0); pivot.add(st); } // survêtement : bandes blanches
     pivot.rotation.z = side * 0.12; body.add(pivot); arms.push(pivot);
   }
+  if (s.pattern === 6) { const zip = new THREE.Mesh(geo("zip", () => new THREE.BoxGeometry(0.02, 0.34, 0.02)), toon("#f2e3c6")); zip.position.set(0, seatY + torsoH * 0.55, 0.28 * w); zip.rotation.x = -0.12; body.add(zip); }
+  // objet tenu dans la main gauche
+  if (s.held) arms[0].add(heldObject(s.held, topCol));
   // tête : grosse et ronde, style figurine
   // cou : relie la tête au torse (plus aucun vide entre les deux)
   const neck = new THREE.Mesh(geo("neck", () => new THREE.CylinderGeometry(0.1, 0.12, 0.18, 16)), tone); neck.position.y = neckY - 0.01; body.add(neck);
@@ -237,6 +294,43 @@ export function buildAvatar(skin, opts = {}) {
   root.userData.parts = { body, head, armL: arms[0], armR: arms[1], torso, mouth: { base, sad, panic }, sign: signG, brows, eyes };
   root.userData.height = (neckY + 0.7) * sc;
   return root;
+}
+
+function heldObject(k, topCol) {
+  const g = new THREE.Group(); g.position.set(0, -0.44, 0.06);
+  const stick = (len, col = "#8a5a2b") => { const m = new THREE.Mesh(geo("hstick" + len, () => new THREE.CylinderGeometry(0.016, 0.016, len, 6)), toon(col)); m.position.y = len / 2 - 0.05; return m; };
+  if (k === 1) { // pom-pom
+    for (const [c, r] of [["#e7a72a", 0], ["#c8372d", 0.7]]) { const p = new THREE.Mesh(geo("pompom", () => new THREE.IcosahedronGeometry(0.15, 1)), toon(c, { flatShading: true })); p.rotation.set(r, r, 0); p.position.y = 0.05; g.add(p); }
+  } else if (k === 2) { // ballon au bout d'une ficelle
+    const str = new THREE.Mesh(geo("string", () => new THREE.CylinderGeometry(0.005, 0.005, 1.05, 4)), toon("#f2e3c6")); str.position.set(-0.05, 0.5, 0.12); str.rotation.x = 0.12; g.add(str);
+    const b = ink(new THREE.Mesh(geo("balloon", () => new THREE.SphereGeometry(0.17, 20, 14)), toon("#c8372d")), 1.04); b.scale.set(1, 1.2, 1); b.position.set(-0.05, 1.12, 0.19); g.add(b);
+  } else if (k >= 3 && k <= 9) { // drapeaux (carrés) et fanion (triangle)
+    g.rotation.set(0.25, 0, 0.3); g.add(stick(0.95)); // brandi au-dessus de l'épaule, un peu vers l'extérieur
+    if (k === 9) {
+      const p = new THREE.Mesh(geo("pennant", () => { const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(0.4, -0.09); sh.lineTo(0, -0.18); sh.closePath(); return new THREE.ShapeGeometry(sh); }), toon(topCol === "#e2611f" ? "#2f7d74" : "#e2611f", { side: THREE.DoubleSide }));
+      p.position.set(0.015, 0.86, 0); g.add(p);
+    } else {
+      const tex = canvasTex("flag" + k, 64, 64, FLAGS[k]);
+      const f = new THREE.Mesh(geo("flagPlane", () => new THREE.PlaneGeometry(0.36, 0.36)), new THREE.MeshToonMaterial({ map: tex, gradientMap: gradientMap(), side: THREE.DoubleSide }));
+      f.position.set(-0.195, 0.72, 0); g.add(f); // le drapeau flotte côté extérieur
+    }
+  } else if (k === 10) { // trophée
+    const gold = toon("#f2c14e", { emissive: new THREE.Color("#7a5200"), emissiveIntensity: 0.35 });
+    const cup = new THREE.Mesh(geo("cup", () => new THREE.LatheGeometry([[0.02, 0], [0.04, 0.02], [0.03, 0.08], [0.05, 0.1], [0.13, 0.2], [0.14, 0.32]].map(([x, y]) => new THREE.Vector2(x, y)), 20)), gold);
+    cup.position.y = 0.02; g.add(cup);
+    for (const side of [-1, 1]) { const h = new THREE.Mesh(geo("cupH", () => new THREE.TorusGeometry(0.05, 0.012, 6, 12)), gold); h.position.set(side * 0.14, 0.26, 0); g.add(h); }
+  } else if (k === 11) { // baguette étoile
+    g.rotation.x = 0.3; g.add(stick(0.5, "#f2e3c6"));
+    const st = new THREE.Mesh(geo("starW", () => { const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.05 : 0.12; sh[i ? "lineTo" : "moveTo"](Math.cos(a) * r, Math.sin(a) * r); } return new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: false }); }),
+      toon("#f2c14e", { emissive: new THREE.Color("#ffcc33"), emissiveIntensity: 0.6 }));
+    st.position.set(0, 0.5, -0.015); g.add(st);
+  } else if (k === 12) { // mégaphone
+    const m = new THREE.Mesh(geo("megaphone", () => new THREE.CylinderGeometry(0.04, 0.13, 0.32, 18, 1, true)), toon("#f2e3c6", { side: THREE.DoubleSide }));
+    m.rotation.x = Math.PI / 2; m.position.set(0, 0.04, 0.16); g.add(m);
+    const ring = new THREE.Mesh(geo("megaRing", () => new THREE.TorusGeometry(0.13, 0.012, 6, 20)), toon("#c8372d")); ring.position.set(0, 0.04, 0.32); g.add(ring);
+  }
+  g.traverse(o => { if (o.isMesh && !o.userData.outline) o.castShadow = true; });
+  return g;
 }
 
 // Expression du visage : "base", "sad" (déçu) ou "panic" (bouche grande ouverte, sourcils relevés)

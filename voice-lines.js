@@ -67,10 +67,6 @@ const LINES = {
     "C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !",
     "Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !",
   ],
-  surprise: [
-    "Attention, attention ! Question surprise de Gégé ! Aucun cœur en jeu, c’est juste pour le plaisir !",
-    "Petite pause dans la tension : voici ma question surprise ! Personne ne sera éjecté, promis juré !",
-  ],
   tf: [
     "Manche éclair : vrai ou faux ? Pas le temps de réfléchir, suivez votre instinct !",
     "Vrai ou faux ? Une chance sur deux… mais laquelle ?",
@@ -112,7 +108,6 @@ const ANN = {
   "Mythologie": ["Les dieux nous regardent : thème mythologie !", "Attention aux monstres : on passe à la mythologie !"],
   "Maths & logique": ["Calculatrices interdites : thème maths et logique !", "Musclez vos neurones : voici maths et logique !"],
   "Drapeaux": ["Hissez les couleurs : thème drapeaux !", "Petit tour des mâts du monde entier : voici les drapeaux !"],
-  "Question surprise": ["Roulement de tambour… c’est la question surprise de Gégé !", "Surprise ! Celle-là, je l’ai écrite moi-même !"],
   "Culture générale": ["Un peu de tout, beaucoup de pièges : culture générale !", "Thème culture générale : tout peut arriver !"],
 };
 function announceLines(categories) {

@@ -24,6 +24,16 @@ function sunburst() {
   g.fillStyle = v; g.fillRect(0, 0, 1024, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
+// grand soleil rayonnant (disque qui tourne lentement derrière le public)
+function raysDisc() {
+  const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"), m = 512;
+  const cols = [C.orange, C.mustard, "#8c3b2a", C.cream, C.teal, C.mustard];
+  for (let i = 0; i < 36; i++) { const a0 = (i / 36) * Math.PI * 2, a1 = a0 + Math.PI / 36; g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(m, m); g.arc(m, m, 720, a0, a1); g.closePath(); g.fill(); }
+  const v = g.createRadialGradient(m, m, 60, m, m, 512); v.addColorStop(0, "rgba(26,15,8,0)"); v.addColorStop(0.55, "rgba(26,15,8,.25)"); v.addColorStop(1, "rgba(26,15,8,1)");
+  g.fillStyle = v; g.fillRect(0, 0, 1024, 1024);
+  g.fillStyle = C.mustard; g.beginPath(); g.arc(m, m, 70, 0, 7); g.fill(); g.fillStyle = C.orange; g.beginPath(); g.arc(m, m, 52, 0, 7); g.fill(); // le soleil
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 const heartTex = [];
 function hearts(n) {
   if (heartTex[n]) return heartTex[n];
@@ -34,6 +44,12 @@ function hearts(n) {
     g.beginPath(); g.moveTo(x, y + 12); g.bezierCurveTo(x - 20, y - 2, x - 10, y - 16, x, y - 6); g.bezierCurveTo(x + 10, y - 16, x + 20, y - 2, x, y + 12); g.fill(); g.stroke();
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (heartTex[n] = t);
+}
+// écran géant du décor : la question (ou le titre, le thème, le gagnant) dessinée sur une texture
+function wrapText(g, text, maxW) {
+  const words = String(text).split(" "), lines = []; let cur = "";
+  for (const w of words) { const t = cur ? cur + " " + w : w; if (g.measureText(t).width > maxW && cur) { lines.push(cur); cur = w; } else cur = t; }
+  if (cur) lines.push(cur); return lines;
 }
 function sector(rIn, rOut, a, depth) {
   const s = new THREE.Shape(), N = 40;
@@ -63,7 +79,25 @@ export function createStage(parent, rows, h, quality = {}) {
 
   // sol, fond en rayons de soleil, scène ronde avec ampoules
   const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 48), toon("#24160e")); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(60, 30), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -24); scene.add(back);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -27); scene.add(back);
+  // décor du fond : soleil qui tourne, arcs-en-ciel seventies avec ampoules, faisceaux de projecteurs qui balayent la salle
+  const sun = new THREE.Mesh(new THREE.CircleGeometry(30, 72), new THREE.MeshBasicMaterial({ map: raysDisc(), fog: false })); sun.position.set(0, 6, -25.5); scene.add(sun);
+  const ARCH_COL = [C.orange, C.mustard, C.teal, C.cream, "#8c3b2a"], archBulbPos = [];
+  for (const side of [-1, 1]) {
+    const arch = new THREE.Group(); arch.position.set(side * 13, 0, -19.5); arch.rotation.y = -side * 0.4; scene.add(arch);
+    ARCH_COL.forEach((col, i) => { const r = 6.4 - i * 0.85; const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.38, 10, 48, Math.PI), toon(col)); arch.add(m); });
+    for (let k = 0; k <= 22; k++) { const a = (k / 22) * Math.PI, v = new THREE.Vector3(Math.cos(a) * 6.95, Math.sin(a) * 6.95, 0.25); arch.updateMatrixWorld(); archBulbPos.push({ p: v.applyMatrix4(arch.matrixWorld), k, side }); }
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 1.2, 20), toon(C.brown)); post.position.set(0, 0.6, 0); arch.add(post); // petit socle au centre
+  }
+  const archBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ fog: false }), archBulbPos.length);
+  { const m = new THREE.Matrix4(); archBulbPos.forEach((b, i) => { m.makeTranslation(b.p.x, b.p.y, b.p.z); archBulbs.setMatrixAt(i, m); archBulbs.setColorAt(i, new THREE.Color("#5a3a1a")); }); } scene.add(archBulbs);
+  const beamG = new THREE.ConeGeometry(2.4, 20, 28, 1, true); beamG.translate(0, -10, 0);
+  const BEAMS = [[-15, 17, -16, C.mustard], [-6, 18, -22, "#ff8f6a"], [6, 18, -22, "#7fe0d0"], [15, 17, -16, C.mustard]].map(([x, y, z, col], i) => {
+    const b = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    b.position.set(x, y, z); scene.add(b); const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.9, 16), toon(C.dark)); lamp.position.set(x, y + 0.3, z); scene.add(lamp);
+    return { b, i, x };
+  });
+  const truss = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 0.35), toon("#4a3526")); truss.position.set(0, 18.8, -19); scene.add(truss);
   const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(C.teal)); stage.position.set(0, 0.17, STAGE_Z); stage.receiveShadow = true; scene.add(stage);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.06, 6, 60), toon(C.mustard)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.36, STAGE_Z); scene.add(rim);
   const bulbs = [], bulbG = new THREE.SphereGeometry(0.07, 8, 6);
@@ -76,7 +110,89 @@ export function createStage(parent, rows, h, quality = {}) {
   const desk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 0.9, 6), toon(C.orange)); desk.position.set(HOST.x + hdx, 0.8, HOST.z + hdz); scene.add(desk);
   const deskTop = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.08, 6), toon(C.cream)); deskTop.position.set(HOST.x + hdx, 1.28, HOST.z + hdz); scene.add(deskTop);
   const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.35, 0.5, 16), toon(C.mustard)); stool.position.set(HOST.x, 0.6, HOST.z); scene.add(stool);
-  let hostAv = null, hostKey = "";
+  let hostAv = null, hostKey = "", hostAnim = { kind: "", t0: -9 };
+
+  // écran géant derrière l'animateur, tourné vers le public (on le voit dans les gros plans sur Gégé)
+  const SCR = { x: 0, y: 0, z: 0, w: 5.2, h: 2.6 };
+  const scrGroup = new THREE.Group(); scrGroup.position.set(4.8, 1.75, 6.3); scrGroup.rotation.y = 3.6; scene.add(scrGroup);
+  const pillarM = toon(C.brown); for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 1.6, 0.25), pillarM); p.position.set(sx * 2.2, -1.1, -0.3); scrGroup.add(p); }
+  const scrCanvas = document.createElement("canvas"); scrCanvas.width = 1024; scrCanvas.height = 512;
+  const scrTex = new THREE.CanvasTexture(scrCanvas); scrTex.colorSpace = THREE.SRGBColorSpace;
+  const screenM = new THREE.Mesh(new THREE.PlaneGeometry(SCR.w, SCR.h), new THREE.MeshBasicMaterial({ map: scrTex, fog: false }));
+  screenM.position.set(SCR.x, SCR.y, SCR.z); scrGroup.add(screenM);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(SCR.w + 0.3, SCR.h + 0.3, 0.2), toon(C.brown)); frame.position.set(SCR.x, SCR.y, SCR.z - 0.12); scrGroup.add(frame);
+  let scrKey = "", scrImg = null, scrImgSrc = "";
+  function drawScreen() {
+    const g = scrCanvas.getContext("2d"), W = 1024, H = 512, q = S && S.q;
+    g.fillStyle = "#14302c"; g.fillRect(0, 0, W, H);
+    for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, y, W, 2); } // lignes de balayage, façon vieux tube
+    g.textAlign = "center"; g.textBaseline = "middle";
+    const big = (t, y, size, col) => { g.font = `${size}px Shrikhand, "Archivo Narrow", sans-serif`; g.fillStyle = col; g.fillText(t, W / 2, y); };
+    const txt = (t, x, y, size, col, align = "center") => { g.font = `bold ${size}px "Archivo Narrow", sans-serif`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); g.textAlign = "center"; };
+    if (!S || S.phase === "lobby" || S.phase === "wait") {
+      big("Le Roi du Gradin", 200, 92, C.mustard); txt(S ? "Salle " + S.code + " · " + S.count + " candidats" : "", W / 2, 330, 40, C.cream);
+    } else if (S.phase === "ann") {
+      txt("Et maintenant…", W / 2, 150, 44, C.cream); big(S.ann.cat, 280, 78, C.mustard);
+    } else if (S.phase === "end") {
+      const w = S.winners || [], tw = S.winTeam >= 0 && S.teams ? S.teams[S.winTeam] : null;
+      txt(tw ? "Victoire de l’équipe" : w.length > 1 ? "Égalité !" : "Roi du gradin", W / 2, 140, 48, C.cream);
+      big(tw ? tw.name : w.slice(0, 2).map(x => x.name).join(" & ") + (w.length > 2 ? "…" : ""), 270, 84, tw ? tw.col : C.mustard);
+    } else if (q) {
+      txt(q.cat.toUpperCase() + (q.kind === "tf" ? " · VRAI OU FAUX" : ""), W / 2, 40, 30, C.mustard);
+      let top = 96, textW = W - 80;
+      if (q.img) { // drapeau : dessiné à gauche
+        if (scrImgSrc !== q.img) { scrImgSrc = q.img; scrImg = new Image(); scrImg.onload = () => { scrKey = ""; }; scrImg.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(q.img); }
+        if (scrImg && scrImg.complete && scrImg.naturalWidth) { const ih = 150, iw = ih * scrImg.naturalWidth / scrImg.naturalHeight; g.drawImage(scrImg, 50, 80, iw, ih); }
+      }
+      g.font = 'bold 40px "Archivo Narrow", sans-serif';
+      const lines = wrapText(g, q.text + (q.kind === "tf" ? " → " + q.prop : ""), q.img ? textW - 260 : textW).slice(0, 3);
+      lines.forEach((l, i) => txt(l, q.img ? W / 2 + 120 : W / 2, top + i * 46, 40, C.cream));
+      const rows = q.opts.length > 2 ? 2 : 1, y0 = 300, cw = (W - 90) / 2;
+      q.opts.forEach((o, i) => {
+        const x = 30 + (i % 2) * (cw + 30), y = y0 + Math.floor(i / 2) * 100 + (rows === 1 ? 40 : 0);
+        const good = S.phase === "rev" && i === q.correct;
+        g.fillStyle = good ? C.green : S.phase === "rev" ? "#3a2a20" : C.orange; g.fillRect(x, y, cw, 84);
+        g.strokeStyle = C.brown; g.lineWidth = 6; g.strokeRect(x, y, cw, 84);
+        g.font = 'bold 34px "Archivo Narrow", sans-serif'; let t = (q.kind === "tf" ? "" : "ABCD"[i] + "  ") + o;
+        while (g.measureText(t).width > cw - 30 && t.length > 4) t = t.slice(0, -2) + "…";
+        txt(t, x + cw / 2, y + 43, 34, C.cream);
+      });
+    }
+    scrTex.needsUpdate = true;
+  }
+
+  // mur d'ampoules de chaque côté de l'écran : il clignote au rythme de la musique
+  const WALL = [], wallG = new THREE.SphereGeometry(0.075, 8, 6);
+  for (const side of [-1, 1]) for (let cx = 0; cx < 3; cx++) for (let ry = 0; ry < 7; ry++) WALL.push({ x: side * (SCR.w / 2 + 0.45 + cx * 0.36), y: SCR.y - 1.2 + ry * 0.4, z: 0.05, cx: side < 0 ? 2 - cx : cx, ry, side });
+  for (const yy of [1, -1]) for (let i = 0; i < 18; i++) { const u = i / 17; WALL.push({ x: SCR.x - SCR.w / 2 + u * SCR.w, y: yy * (SCR.h / 2 + 0.32), z: 0.05, cx: i, ry: 9, side: 0, marquee: true }); } // guirlandes au-dessus et au-dessous
+  const wall = new THREE.InstancedMesh(wallG, new THREE.MeshBasicMaterial({ fog: false }), WALL.length);
+  { const m = new THREE.Matrix4(); WALL.forEach((b, i) => { m.makeTranslation(b.x, b.y, b.z); wall.setMatrixAt(i, m); wall.setColorAt(i, new THREE.Color("#5a3a1a")); }); }
+  scrGroup.add(wall);
+  const backPanel = new THREE.Mesh(new THREE.BoxGeometry(SCR.w + 2.6, SCR.h + 1.1, 0.15), toon("#2a170c")); backPanel.position.set(SCR.x, SCR.y, SCR.z - 0.25); scrGroup.add(backPanel);
+  const WALLC = [new THREE.Color("#fff3c4"), new THREE.Color("#ffb347"), new THREE.Color("#ff6a3c"), new THREE.Color("#7fe0d0")], dimC = new THREE.Color("#3a2410"), tmpC = new THREE.Color();
+
+  // projecteur sur le candidat le plus rapide (après la réponse)
+  const fastSpot = new THREE.SpotLight("#cfeaff", 0, 34, 0.1, 0.45, 1); fastSpot.position.set(0, 15, 5); scene.add(fastSpot, fastSpot.target);
+  const fastRing = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 6, 30), new THREE.MeshBasicMaterial({ color: "#bfe8ff" })); fastRing.rotation.x = Math.PI / 2; fastRing.visible = false; scene.add(fastRing);
+  let fastUntil = 0;
+
+  // feux d'artifice pour le gagnant (particules additives qui retombent)
+  const FW = 1400, fwG = new THREE.BufferGeometry(), fwP = new Float32Array(FW * 3), fwV = new Float32Array(FW * 3), fwC = new Float32Array(FW * 3), fwBase = new Float32Array(FW * 3), fwLife = new Float32Array(FW);
+  fwP.fill(-999); fwG.setAttribute("position", new THREE.BufferAttribute(fwP, 3)); fwG.setAttribute("color", new THREE.BufferAttribute(fwC, 3));
+  const fireworks = new THREE.Points(fwG, new THREE.PointsMaterial({ size: 0.24, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+  fireworks.frustumCulled = false; scene.add(fireworks);
+  let fwNext = 0, fwCursor = 0;
+  const FWCOL = ["#ffd35a", "#ff6a3c", "#7fe0d0", "#f2e3c6", "#ff8fd0", "#9ad04a"].map(c => new THREE.Color(c));
+  function burst() {
+    const cx = (Math.random() - 0.5) * 16, cy = 4.5 + Math.random() * 3, cz = -5 - Math.random() * 6, col = FWCOL[Math.floor(Math.random() * FWCOL.length)], n = 140;
+    for (let k = 0; k < n; k++) {
+      const i = fwCursor; fwCursor = (fwCursor + 1) % FW;
+      const u = Math.random() * 2 - 1, a = Math.random() * Math.PI * 2, r = Math.sqrt(1 - u * u), sp = 3 + Math.random() * 1.2;
+      fwP.set([cx, cy, cz], i * 3); fwV.set([r * Math.cos(a) * sp, u * sp, r * Math.sin(a) * sp], i * 3);
+      const c = Math.random() < 0.15 ? FWCOL[3] : col; fwBase.set([c.r, c.g, c.b], i * 3); fwLife[i] = 1.3 + Math.random() * 0.7;
+    }
+    if (h.onBurst) h.onBurst();
+  }
 
   // podium (fin d'émission) : 3 marches sur la scène
   const podium = new THREE.Group(); podium.visible = false; scene.add(podium);
@@ -99,7 +215,9 @@ export function createStage(parent, rows, h, quality = {}) {
   const burntM = toon("#3a2a20"), burntBackM = toon("#2c1d14"), closedM = toon("#4a3526");
   const chairSeatG = new RoundedBoxGeometry(0.72, 0.12, 0.56, 3, 0.05), chairBackG = new RoundedBoxGeometry(0.72, 0.6, 0.1, 3, 0.045), legG = new THREE.CylinderGeometry(0.035, 0.035, 0.27, 8);
   // figurants : silhouettes simples et grisées, pour que la salle ne paraisse pas vide
-  const extraM = toon("#6b5546"), extraBodyG = new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), extraHeadG = new THREE.SphereGeometry(0.24, 10, 8);
+  const extraM = toon("#6b5546"), extraBodyG = new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), extraHeadG = new THREE.SphereGeometry(0.24, 10, 8), extraHandG = new THREE.SphereGeometry(0.08, 8, 6);
+  const teamBackM = new Map(); const teamM = col => { if (!teamBackM.has(col)) teamBackM.set(col, toon(col)); return teamBackM.get(col); };
+  let cheerAt = -9, cheerLen = 0; // figurants debout qui applaudissent aux moments forts
   const riserM = toon("#c4541c");
   let k = 0;
   rows.forEach((n, ri) => {
@@ -119,7 +237,9 @@ export function createStage(parent, rows, h, quality = {}) {
       seatM.userData.seat = backM.userData.seat = k;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hearts(3), depthTest: false, transparent: true }));
       sprite.scale.set(0.75, 0.24, 1); sprite.visible = false; sprite.renderOrder = 5; g.add(sprite);
-      const extra = new THREE.Group(); const eb = new THREE.Mesh(extraBodyG, extraM); eb.position.y = 0.72; const eh = new THREE.Mesh(extraHeadG, extraM); eh.position.y = 1.25; eb.castShadow = eh.castShadow = true; extra.add(eb, eh); extra.visible = false; g.add(extra);
+      const extra = new THREE.Group(); const eb = new THREE.Mesh(extraBodyG, extraM); eb.position.y = 0.72; const eh = new THREE.Mesh(extraHeadG, extraM); eh.position.y = 1.25; eb.castShadow = eh.castShadow = true; extra.add(eb, eh);
+      const hands = [-1, 1].map(sd => { const hd = new THREE.Mesh(extraHandG, extraM); hd.position.set(sd * 0.24, 0.95, 0.2); extra.add(hd); return hd; });
+      extra.userData.hands = hands; extra.visible = false; g.add(extra);
       scene.add(g);
       seats.push({ g, seatM, backM, sprite, extra, av: null, key: "", anim: { t0: 0, kind: "" }, phase0: Math.random() * 6 });
     }
@@ -141,7 +261,15 @@ export function createStage(parent, rows, h, quality = {}) {
     const now = clock.getElapsedTime();
     const hk = S.host.id + JSON.stringify(S.host.skin);
     if (hk !== hostKey) { if (hostAv) scene.remove(hostAv); hostAv = buildAvatar(S.host.skin, { mic: true }); hostAv.position.set(HOST.x, 0.72, HOST.z); hostAv.rotation.y = HOST.ry; hostAv.scale.setScalar(1.1); scene.add(hostAv); hostKey = hk; }
-    if (prev && prev.phase === "lobby" && S.phase === "wait") openAt = now; // générique d'ouverture
+    if (prev && prev.phase === "lobby" && S.phase === "wait") { openAt = now; hostAnim = { kind: "wave", t0: now + 1 }; cheerAt = now + 1.5; cheerLen = 3.5; } // générique d'ouverture
+    // Gégé réagit à la réponse : se tape le front si personne n'a trouvé, applaudit un sans-faute, montre le plus rapide
+    if (prev && prev.phase === "q" && S.phase === "rev" && S.q) {
+      const pl = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = pl.filter(s => s.pick === S.q.correct).length, out = S.seats.some(s => s && s.lost && s.h <= 0);
+      hostAnim = { kind: !ok && pl.length ? "facepalm" : ok === pl.length ? "clap" : S.q.fastest ? "point" : "shrug", t0: now + 0.4 };
+      if (out || (ok === pl.length && pl.length)) { cheerAt = now + 0.8; cheerLen = 3; }
+      if (S.q.fastest && seats[S.q.fastest.seat]) fastUntil = now + 4.5;
+    }
+    if (prev && prev.phase !== "end" && S.phase === "end") { hostAnim = { kind: "point", t0: now + 0.3, long: true }; cheerAt = now + 0.3; cheerLen = 7; fwNext = now + 0.6; }
     const burnt = new Set(S.burnt || []), alive = S.seats.filter(s => s && s.h > 0), fill = S.phase !== "lobby" && S.count < 30;
     S.seats.forEach((s, i) => {
       const st = seats[i], key = s ? s.id + JSON.stringify(s.skin) + (s.sign || "") : "";
@@ -152,7 +280,7 @@ export function createStage(parent, rows, h, quality = {}) {
       }
       const closed = i >= (S.openSeats || 80), pickable = !s && S.phase === "lobby" && !S.isHost && !closed;
       st.seatM.material = burnt.has(i) && !s ? burntM : closed ? closedM : pickable ? pickM : chairM;
-      st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : chairBackM;
+      st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : s && S.teams && s.team != null && S.teams[s.team] ? teamM(S.teams[s.team].col) : chairBackM;
       st.extra.visible = fill && !s && !burnt.has(i) && !closed && (i * 7) % 3 !== 0; // pas tous les sièges : un public clairsemé
       st.sprite.visible = !!s && S.phase !== "lobby" && st.av.visible;
       if (s) { st.sprite.map = null; st.sprite.material.map = hearts(Math.max(0, s.h)); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
@@ -192,6 +320,7 @@ export function createStage(parent, rows, h, quality = {}) {
     } else { podium.visible = false; podiumKey = ""; confetti.visible = false; }
     if (S.mine >= 0) { const g = seats[S.mine].g; ring.visible = true; ring.position.set(g.position.x, g.position.y + 0.02, g.position.z); } else ring.visible = false;
   }
+  function emoteHost(kind) { hostAnim = { kind, t0: clock.getElapsedTime() }; }
   function emote(i, e) { const st = seats[i]; if (st && st.av) st.anim = { t0: clock.getElapsedTime(), kind: e }; }
 
   // --- caméra : cadrage selon le format de l'écran ; plans différents selon le moment de l'émission ---
@@ -274,13 +403,75 @@ export function createStage(parent, rows, h, quality = {}) {
     spot.intensity = S && S.phase === "q" ? 260 : S && S.phase === "end" ? 140 : 0; // assez pour éclairer le podium sans délaver les personnages
     if (S && S.phase === "end") spot.target.position.set(0, 1, STAGE_Z - 0.6); else spot.target.position.set(Math.sin(t * 0.9) * 7, 2, -6 - Math.cos(t * 0.6) * 4);
     ring.material.color.setHSL(0.11, 0.8, 0.45 + Math.sin(t * 4) * 0.15);
-    if (hostAv) { const p = hostAv.userData.parts; p.armR.rotation.z = 0.12 + (S && (S.phase === "q" || S.phase === "ann") ? 1.2 + Math.sin(t * 3) * 0.2 : 0); p.body.position.y = Math.sin(t * 2) * 0.02; }
+    if (hostAv) { // Gégé : micro levé pendant les questions, gestes selon ce qui se passe
+      const p = hostAv.userData.parts, e = t - hostAnim.t0, on = e >= 0 && e < (hostAnim.long ? 8 : 2.4);
+      p.armR.rotation.set(0, 0, 0.12 + (S && (S.phase === "q" || S.phase === "ann") ? 1.2 + Math.sin(t * 3) * 0.2 : 0));
+      p.armL.rotation.set(0, 0, -0.12); p.head.rotation.set(0, 0, 0); p.body.position.y = Math.sin(t * 2) * 0.02; p.body.rotation.set(0, 0, 0);
+      let m = "base";
+      if (on) switch (hostAnim.kind) {
+        case "wave": p.armL.rotation.z = -2.4 - Math.sin(e * 12) * 0.4; break;
+        case "facepalm": p.armL.rotation.set(-2.3, 0, 0.35); p.head.rotation.x = 0.35; m = "sad"; break;
+        case "clap": { const c = Math.abs(Math.sin(e * 10)); p.armL.rotation.set(-1.2, 0, -0.5 * c); p.armR.rotation.set(-1.2, 0, 0.5 * c); m = "panic"; break; }
+        case "point": p.armL.rotation.set(-1.45, 0, -0.25 + Math.sin(e * 3) * 0.05); p.head.rotation.y = 0.25; if (hostAnim.long) p.body.position.y = Math.abs(Math.sin(e * 5)) * 0.18; break;
+        case "shrug": { const u = Math.min(1, e * 4); p.armL.rotation.z = -0.12 - u * 0.9; p.head.rotation.z = 0.2 * u; break; }
+      }
+      mood(hostAv, m);
+    }
+    // écran géant : redessiné quand son contenu change
+    const sk = S ? [S.phase, S.round, S.count, S.q && S.q.correct, S.q && S.q.text, S.ann && S.ann.cat, (S.winners || []).length].join("|") : "";
+    if (sk !== scrKey) { scrKey = sk; drawScreen(); }
+    // mur d'ampoules : motif qui change toutes les 4 mesures, calé sur les temps de la musique ; rouge pendant les 5 dernières secondes
+    const bt = h.beat ? h.beat() : null, beatN = bt ? bt.n : Math.floor(t * 1.8), beatF = bt ? bt.f : (t * 1.8) % 1, pat = Math.floor(beatN / 16) % 4;
+    WALL.forEach((b, i) => {
+      let k;
+      if (red) k = ((i + Math.floor(t * 10)) % 2) ? 1 : 0;
+      else if (b.marquee) k = (b.cx + beatN) % 3 === 0 ? 1 : 0.15;
+      else if (pat === 0) k = (b.cx + b.ry + beatN) % 4 === 0 ? 1 : 0.12;                 // vague en diagonale
+      else if (pat === 1) k = (b.cx + b.ry + beatN) % 2 ? 1 : 0.1;                         // damier
+      else if (pat === 2) k = b.ry <= (beatN % 8) ? 1 - beatF * 0.5 : 0.1;                 // colonnes qui montent
+      else k = beatN % 2 === 0 ? 1 - beatF * 0.8 : 0.15;                                   // flash sur le temps
+      tmpC.copy(dimC).lerp(red ? redC : WALLC[(b.ry + (b.side > 0 ? 1 : 0) + Math.floor(beatN / 4)) % WALLC.length], k);
+      wall.setColorAt(i, tmpC);
+    });
+    wall.instanceColor.needsUpdate = true;
+    sun.rotation.z = -t * 0.03;
+    BEAMS.forEach(({ b, i, x }) => {
+      b.rotation.z = Math.sin(t * 0.5 + i * 1.7) * 0.45 + (x < 0 ? -0.2 : 0.2); b.rotation.x = 0.3 + Math.sin(t * 0.37 + i) * 0.2;
+      b.material.opacity = black ? 0 : red ? 0.05 + 0.1 * ((Math.floor(t * 10) + i) % 2) : 0.06 + (1 - beatF) * (beatN % 2 === i % 2 ? 0.1 : 0.03);
+    });
+    archBulbPos.forEach((ab, i) => { const on = red ? (Math.floor(t * 10) + ab.k) % 2 : (ab.k + beatN * (ab.side > 0 ? 1 : -1) + 220) % 4 === 0 || (pat === 3 && beatN % 2 === 0); tmpC.copy(dimC).lerp(red ? redC : WALLC[(ab.k + Math.floor(beatN / 4)) % WALLC.length], on ? 1 - beatF * 0.3 : 0.12); archBulbs.setColorAt(i, tmpC); });
+    archBulbs.instanceColor.needsUpdate = true;
+    // projecteur sur le plus rapide
+    const fs = S && S.phase === "rev" && S.q && S.q.fastest && seats[S.q.fastest.seat];
+    if (fs && t < fastUntil) {
+      const g = fs.g; fastSpot.intensity = 320; fastSpot.target.position.set(g.position.x, g.position.y + 1, g.position.z);
+      fastRing.visible = true; fastRing.position.set(g.position.x, g.position.y + 0.04, g.position.z); fastRing.scale.setScalar(1 + Math.sin(t * 8) * 0.08);
+    } else { fastSpot.intensity = 0; fastRing.visible = false; }
+    // feux d'artifice pendant le générique de fin
+    if (S && S.phase === "end" && t - endAt < 14 && t > fwNext) { burst(); fwNext = t + 0.35 + Math.random() * 0.6; }
+    let alive = 0;
+    for (let i = 0; i < FW; i++) {
+      if (fwLife[i] <= 0) continue; alive++;
+      fwLife[i] -= dt; fwV[i * 3 + 1] -= 2.4 * dt; const dmp = 1 - 1.2 * dt;
+      fwV[i * 3] *= dmp; fwV[i * 3 + 1] *= dmp; fwV[i * 3 + 2] *= dmp;
+      fwP[i * 3] += fwV[i * 3] * dt; fwP[i * 3 + 1] += fwV[i * 3 + 1] * dt; fwP[i * 3 + 2] += fwV[i * 3 + 2] * dt;
+      const k = Math.max(0, Math.min(1, fwLife[i] / 1.2)) * (0.75 + Math.random() * 0.25); // scintille en s'éteignant
+      fwC[i * 3] = fwBase[i * 3] * k; fwC[i * 3 + 1] = fwBase[i * 3 + 1] * k; fwC[i * 3 + 2] = fwBase[i * 3 + 2] * k;
+      if (fwLife[i] <= 0) fwP[i * 3 + 1] = -999;
+    }
+    if (alive || fireworks.userData.alive) { fwG.attributes.position.needsUpdate = true; fwG.attributes.color.needsUpdate = true; }
+    fireworks.userData.alive = alive;
     // confettis
     if (confetti.visible) { for (let i = 0; i < CONF; i++) { confP[i * 3] += confV[i * 3] * dt; confP[i * 3 + 1] += confV[i * 3 + 1] * dt; confP[i * 3 + 2] += confV[i * 3 + 2] * dt; if (confP[i * 3 + 1] < 0.4) confP[i * 3 + 1] = 0.4; } confG.attributes.position.needsUpdate = true; }
     podiumAvs.forEach((av, i) => { const p = av.userData.parts; p.body.position.y = i === 0 ? Math.abs(Math.sin(t * 5)) * 0.25 : 0; p.armL.rotation.z = -2.5; p.armR.rotation.z = 2.5 + Math.sin(t * 6 + i) * 0.2; });
     for (const [id, av] of duel) { const p = av.userData.parts, s = S && S.seats.find(x => x && x.id === id); p.body.position.y = Math.sin(t * 3) * 0.03; if (s && s.answered) p.armR.rotation.z = 2.5; else p.armR.rotation.z = 0.12; mood(av, rem <= 3 && s && !s.answered ? "panic" : "base"); }
     seats.forEach((st, i) => {
-      if (st.extra.visible) st.extra.position.y = Math.abs(Math.sin(t * 2 + st.phase0)) * (S && S.phase === "rev" ? 0.12 : 0.02);
+      if (st.extra.visible) { // figurants : se lèvent et applaudissent aux moments forts
+        const ce = t - cheerAt, cheer = ce >= 0 && ce < cheerLen && (i % 4 !== 1), hd = st.extra.userData.hands;
+        st.extra.position.y = cheer ? 0.28 + Math.abs(Math.sin(t * 7 + st.phase0)) * 0.1 : Math.abs(Math.sin(t * 2 + st.phase0)) * 0.02;
+        const c = cheer ? Math.abs(Math.sin(t * 14 + st.phase0)) : 1;
+        hd[0].position.set(-(0.05 + c * 0.19), cheer ? 1.45 : 0.95, cheer ? 0.12 : 0.2); hd[1].position.set(0.05 + c * 0.19, cheer ? 1.45 : 0.95, cheer ? 0.12 : 0.2);
+      }
       if (!st.av) return;
       const p = st.av.userData.parts, s = S && S.seats[i], a = st.anim, e = t - a.t0;
       p.body.position.set(0, Math.sin(t * 2 + st.phase0) * 0.015, 0); p.body.rotation.set(0, 0, 0); p.head.rotation.set(0, Math.sin(t * 0.7 + st.phase0) * 0.15, 0);
@@ -320,7 +511,7 @@ export function createStage(parent, rows, h, quality = {}) {
   }
   animate();
   return {
-    set, emote, headScreen,
+    set, emote, emoteHost, headScreen,
     hostScreen() { // position à l'écran au-dessus de la tête du présentateur (pour sa bulle)
       if (!hostAv) return null; hostAv.updateWorldMatrix(true, false);
       tmp.set(0, hostAv.userData.height + 0.5, 0); hostAv.localToWorld(tmp); tmp.project(cam); if (tmp.z > 1) return null;

@@ -21,7 +21,6 @@ const WHEN = {
   winner: "Annonce du gagnant. Explosion de joie, comme à la télé.",
   tieEnd: "Fin de l’émission sur une égalité. Joyeux, étonné.",
   outro: "Après le générique de fin, avant une nouvelle émission. Chaleureux.",
-  surprise: "Avant la question surprise (une par émission, sans enjeu). Complice, amusé.",
   tf: "Avant une question vrai ou faux (manche éclair). Rapide, enjoué.",
   fastest: "Après une question : on salue le plus rapide à avoir bien répondu. Admiratif.",
   teamWin: "Mode équipes : la dernière équipe debout gagne. Fier, collectif.",
@@ -31,7 +30,7 @@ const WHEN = {
 
 const TITLE = { welcome: "ACCUEIL", countdown: "COMPTE À REBOURS", intro: "OUVERTURE DE L’ÉMISSION", go: "DÉBUT DE QUESTION", allGood: "TOUT LE MONDE A JUSTE",
   nobody: "PERSONNE N’A TROUVÉ", mixed: "RÉPONSES PARTAGÉES", eject: "UNE ÉJECTION", ejectMany: "PLUSIEURS ÉJECTIONS", tie: "DÉPARTAGE",
-  finale: "FINALE", winner: "LE GAGNANT", tieEnd: "ÉGALITÉ FINALE", outro: "FIN D’ÉMISSION", surprise: "QUESTION SURPRISE", tf: "VRAI OU FAUX", fastest: "LE PLUS RAPIDE", teamWin: "VICTOIRE D’ÉQUIPE", marathonEnd: "FIN DU MARATHON", hello: "PRÉSENTATION" };
+  finale: "FINALE", winner: "LE GAGNANT", tieEnd: "ÉGALITÉ FINALE", outro: "FIN D’ÉMISSION", tf: "VRAI OU FAUX", fastest: "LE PLUS RAPIDE", teamWin: "VICTOIRE D’ÉQUIPE", marathonEnd: "FIN DU MARATHON", hello: "PRÉSENTATION" };
 const cats = [...new Set(QS.map(q => q[0]))];
 const ann = announceLines(cats);
 const out = [];

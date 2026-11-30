@@ -1,4 +1,4 @@
-import { TRAITS, ORDER, count, randomSkin, defaultSkin, recolor, PALETTES, CROWN } from "./avatar.js";
+import { TRAITS, ORDER, count, randomSkin, defaultSkin, recolor, PALETTES, LOCKS } from "./avatar.js";
 import { createStage, createPreview, webglOK } from "./scene.js";
 import * as A from "./audio.js";
 
@@ -21,7 +21,10 @@ const LEVELS = [[1, "Facile"], [2, "Normal"], [3, "Difficile"]];
 const inviteCode = (location.pathname.match(/^\/s\/([A-Za-z]{4})$/) || [])[1];
 if (inviteCode) { ss.set("code", inviteCode.toUpperCase()); history.replaceState(null, "", "/" + location.search); }
 
-let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", want = ss.get("code"), down = false, screen = "";
+// reconnexion express : la dernière salle est retenue 3 heures, même après avoir fermé l'onglet
+const lastRoom = (() => { try { const o = JSON.parse(get("lastRoom")); return o && Date.now() - o.t < 3 * 36e5 ? o.code : null; } catch { return null; } })();
+let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", want = ss.get("code") || lastRoom, down = false, screen = "";
+let favTried = ""; // siège favori : on essaie de s'y rasseoir une fois par salle
 let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("skin")) || {}); } catch { return defaultSkin(); } })();
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
@@ -34,6 +37,7 @@ document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
 document.addEventListener("keydown", () => A.unlock(), { capture: true });
 
 // bruitages + sous-titres optionnels
+const QUICK = ["Trop facile !", "Je le savais !", "Aïe aïe aïe…", "Bien joué !", "Je l’avais sur le bout de la langue", "Qui a écrit cette question ?!", "Allez Gégé !", "On y croit !"];
 const CAPTION = { sit: "grincement de chaise", start: "jingle", reveal: "roulement", announce: "jingle d’annonce", good: "ding !", bad: "buzzer", eject: "éjection", win: "fanfare", applause: "applaudissements", tick: "tic-tac", emote: "réaction" };
 let capTimer = 0;
 function sfx(n) {
@@ -61,14 +65,17 @@ setInterval(() => { if (!S && screen === "home") send({ t: "list" }); }, 3000);
 // ================= la loge : pseudo + création de personnage =================
 function loge(editing) {
   screen = "loge"; leaveStage();
-  const name = me ? me.name : get("name") || "", wins = me ? me.wins : 0;
+  const name = me ? me.name : get("name") || "", have = new Set(me ? me.badges || [] : []);
+  const lockOf = (k, v) => LOCKS.find(([kk, vv, b]) => kk === k && vv === v && !have.has(b));
+  const fixLocks = () => { for (const [k, v] of LOCKS) if (skin[k] === v && lockOf(k, v)) skin[k] = 0; };
+  fixLocks();
   let signTxt = me ? me.sign : get("sign") || "";
   app.innerHTML = `<h1 class="logo">${GAME}</h1><div class="stripes"></div>
   <p class="tag">${editing ? "Retouche ton personnage." : "Choisis un pseudo, habille ton personnage, et installe-toi dans les gradins."}</p>
   <div class="panel"><h2>La loge</h2><div class="loge">
     <div><div class="preview" id="pv">${use3D() ? "<small>Glisse pour le faire tourner</small>" : ""}</div>
       ${use3D() ? '<button class="btn ghost small" id="photo" style="margin-top:8px">Photo souvenir</button>' : ""}
-      ${wins ? `<p class="note">👑 ${wins} victoire${wins > 1 ? "s" : ""} : la couronne est débloquée.</p>` : '<p class="note">Gagne une émission pour débloquer la couronne.</p>'}</div>
+      <p class="note">${have.size ? have.size + " badge" + (have.size > 1 ? "s" : "") + ". " : ""}Couronne, trophée, baguette étoile et mégaphone se débloquent avec les badges (voir ta fiche).</p></div>
     <div>
       <label class="lab" for="nm">Pseudo</label>
       <input class="field" id="nm" maxlength="16" autocomplete="nickname" value="${esc(name)}" placeholder="Ton pseudo">
@@ -90,12 +97,12 @@ function loge(editing) {
     }).join("");
     app.querySelectorAll(".arr").forEach(b => b.onclick = () => {
       const k = b.dataset.k, n = count(k), d = +b.dataset.d; skin[k] = (skin[k] + d + n) % n;
-      if (k === "hat" && skin.hat === CROWN && !wins) skin.hat = (skin.hat + d + n) % n; // couronne réservée aux gagnants
+      for (let g = 0; g < n && lockOf(k, skin[k]); g++) skin[k] = (skin[k] + d + n) % n; // objets pas encore débloqués : on les saute
       sfx("click"); refresh();
     });
   };
   traits();
-  $("#rnd").onclick = () => { skin = randomSkin(wins); sfx("click"); refresh(); };
+  $("#rnd").onclick = () => { skin = randomSkin(); fixLocks(); sfx("click"); refresh(); };
   $("#twin").onclick = () => { skin = recolor(skin); sfx("click"); refresh(); };
   app.querySelectorAll("[data-pal]").forEach(b => b.onclick = () => { Object.assign(skin, PALETTES[b.dataset.pal]); sfx("click"); refresh(); });
   $("#sg").oninput = e => { signTxt = e.target.value; preview && preview.setSkin(skin, signTxt.trim()); };
@@ -121,21 +128,34 @@ function connect() {
     const m = JSON.parse(e.data);
     if (m.rooms) { rooms = m.rooms; if (!S && screen === "home") home(); return; }
     if (m.emote) { stage && stage.emote(m.emote.seat, m.emote.e); bubble(m.emote.seat, m.emote.e); sfx("emote"); return; }
+    if (m.quick) { bubble(m.quick.seat, null, QUICK[m.quick.i]); sfx("emote"); return; }
     if (m.toast) return showToast(m.toast);
     if (m.ad != null) { adN = m.ad; adUntil = Date.now() + 8000; sfx("start"); room(); setTimeout(() => S && room(), 8100); return; }
-    if (m.reward) { token = m.reward; put("token", token); if (me) me.wins = (me.wins || 0) + 1; showToast("👑 Couronne débloquée ! Va dans la loge pour la porter."); return; }
+    if (m.reward) { // fiche joueur mise à jour en fin d'émission (statistiques et badges dans un nouveau jeton)
+      token = m.reward; put("token", token);
+      api("/api/me").then(r => r.ok ? r.json() : null).then(j => { if (j) me = j; }, () => {});
+      const b = m.badges || [];
+      if (b.length) setTimeout(() => showToast("Nouveau badge : " + b.map(x => x.name + (x.unlock ? " (débloque " + x.unlock + ")" : "")).join(", ")), 2500);
+      return;
+    }
     if (m.err) {
-      if (m.noroom || !S) { msg = m.err; S = null; want = null; ss.set("code", null); leaveStage(); send({ t: "list" }); home(); }
+      if (m.noroom || !S) { msg = m.noroom && !S && want === lastRoom ? "" : m.err; S = null; want = null; ss.set("code", null); put("lastRoom", null); leaveStage(); send({ t: "list" }); home(); }
       else showToast(m.err);
       return;
     }
-    const prev = S; S = m.state; off = S.now - Date.now(); want = S.code; ss.set("code", S.code); msg = "";
-    react(prev, S); room();
+    const prev = S; S = m.state; off = S.now - Date.now(); want = S.code; ss.set("code", S.code); put("lastRoom", JSON.stringify({ code: S.code, t: Date.now() })); msg = "";
+    react(prev, S); room(); favSeat();
   };
   ws.onclose = () => {
     ws = null; if (!down) { down = true; banner(); }
     api("/api/me").then(r => { if (r.ok) setTimeout(connect, screen === "loge" ? 50 : 1500); else { S = null; me = null; token = null; put("token", null); loge(); } }, () => setTimeout(connect, 3000));
   };
+}
+// siège favori : retenu sur cet appareil, repris automatiquement en arrivant sur un plateau ouvert s'il est libre
+function favSeat() {
+  if (!S || S.phase !== "lobby" || S.isHost || S.mine >= 0 || S.out || favTried === S.code) return;
+  favTried = S.code; const f = pref.get("favSeat", -1);
+  if (f >= 0 && f < S.openSeats && !S.seats[f]) send({ t: "sit", seat: f });
 }
 function banner() { let b = $(".banner"); if (down && !b) { b = document.createElement("div"); b.className = "banner"; b.setAttribute("role", "status"); b.textContent = "Connexion perdue, reconnexion…"; document.body.appendChild(b); } if (!down && b) b.remove(); }
 function showToast(t) { toast = t; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toast = ""; if (S) room(); else if (screen === "home") home(); }, 3800); if (S) room(); else if (screen === "home") home(); }
@@ -144,13 +164,15 @@ function showToast(t) { toast = t; clearTimeout(toastTimer); toastTimer = setTim
 function home() {
   screen = "home"; leaveStage(); banner(); A.music("lobby");
   let h = `<h1 class="logo">${GAME}</h1><div class="stripes"></div><p class="tag">Trois cœurs. Quinze secondes. Un seul restera debout.</p>
-  <div class="panel me"><span>Tu joues en tant que <b>${esc(me.name)}</b>${me.wins ? " 👑" : ""}</span><span><button class="linkish" id="edit">Modifier mon personnage</button> · <button class="linkish" id="out">Changer de joueur</button></span></div>
+  <div class="panel me"><span>Tu joues en tant que <b>${esc(me.name)}</b>${me.wins ? ` · ${me.wins} victoire${me.wins > 1 ? "s" : ""}` : ""}</span><span><button class="linkish" id="edit">Modifier mon personnage</button> · <button class="linkish" id="out">Changer de joueur</button></span></div>
   <div class="panel"><h2>Lancer une émission</h2><div class="row2"><button class="btn" id="create">Je présente</button><button class="btn alt" id="createAuto">Partie automatique</button></div>
   <p class="note"><b>Je présente</b> : tu poses les questions et tu ne joues pas. <b>Partie automatique</b> : Gégé, le présentateur virtuel, anime l’émission et tu joues avec les autres.</p></div>
   <div class="panel"><h2>Rejoindre les gradins</h2>`;
+  const fiche = profileHTML();
   if (!rooms.length) h += '<p class="note">Aucun plateau public ouvert pour l’instant.</p>';
   rooms.forEach(r => { h += `<button class="room" data-code="${esc(r.code)}"><span><b>${esc(r.code)}</b> · ${esc(r.host)}<br><small>${r.phase === "lobby" ? "Places libres" : "Émission en cours"}</small></span><span>${r.count} candidat${r.count > 1 ? "s" : ""}</span></button>`; });
   h += `<label class="lab" for="code" style="margin-top:14px">Ou entre un code</label><div class="row2"><input class="field code" id="code" maxlength="4" autocomplete="off" placeholder="ABCD"><button class="btn alt" id="join" style="width:auto">Entrer</button></div></div>`;
+  h += fiche;
   if (msg) h += `<p class="err" role="alert">${esc(msg)}</p>`;
   if (toast) h += `<p class="err" role="alert">${esc(toast)}</p>`;
   const focus = document.activeElement && document.activeElement.id === "code" ? $("#code").value : null;
@@ -163,6 +185,15 @@ function home() {
   app.querySelectorAll(".room").forEach(b => b.onclick = () => { sfx("click"); send({ t: "join", code: b.dataset.code }); });
   $("#edit").onclick = () => loge(true);
   $("#out").onclick = () => { put("token", null); token = null; me = null; ss.set("code", null); location.reload(); };
+}
+
+// fiche joueur : statistiques gardées dans le jeton (sur cet appareil) et badges
+function profileHTML() {
+  const st = me.st || {}, pct = st.n ? Math.round(st.ok * 100 / st.n) : null, have = new Set(me.badges || []);
+  let fav = null; for (const [c, [ok, n]] of Object.entries(st.cats || {})) if (n >= 5 && (!fav || ok / n > fav.r)) fav = { c, r: ok / n };
+  const cell = (v, l) => `<div><b>${v}</b><small>${l}</small></div>`;
+  return `<div class="panel"><h2>Ma fiche</h2><div class="stats">${cell(st.played || 0, "émissions")}${cell(st.wins || 0, "victoires")}${cell(pct == null ? "–" : pct + " %", "bonnes réponses")}${cell(st.best || 0, "meilleure série")}${cell(st.fast || 0, "fois le plus rapide")}${cell(fav ? esc(fav.c) : "–", "thème fort")}</div>
+    <p class="lab">Badges ${have.size}/${(me.allBadges || []).length}</p><div class="badges">${(me.allBadges || []).map(b => `<span class="badge${have.has(b.id) ? " on" : ""}"><b>${esc(b.name)}</b><small>${esc(b.desc)}${b.unlock ? " · débloque " + esc(b.unlock) : ""}</small></span>`).join("")}</div></div>`;
 }
 
 // ================= plateau =================
@@ -178,19 +209,22 @@ function ensureStage() {
     onSeat(i, touch) {
       if (!S) return; const s = S.seats[i];
       if (S.canSet && s && S.phase === "lobby" && i !== S.mine) { if (confirm(`Retirer ${s.name} du plateau ?`)) send({ t: "kick", seat: i }); return; }
-      if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) { sfx("sit"); send({ t: "sit", seat: i }); return; }
+      if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) { sfx("sit"); pref.set("favSeat", i); send({ t: "sit", seat: i }); return; }
       if (i === S.mine && S.phase === "lobby") { send({ t: "stand" }); return; }
       if (s) { pinned = !(pinned && tipSeat === i); tipSeat = pinned ? i : -1; fillTip(); }
     },
     onHover(i) { if (pinned) return; tipSeat = i; fillTip(); },
     onFrame() { placeTip(); placeBubbles(); placeSay(); }, // bulles recalées à chaque image (suivent la caméra)
+    beat: A.beat, // mur d'ampoules au rythme de la musique
+    onBurst() { if (Math.random() < 0.6) A.sfx("pop"); }, // feux d'artifice
   }, { low: quality === "low" });
 }
 function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
   if (!s) { tip.hidden = true; return; }
-  const hearts = S.phase === "lobby" ? "" : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
-  tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
+  const hearts = S.phase === "lobby" ? "" : s.score != null ? ` · ${s.score} pts` : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
+  const team = S.teams && s.team != null && S.teams[s.team] ? `<br><small style="color:${S.teams[s.team].col}">● Équipe ${esc(S.teams[s.team].name)}</small>` : "";
+  tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + team + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
 }
 function placeTip() {
   if (tip.hidden || !stage || tipSeat < 0) return;
@@ -198,11 +232,11 @@ function placeTip() {
   tip.style.left = Math.max(60, Math.min(innerWidth - 60, p.x)) + "px"; tip.style.top = p.y + "px";
 }
 // bulles de réaction au-dessus des têtes
-const BUBBLE = { wave: "Coucou !", clap: "👏", dance: "♪ ♫", lol: "Haha !", ohno: "Oh non…", bravo: "Bravo !", think: "Hmm…", facepalm: "Aïe aïe aïe", cry: "Snif…", love: "♥ ♥ ♥", flex: "Trop facile !", yodel: "Yodelé-hiii !", salute: "Respect.", shrug: "Aucune idée…" };
+const BUBBLE = { wave: "Coucou !", clap: "Clap clap !", dance: "♪ ♫", lol: "Haha !", ohno: "Oh non…", bravo: "Bravo !", think: "Hmm…", facepalm: "Aïe aïe aïe", cry: "Snif…", love: "♥ ♥ ♥", flex: "Trop facile !", yodel: "Yodelé-hiii !", salute: "Respect.", shrug: "Aucune idée…" };
 const EMOTE_LIST = [["wave", "Salut"], ["clap", "Applaudir"], ["dance", "Danser"], ["lol", "Haha"], ["ohno", "Oh non"], ["bravo", "Bravo"], ["think", "Réfléchir"], ["facepalm", "Facepalm"], ["cry", "Pleurer"], ["love", "Cœurs"], ["flex", "Frimer"], ["yodel", "Yodler"], ["salute", "Saluer"], ["shrug", "Bof"]];
-function bubble(seat, e) {
-  const el = document.createElement("div"); el.className = "bubble"; el.textContent = BUBBLE[e] || "!"; document.body.appendChild(el);
-  bubbles.push({ seat, el, until: Date.now() + 2200 }); placeBubbles();
+function bubble(seat, e, text) {
+  const el = document.createElement("div"); el.className = "bubble" + (text ? " quick" : ""); el.textContent = text || BUBBLE[e] || "!"; document.body.appendChild(el);
+  bubbles.push({ seat, el, until: Date.now() + (text ? 3200 : 2200) }); placeBubbles();
 }
 function placeBubbles() {
   const now = Date.now();
@@ -269,24 +303,26 @@ function speakFor(prev, S) {
   if (prev.phase !== "ann" && S.phase === "ann") {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
-    const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`);
-    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]);
+    const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`) + (S.ann.kind === "tf" ? " " + line("tf", "Vrai ou faux ?") : "");
+    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, 1500, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
   }
   if (prev.phase !== "q" && S.phase === "q") {
     if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question (si enregistrée)
     else say(line("go", "À vous de jouer !"), 0, S.q.text, [lineClip("go")]);
   }
   if (prev.phase === "q" && S.phase === "rev") {
-    const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = before.filter(s => !s.lost).length;
+    const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === S.q.correct).length;
     const out = S.seats.filter(s => s && s.lost && s.h <= 0).map(s => s.name);
-    const comment = S.tie ? "tie" : out.length ? (out.length > 1 ? "ejectMany" : "eject") : !ok ? "nobody" : ok === before.length ? "allGood" : "mixed";
-    let t = "La bonne réponse était : " + S.q.opts[S.q.correct] + ". " + line(comment, "");
+    const comment = S.tie ? "tie" : out.length ? (out.length > 1 ? "ejectMany" : "eject") : !ok ? "nobody" : ok === before.length ? "allGood" : S.q.fastest && (S.maxQ || Math.random() < 0.4) ? "fastest" : S.maxQ ? "" : "mixed"; // en marathon, pas de phrase sur les cœurs
+    const good = S.q.kind === "tf" ? (S.q.correct === 0 ? "Vrai, c’était bien " + S.q.prop : "Faux ! La bonne réponse était " + S.q.answer) : "La bonne réponse était : " + S.q.opts[S.q.correct];
+    let t = good + ". " + line(comment, "");
     if (out.length && !S.tie) t += " (" + nameList(out.slice(0, 4)) + (out.length > 4 ? "…" : "") + ")"; // les pseudos s'affichent, ils ne sont pas prononcés
     say(t, 500, null, [qClip(S.q.vr), lineClip(comment)]);
   }
   if (prev.phase !== "end" && S.phase === "end") {
     const w = S.winners.map(x => x.name);
-    say((w.length > 1 ? line("tieEnd", "Égalité !") : line("winner", "Bravo !")) + " (" + nameList(w.slice(0, 4)) + ")", 800,
+    const k = S.winTeam >= 0 ? "teamWin" : S.maxQ ? "marathonEnd" : w.length > 1 ? "tieEnd" : "winner";
+    say(line(k, "Bravo !") + " (" + nameList(w.slice(0, 4)) + (w.length > 4 ? "…" : "") + ")", 800,
       null, [lineClip(w.length > 1 ? "tieEnd" : "winner"), S.autoHost ? lineClip("outro") : null]);
   }
 }
@@ -300,11 +336,13 @@ function react(prev, S) {
   const prevIds = new Set(prev.seats.filter(Boolean).map(s => s.id));
   if (S.phase === "lobby" && S.seats.some(s => s && !prevIds.has(s.id))) sfx("sit");
   if (prev.phase === "lobby" && S.phase === "wait") { openUntil = Date.now() + 5000; sfx("win"); setTimeout(() => sfx("applause"), 900); setTimeout(() => S && room(), 5100); }
-  if (prev.phase !== "ann" && S.phase === "ann") sfx("announce");
+  if (prev.phase !== "ann" && S.phase === "ann") { A.jingle(S.ann.cat); if (captions) sfx("announce"); }
   if (prev.phase !== "q" && S.phase === "q") sfx("start");
   if (prev.phase === "q" && S.phase === "rev") {
     const mine = S.mine >= 0 && S.seats[S.mine];
-    if (mine) setTimeout(() => sfx(mine.lost ? "bad" : "good"), 400);
+    if (mine && !mine.skip) setTimeout(() => sfx(mine.lost ? "bad" : "good"), 400);
+    if (mine && mine.bonus) setTimeout(() => { sfx("pick"); showToast("+1 cœur : trois bonnes réponses d’affilée !"); }, 1200);
+    if (S.q.fastest && S.q.fastest.seat === S.mine) setTimeout(() => showToast("Tu as été le plus rapide à trouver !"), 1600);
     if (S.seats.some(s => s && s.lost && s.h <= 0)) setTimeout(() => sfx("eject"), 1300);
     if (S.tie) showToast("Tout le monde est tombé en même temps : départage, chacun repart avec 1 cœur !");
   }
@@ -335,40 +373,57 @@ function meter(pct) { // applaudimètre à aiguille
 function room() {
   screen = "room"; ensureStage(); if (stage) stage.set(S); banner();
   const PH = { lobby: "Plateau ouvert", wait: "En coulisses", ann: "Annonce", q: "Question", rev: "Réponse", end: "Générique" };
-  let h = `<div class="tv"><div class="screen"><div class="bar"><span>Présenté par <b style="letter-spacing:0">${esc(S.host.name)}</b></span><span>Salle <b>${esc(S.code)}</b></span><span>${PH[S.phase]}${S.round ? " · Q" + S.round : ""}</span></div>`;
+  let h = `<div class="tv"><div class="screen"><div class="bar"><span>Présenté par <b style="letter-spacing:0">${esc(S.host.name)}</b></span><span>Salle <b>${esc(S.code)}</b></span><span>${PH[S.phase]}${S.round ? " · Q" + S.round + (S.maxQ ? "/" + S.maxQ : "") : ""}</span></div>`;
+  if (S.teams && S.phase !== "lobby") h += `<div class="teambar">${S.teams.map((t, k) => `<span class="${S.winTeam === k ? "won" : ""}" style="--c:${t.col}">${esc(t.name)} <b>${S.maxQ ? t.score + " pts" : t.alive + "/" + t.n}</b></span>`).join("")}</div>`;
   let ctl = "";
   const spect = !S.isHost && S.mine < 0, O = S.opts || {};
   if (S.phase === "lobby") {
     const themeLine = S.cats.length === S.catCount ? "Tous les thèmes" : "Thèmes : " + S.cats.map(esc).join(", ");
     const lvTxt = (S.levels || [1, 2, 3]).length < 3 ? "difficulté : " + S.levels.map(v => LEVELS[v - 1][1].toLowerCase()).join(" + ") : "";
-    const extras = [lvTxt, O.think !== 15 && O.think + " s pour répondre", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickCat && "thème au choix", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
-    h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.startAt ? 'L’émission commence dans <b id="cd">20</b> s' : "Gégé attend " + Math.max(0, S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " de plus pour commencer.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p></div>`;
+    const extras = [lvTxt, O.marathon && "marathon", O.teams && O.teams + " équipes", O.think !== 15 && O.think + " s pour répondre", O.bonusHeart && "cœur bonus", O.tf && "vrai ou faux", O.progressive && "difficulté progressive", !O.joker && "sans joker", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickMode === "host" && "thème au choix", O.pickMode === "vote" && "thème voté", O.pickMode === "random" && "thème choisi par un candidat", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
+    h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.startAt ? 'L’émission commence dans <b id="cd">20</b> s' : "Gégé attend " + Math.max(0, S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " de plus pour commencer.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p>${teamPick()}</div>`;
     if (S.isHost) ctl = `<button class="btn ctl" data-a="start"${S.count < S.min ? " disabled" : ""}>Commencer l’émission</button>`;
     if (S.isOwner && S.count >= S.min) ctl = '<button class="btn ctl" data-a="start">Commencer maintenant</button>';
   } else if (S.phase === "end") {
     const w = S.winners;
-    h += `<div class="mid win"><h2>${w.length > 1 ? "Égalité !" : esc(w[0] ? w[0].name : "?") + " est le roi du gradin !"}</h2><p>${w.length > 1 ? w.map(x => esc(x.name)).join(", ") : "Dernier debout de l’émission."}${S.autoHost ? " Nouveau plateau dans quelques secondes." : ""}</p></div>`;
+    const tw = S.winTeam >= 0 && S.teams ? S.teams[S.winTeam] : null;
+    const title = tw ? `L’équipe ${esc(tw.name)} gagne !` : w.length > 1 ? "Égalité !" : esc(w[0] ? w[0].name : "?") + (S.maxQ ? " remporte le marathon !" : " est le roi du gradin !");
+    const sub = tw || w.length > 1 ? w.slice(0, 8).map(x => esc(x.name)).join(", ") + (w.length > 8 ? "…" : "") : S.maxQ ? (w[0] && w[0].score) + " points." : "Dernier debout de l’émission.";
+    h += `<div class="mid win"><h2${tw ? ` style="color:${tw.col}"` : ""}>${title}</h2><p>${sub}${S.autoHost ? " Nouveau plateau dans quelques secondes." : ""}</p></div>`;
     if (S.isHost) ctl = '<button class="btn ctl" data-a="again">Nouvelle émission</button>';
   } else if (S.phase === "ann") {
-    h += `<div class="mid ann"><p>Et maintenant…</p><div class="flip"><span>${esc(S.ann.cat)}</span></div></div>`;
+    h += wheelHTML();
   } else if (!S.q) {
     h += spect ? `<div class="mid"><h2>${S.out ? "Tu as été éjecté du plateau" : "Émission en cours"}</h2><p>${S.out ? "Reste pour voir qui sera le roi du gradin." : "Tu regardes en spectateur. Tu pourras t’installer à la prochaine émission."}</p></div>`
-      : '<div class="mid"><h2>L’émission va commencer…</h2><p>Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.</p></div>';
+      : `<div class="mid"><h2>L’émission va commencer…</h2>${rulesHTML()}${nextThemeHTML()}</div>`;
     if (S.isHost) ctl = challengeButtons();
   } else {
-    const q = S.q, rev = S.phase === "rev", mineS = S.mine >= 0 && S.seats[S.mine], can = !rev && mineS && mineS.h > 0;
-    const picks = [0, 0, 0, 0]; if (rev) S.seats.forEach(s => { if (s && s.pick >= 0) picks[s.pick]++; });
-    const total = picks.reduce((a, b) => a + b, 0);
-    h += `<span class="cat">${esc(q.cat)}</span>${q.lvl ? `<span class="lvl" title="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}" aria-label="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}">${"★".repeat(q.lvl)}${"☆".repeat(3 - q.lvl)}</span>` : ""}<div class="qtext">${esc(q.text)}</div>`;
+    const q = S.q, rev = S.phase === "rev", mineS = S.mine >= 0 && S.seats[S.mine], skipped = mineS && mineS.skip, can = !rev && mineS && mineS.h > 0 && !skipped;
+    const picks = q.opts.map(() => 0); if (rev) S.seats.forEach(s => { if (s && s.pick >= 0) picks[s.pick]++; });
+    const total = picks.reduce((a, b) => a + b, 0), tf = q.kind === "tf", L = tf ? "VF" : "ABCD";
+    h += `<span class="cat">${esc(q.cat)}</span>${tf ? '<span class="cat tf">Vrai ou faux</span>' : ""}${q.lvl ? `<span class="lvl" title="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}" aria-label="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}">${"★".repeat(q.lvl)}${"☆".repeat(3 - q.lvl)}</span>` : ""}`;
+    h += `<div class="qtext">${esc(q.text)}</div>`;
+    if (q.img) h += `<div class="qimg" role="img" aria-label="Drapeau à reconnaître">${q.img}</div>`; // dessin généré par le serveur (drapeaux)
+    if (tf) h += `<div class="prop">Réponse proposée : <b>${esc(q.prop)}</b></div>`;
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
-    h += '<div class="opts">' + q.opts.map((o, i) => {
+    if (!rev && skipped) h += '<p class="jk">Joker joué : cette question ne compte pas pour toi.</p>';
+    h += `<div class="opts${tf ? " two" : ""}">` + q.opts.map((o, i) => {
       let c = "opt", icon = ""; if (rev) { if (i === q.correct) { c += " good"; icon = '<span class="ic" aria-label="bonne réponse">✓</span>'; } else if (i === S.myChoice) { c += " bad"; icon = '<span class="ic" aria-label="ta réponse, fausse">✗</span>'; } } else if (i === S.myChoice) { c += " sel"; icon = '<span class="ic" aria-label="ton choix">●</span>'; }
       const stat = rev && total ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
-      return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${"ABCD"[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
+      return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
     }).join("") + "</div>";
+    if (!rev && can && S.myJoker && S.myChoice < 0) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker : passer cette question</button>';
     if (rev) {
-      const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = before.filter(s => !s.lost).length;
-      h += `<div class="after">${before.length ? meter(Math.round(ok * 100 / before.length)) : ""}<div>${q.fact ? `<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.fact)}</p>` : ""}<button class="linkish report" id="report">Signaler une erreur dans cette question</button></div></div>`;
+      const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === q.correct).length, F = q.fastest;
+      const lines = [
+        tf && `<p class="fact"><b>Réponse :</b> ${esc(q.answer)}</p>`,
+        F && `<p class="fast">Le plus rapide : <b>${esc(F.name)}</b> en ${(F.ms / 1000).toFixed(1).replace(".", ",")} s</p>`,
+        mineS && mineS.bonus && '<p class="fast">+1 cœur : trois bonnes réponses d’affilée !</p>',
+        mineS && S.maxQ && `<p class="fast">Ton score : <b>${mineS.score} pts</b>${mineS.gain ? " (+" + mineS.gain + ")" : ""}</p>`,
+        q.fact && `<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.fact)}</p>`,
+        '<button class="linkish report" id="report">Signaler une erreur dans cette question</button>',
+      ].filter(Boolean).join("");
+      h += `<div class="after">${before.length ? meter(Math.round(ok * 100 / before.length)) : ""}<div>${lines}</div></div>` + nextThemeHTML();
     }
     if (rev && S.isHost && !S.winners.length) ctl = challengeButtons();
   }
@@ -392,29 +447,75 @@ function room() {
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
   if (S.autoHost) h += '<div class="pill auto">Présentateur automatique</div>';
   if (toast) h += `<div class="toast" role="alert">${esc(toast)}</div>`;
-  if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · 3 cœurs · ${(O.think || 15)} secondes</p></div></div>`;
+  if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><i class="curtain l"></i><i class="curtain r"></i><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
   if (Date.now() < adUntil) h += adHTML();
   if (S.phase === "end" && S.ranking) h += credits();
   app.innerHTML = h;
   app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { sfx("click"); send({ t: b.dataset.a, cat: b.dataset.cat }); });
   app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onclick = () => answer(+b.dataset.i));
+  if ($("#joker")) $("#joker").onclick = joker;
+  app.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
+  app.querySelectorAll("[data-pickcat]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
+  app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
+  app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => send({ t: "emote", e: b.dataset.e }));
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { panel = panel === b.dataset.p ? "" : b.dataset.p; room(); });
   app.querySelectorAll(".flat .s").forEach(b => b.onclick = () => { const i = +b.dataset.s, s = S.seats[i]; if (S.canSet && s && S.phase === "lobby" && i !== S.mine) { if (confirm(`Retirer ${s.name} ?`)) send({ t: "kick", seat: i }); } else if (!s && S.phase === "lobby" && !S.isHost && i < S.openSeats) send({ t: "sit", seat: i }); else if (i === S.mine && S.phase === "lobby") send({ t: "stand" }); });
-  $("#quit").onclick = () => { ss.set("code", null); location.href = "/" + location.search; };
+  $("#quit").onclick = () => { ss.set("code", null); put("lastRoom", null); location.href = "/" + location.search; };
   if ($("#report")) $("#report").onclick = () => { const note = prompt("Qu’est-ce qui ne va pas ? (facultatif)") || ""; send({ t: "report", note }); };
   if ($("#adbtn")) $("#adbtn").onclick = () => send({ t: "ad" });
   if ($("#tvm")) $("#tvm").onclick = toggleFull;
   bindPanel();
   fillTip(); tickClock(); fitStage();
 }
+// équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
+function teamPick() {
+  if (!S.teams) return "";
+  const mineS = S.mine >= 0 && S.seats[S.mine];
+  return `<div class="teampick">${mineS ? "<span>Ton équipe :</span>" : "<span>Équipes :</span>"}${S.teams.map((t, k) => `<button class="tm${mineS && mineS.team === k ? " on" : ""}" data-team="${k}" style="--c:${t.col}"${mineS ? "" : " disabled"}>${esc(t.name)} <small>${t.n}</small></button>`).join("")}</div>`;
+}
+// règles du soir, affichées en coulisses avant la première question
+function rulesHTML() {
+  const O = S.opts || {}, li = [];
+  li.push(O.marathon ? "Marathon : 20 questions, personne n’est éjecté. 10 points par bonne réponse, jusqu’à 5 de plus pour la vitesse." : "Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.");
+  if (O.joker) li.push(O.marathon ? "Joker : une fois dans l’émission, tu peux passer une question (elle ne compte pas)." : "Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
+  if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
+  if (O.teams) li.push(O.marathon ? "Équipes : les points de l’équipe s’additionnent." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
+  if (O.tf) li.push("Une question sur quatre est un vrai ou faux éclair.");
+  if (O.progressive) li.push("Les questions durcissent au fil de l’émission.");
+  li.push("Le plus rapide à trouver chaque question est mis en lumière.");
+  return `<ul class="rules">${li.map(x => `<li>${x}</li>`).join("")}</ul>`;
+}
+// roue des thèmes : elle tourne pendant l'annonce et s'arrête sur le thème tiré (reprise au bon endroit si l'écran est redessiné)
+function wheelHTML() {
+  const W = S.ann.wheel && S.ann.wheel.length ? S.ann.wheel : [S.ann.cat], n = W.length, seg = 360 / n, idx = Math.max(0, W.indexOf(S.ann.cat));
+  const cols = ["#e2611f", "#e7a72a", "#2f7d74", "#8c3b2a", "#6b8f3a", "#5a3d7a", "#c8372d", "#2c4a7a"];
+  const end = 360 * 5 - (idx + 0.5) * seg, elapsed = Math.max(0, 2500 - (S.ann.until - (Date.now() + off))) / 1000;
+  const pt = a => [100 + 96 * Math.sin(a * Math.PI / 180), 100 - 96 * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1)).join(",");
+  const short = t => t.length > 13 ? t.slice(0, 12) + "…" : t;
+  const slices = W.map((c, i) => { const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2;
+    return `<path d="M100,100 L${pt(a0)} A96,96 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1)} Z" fill="${n === 1 ? cols[0] : cols[i % cols.length]}" stroke="#3b2416" stroke-width="2"/>` +
+      `<text transform="rotate(${mid} 100 100)" x="100" y="30" text-anchor="middle" font-size="${n > 6 ? 9 : 11}" font-weight="700" fill="#f2e3c6">${esc(short(c))}</text>`; }).join("");
+  return `<div class="mid ann"><div class="wheel" style="--end:${end}deg;animation-delay:-${elapsed}s"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="spin" style="animation-delay:-${elapsed}s">${slices}<circle cx="100" cy="100" r="14" fill="#3b2416"/></g><polygon points="92,0 108,0 100,16" fill="#f2e3c6" stroke="#3b2416" stroke-width="2"/></svg></div>
+    <div class="flip" style="animation-delay:${Math.max(0, 1.9 - elapsed)}s"><span>${esc(S.ann.cat)}</span></div></div>`;
+}
+function nextThemeHTML() {
+  if (!S.catChoices || !S.catChoices.length || (S.pickMode !== "vote" && S.pickMode !== "random") || S.winners.length) return "";
+  const mineS = S.mine >= 0 && S.seats[S.mine], alive = mineS && mineS.h > 0;
+  if (S.pickMode === "vote") {
+    return `<div class="nexttheme"><span>${alive ? "Vote pour le prochain thème :" : "Le public vote pour le prochain thème :"}</span>${S.catChoices.map((c, i) => `<button class="vt${S.myVote === c ? " on" : ""}" data-vote="${esc(c)}"${alive ? "" : " disabled"}>${esc(c)} <b>${S.votes ? S.votes[i] : 0}</b></button>`).join("")}</div>`;
+  }
+  const P = S.picker; if (!P) return "";
+  if (P.me) return `<div class="nexttheme me"><span>Le sort t’a désigné : choisis le prochain thème !</span>${S.catChoices.map(c => `<button class="vt${S.picked === c ? " on" : ""}" data-pickcat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+  return `<div class="nexttheme"><span><b>${esc(P.name)}</b> choisit le prochain thème${S.picked ? " : <b>" + esc(S.picked) + "</b>" : "…"}</span></div>`;
+}
 function challengeButtons() { // option « thème au choix » : 3 boutons de thème au lieu d'un seul
-  if (S.catChoices && S.catChoices.length) return `<div class="pick"><span>Lancer le challenge :</span>${S.catChoices.map((c, i) => `<button class="btn ctl${i ? " alt" : ""}" data-a="challenge" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
+  if (S.pickMode === "host" && S.catChoices && S.catChoices.length) return `<div class="pick"><span>Lancer le challenge :</span>${S.catChoices.map((c, i) => `<button class="btn ctl${i ? " alt" : ""}" data-a="challenge" data-cat="${esc(c)}">${esc(c)}</button>`).join("")}</div>`;
   return '<button class="btn ctl" data-a="challenge">Lancer le challenge</button>';
 }
 function credits() {
   const nw = S.winners.length;
-  const rows = S.ranking.map((r, i) => `<li><b>${i < nw ? 1 : i + 1}</b> ${esc(r.name)} <small>${r.round == null ? (nw > 1 ? "co-roi du gradin" : "roi du gradin") : "éjecté à la question " + r.round}</small></li>`).join("");
+  const rows = S.ranking.map((r, i) => `<li><b>${i < nw ? 1 : i + 1}</b> ${esc(r.name)} <small>${r.score != null ? r.score + " pts" + (i < nw ? " · vainqueur" : "") : r.round == null ? (nw > 1 ? "co-roi du gradin" : "roi du gradin") : "éjecté à la question " + r.round}</small></li>`).join("");
   const tally = S.tally && S.tally.length > 1 ? `<h3>Classement de la soirée</h3><ol class="tally">${S.tally.map(t => `<li>${esc(t.name)} <small>${t.pts} pt${t.pts > 1 ? "s" : ""} · ${t.wins} victoire${t.wins > 1 ? "s" : ""}</small></li>`).join("")}</ol>` : "";
   return `<div class="credits"><div class="roll"><h3>Générique</h3><ol>${rows}</ol>${tally}<p class="note">Présenté par ${esc(S.host.name)}</p></div></div>`;
 }
@@ -430,11 +531,21 @@ function panelHTML(hostLobby, seated) {
   if (panel === "opts" && hostLobby) {
     const O = S.opts, seg = (k, vals, unit) => vals.map(v => `<button class="seg${O[k] === v ? " on" : ""}" data-o="${k}" data-v="${v}">${v}${unit}</button>`).join("");
     const tog = (k, label, help) => `<label class="tog"><input type="checkbox" data-t="${k}"${O[k] ? " checked" : ""}><span><b>${label}</b><small>${help}</small></span></label>`;
-    return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span>tout est désactivé par défaut</span></div>
+    const teamSeg = [[0, "Sans"], [2, "2"], [3, "3"], [4, "4"]].map(([v, l]) => `<button class="seg${(O.teams || 0) === v ? " on" : ""}" data-o="teams" data-v="${v}">${l}</button>`).join("");
+    return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span>le joker est activé d’office</span></div>
       <p class="lab">Temps de réponse</p><div class="segs">${seg("think", [10, 15, 20], " s")}</div>
       <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 8], "")}</div>
+      <p class="lab">Équipes <small>· chaque candidat choisit la sienne dans le hall</small></p><div class="segs">${teamSeg}</div>
+      <p class="lab">Règles du soir</p>
+      ${tog("joker", "Joker", "Une fois par émission, chaque candidat peut passer une question sans perdre de cœur.")}
+      ${tog("bonusHeart", "Cœur bonus", "Trois bonnes réponses d’affilée rendent un cœur perdu (jamais plus de trois).")}
+      ${tog("tf", "Manches vrai ou faux", "Une question sur quatre devient un vrai ou faux éclair (8 secondes).")}
+      ${tog("progressive", "Difficulté progressive", "Questions faciles au début, difficiles quand il reste peu de candidats.")}
+      ${tog("marathon", "Marathon", "Personne n’est éjecté : 20 questions, 10 points par bonne réponse et jusqu’à 5 de plus pour la vitesse.")}
+      <p class="lab">Déroulé</p>
       ${S.autoHost ? "" : tog("auto", "Pilote automatique", "La question suivante se lance seule 8 s après la réponse.")}
-      ${S.autoHost ? "" : tog("pickCat", "Thème au choix", "Avant chaque question, tu choisis entre 3 thèmes tirés au sort.")}
+      <p class="lab">Prochain thème <small>· 3 thèmes tirés au sort avant chaque question</small></p><div class="segs">${[["off", "Au hasard"], ...(S.autoHost ? [] : [["host", "Le présentateur"]]), ["vote", "Vote du public"], ["random", "Un candidat"]].map(([v, l]) => `<button class="seg${(O.pickMode || "off") === v ? " on" : ""}" data-pm="${v}">${l}</button>`).join("")}</div>
+      <p class="note">${{ off: "La roue choisit seule.", host: "Tu choisis le thème parmi les 3 proposés.", vote: "Les candidats encore en lice votent ; le thème le plus voté gagne.", random: "Un candidat tiré au sort choisit le thème de la question suivante." }[O.pickMode || "off"]}</p>
       ${tog("tiebreak", "Départage", "Si tous les derniers tombent en même temps, ils repartent avec 1 cœur.")}
       ${tog("priv", "Salle privée", "Invisible dans la liste : on entre seulement avec le code ou le lien.")}</div>`;
   }
@@ -451,7 +562,8 @@ function panelHTML(hostLobby, seated) {
       <div class="inv"><div id="qr" class="qr"></div><div><p class="note">Scanne le code ou ouvre ce lien :</p><p class="url">${esc(url)}</p><button class="btn ghost small" id="copy">Copier le lien</button></div></div></div>`;
   }
   if (panel === "emotes" && seated) {
-    return `<div class="sheet small-sheet" role="dialog" aria-label="Réactions"><div class="emos">${EMOTE_LIST.map(([e, l], i) => `<button class="chip" data-e="${e}">${l}${i < 9 ? ` <kbd>${i + 1}</kbd>` : ""}</button>`).join("")}</div><p class="note">Touches 1 à 9 quand le panneau est ouvert (hors question).</p></div>`;
+    return `<div class="sheet small-sheet" role="dialog" aria-label="Réactions"><div class="emos">${EMOTE_LIST.map(([e, l], i) => `<button class="chip" data-e="${e}">${l}${i < 9 ? ` <kbd>${i + 1}</kbd>` : ""}</button>`).join("")}</div>
+      <p class="lab">Messages rapides</p><div class="emos quickmsg">${QUICK.map((t, i) => `<button class="chip" data-qm="${i}">${esc(t)}</button>`).join("")}</div><p class="note">Touches 1 à 9 quand le panneau est ouvert (hors question).</p></div>`;
   }
   if (panel === "settings") {
     const v = A.volumes();
@@ -462,7 +574,7 @@ function panelHTML(hostLobby, seated) {
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
       ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
-      <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>      <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
+      <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>      <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre, V ou F en vrai ou faux, J pour le joker${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
   }
   return "";
 }
@@ -483,6 +595,7 @@ function bindPanel() {
   app.querySelectorAll("[data-o]").forEach(b => b.onclick = () => send({ t: "opts", opts: { [b.dataset.o]: +b.dataset.v } }));
   app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "bots", n: isNaN(+b.dataset.b) ? b.dataset.b : +b.dataset.b }); });
   app.querySelectorAll("[data-t]").forEach(i => i.onchange = () => send({ t: "opts", opts: { [i.dataset.t]: i.checked } }));
+  app.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "opts", opts: { pickMode: b.dataset.pm } }); });
   if ($("#qr")) drawQR(location.origin + "/s/" + S.code);
   if ($("#copy")) $("#copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(location.origin + "/s/" + S.code).then(() => showToast("Lien copié !"), () => {}); };
   if ($("#mute")) $("#mute").onclick = () => { A.setMuted(!A.isMuted()); room(); };
@@ -513,9 +626,13 @@ function toggleFull() {
   } catch {}
 }
 document.addEventListener("fullscreenchange", () => { if (screen === "room" && S) room(); });
+function joker() {
+  if (!S || S.phase !== "q" || !S.myJoker || S.myChoice >= 0 || Date.now() + off > S.q.deadline) return;
+  sfx("pick"); send({ t: "joker" });
+}
 function answer(i) {
   if (!S || S.phase !== "q") return; const mineS = S.mine >= 0 && S.seats[S.mine];
-  if (!mineS || mineS.h <= 0 || Date.now() + off > S.q.deadline) return;
+  if (!mineS || mineS.h <= 0 || mineS.skip || i >= S.q.opts.length || Date.now() + off > S.q.deadline) return;
   sfx("click"); send({ t: "answer", i });
 }
 function flat() { // affichage 2D (sans WebGL, ou choisi dans les réglages)
@@ -531,6 +648,8 @@ addEventListener("resize", fitStage);
 document.addEventListener("keydown", e => {
   if (screen !== "room" || !S || e.target.closest("input,textarea")) return;
   const k = e.key.toLowerCase(), idx = "abcd".indexOf(k) >= 0 ? "abcd".indexOf(k) : "1234".indexOf(k);
+  if (S.phase === "q" && S.q && S.q.kind === "tf" && (k === "v" || k === "f")) { answer(k === "v" ? 0 : 1); e.preventDefault(); return; }
+  if (k === "j" && S.phase === "q") { joker(); e.preventDefault(); return; }
   if (idx >= 0 && S.phase === "q") { answer(idx); e.preventDefault(); return; }
   if (panel === "emotes" && /^[1-9]$/.test(k) && EMOTE_LIST[+k - 1]) { send({ t: "emote", e: EMOTE_LIST[+k - 1][0] }); e.preventDefault(); }
   if ((k === " " || k === "enter") && (S.isHost || S.isOwner)) { const b = app.querySelector(".dock .ctl:not(:disabled)"); if (b) { b.click(); e.preventDefault(); } }

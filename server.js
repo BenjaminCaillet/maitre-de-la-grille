@@ -101,7 +101,7 @@ app.get("/api/me", (req, res) => { const s = verify(tokenOf(req)); if (!s) retur
 // ---- statistiques anonymes : taux de réussite par question (en mémoire, remis à zéro au redémarrage) ----
 const STAT = QS.map(() => ({ asked: 0, ok: 0 }));
 // répliques de Gégé (bulles du présentateur automatique) : un seul texte, partagé avec le script d'enregistrement
-app.get("/api/lines", (req, res) => res.json({ ...LINES, ...announceLines([...new Set(QS.map(q => q[0])), "Question surprise"]) }));
+app.get("/api/lines", (req, res) => res.json({ ...LINES, ...announceLines([...new Set(QS.map(q => q[0]))]) }));
 app.get("/api/stats", (req, res) => {
   const rows = QS.map((q, i) => ({ cat: q[0], q: q[1], ...STAT[i], rate: STAT[i].asked ? Math.round(STAT[i].ok * 100 / STAT[i].asked) : null })).filter(r => r.asked);
   rows.sort((a, b) => a.rate - b.rate);
@@ -113,13 +113,14 @@ const CATS = []; { const n = {}; QS.forEach(q => { if (!(q[0] in n)) { n[q[0]] =
 const CAT_NAMES = new Set(CATS.map(c => c.name));
 // difficulté de chaque question (1 facile, 2 normal, 3 difficile), rangée par empreinte du texte ; non notée = normal
 const DIFF = (() => { try { return JSON.parse(require("fs").readFileSync(path.join(__dirname, "difficultes.json"), "utf8")); } catch { return {}; } })();
-const SURPRISE = require("./questions/surprise");
+// questions qui ne se transforment pas bien en vrai ou faux : réponses oui/non, « lequel de ces… » (les choix ne sont pas affichés)
+const TF_OK = QS.map(q => !(/^(oui|non)/i.test(q[2]) || q[3].some(w => /^(oui|non)/i.test(w)) || /(lequel|laquelle|lesquels|lesquelles)/i.test(q[1]) || /de ces/i.test(q[1]) || /ou[^?]*?$/.test(q[1].split(":").pop())));
 const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").update(q[1]).digest("hex").slice(0, 10)] || 2);
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
 const ANNOUNCE = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickCat: false, priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, surprise: true };
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false };
 const MARATHON_Q = 20, TF_THINK = 8; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
 const QUICK_N = 8; // messages rapides (textes dans public/app.js)
@@ -137,8 +138,8 @@ function newRoom(host, autoHost) {
     code, host: autoHost ? { ...BOT } : { id: host.id, name: host.name, skin: host.skin }, seats: Array(SEATS).fill(null), out: new Set(), kicked: new Set(),
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
     clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [1, 2, 3], opts: { ...DEFAULT_OPTS },
-    seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, tie: false, hostAway: false, hostTimer: null,
-    kind: "qcm", prop: null, thinkMs: 15000, qStart: 0, fastest: null, wheel: [], surpriseAt: 0, surpriseIdx: 0, winTeam: -1, stats: new Map(),
+    seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, votes: new Map(), picker: null, pickedCat: null, tie: false, hostAway: false, hostTimer: null,
+    kind: "qcm", prop: null, thinkMs: 15000, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
   };
   if (autoHost) r.opts.auto = true;
   rooms.set(code, r); return r;
@@ -174,13 +175,16 @@ function view(r, id) {
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed,
       team: r.opts.teams ? s.team : undefined, score: r.opts.marathon ? s.score || 0 : undefined, gain: rev && r.opts.marathon ? s.gain || 0 : undefined, pick: r.phase === "rev" ? s.choice : -1 }),
-    mine, myChoice: me ? me.choice : -1, myJoker: !!(me && r.opts.joker && !me.jokerUsed && r.kind !== "surprise"),
+    mine, myChoice: me ? me.choice : -1, myJoker: !!(me && r.opts.joker && !me.jokerUsed),
     teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: m.reduce((a, s) => a + (s.score || 0), 0) }; }) : null,
     winTeam: r.winTeam, maxQ: r.opts.marathon ? MARATHON_Q : 0, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
     cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && canSet ? CATS : undefined,
     levels: r.levels, poolSize: r.phase === "lobby" && canSet ? poolFor(r).length : undefined,
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
-    catChoices: isHost && r.catChoices ? r.catChoices : null,
+    // prochain thème : choisi par le présentateur, voté par les candidats, ou choisi par un candidat tiré au sort
+    pickMode: r.opts.pickMode, catChoices: r.catChoices && (r.opts.pickMode !== "host" || isHost) ? r.catChoices : null,
+    votes: r.opts.pickMode === "vote" && r.catChoices ? r.catChoices.map(c => [...r.votes.values()].filter(v => v === c).length) : null, myVote: r.votes.get(id) || null,
+    picker: r.opts.pickMode === "random" && r.picker && r.catChoices ? { name: (seated(r).find(s => s.id === r.picker) || {}).name || "?", me: r.picker === id } : null, picked: r.pickedCat,
     ranking: r.phase === "end" ? ranking(r).map(x => ({ name: x.name, skin: x.skin, round: x.round, score: x.score })) : null,
     tally: r.tally.size ? [...r.tally.values()].sort((a, b) => b.pts - a.pts || b.wins - a.wins).slice(0, 10) : null,
   };
@@ -203,17 +207,38 @@ function attach(ws, r) {
 }
 function schedule(r, ms, fn) { clearTimeout(r.timer); r.timer = setTimeout(() => { fn(); broadcast(r); }, ms); }
 
-function pickCategories(r) { // 3 thèmes au choix pour la prochaine question (option « thème imposé »)
+const picking = r => r.opts.pickMode !== "off";
+function pickCategories(r) { // 3 thèmes au choix pour la prochaine question (option « thème au choix »)
   const avail = r.cats.filter(c => QS.some((q, i) => q[0] === c));
   return shuffle(avail).slice(0, 3);
 }
+// prépare le choix du prochain thème ; en mode « vote », les bots votent ; en mode « au hasard », un candidat (humain de préférence) est désigné
+function openChoice(r) {
+  r.catChoices = pickCategories(r); r.votes = new Map(); r.pickedCat = null; r.picker = null;
+  const alive = seated(r).filter(s => s.h > 0), online = new Set([...r.clients].map(c => c.user.id));
+  if (r.opts.pickMode === "random") {
+    const humans = alive.filter(s => !s.bot && online.has(s.id)), pool = humans.length ? humans : alive;
+    const p = pool[crypto.randomInt(Math.max(1, pool.length))]; r.picker = p ? p.id : null;
+    if (p && p.bot) { const round = r.round; setTimeout(() => { if (r.round === round && r.picker === p.id && r.catChoices) { r.pickedCat = r.catChoices[crypto.randomInt(r.catChoices.length)]; broadcast(r); } }, (1500 + Math.random() * 2000) * MS); }
+  }
+  if (r.opts.pickMode === "vote") for (const s of alive) if (s.bot && Math.random() < 0.7) {
+    const round = r.round; setTimeout(() => { if (r.round === round && r.catChoices && s.h > 0) { r.votes.set(s.id, r.catChoices[crypto.randomInt(r.catChoices.length)]); broadcast(r); } }, (800 + Math.random() * 4000) * MS);
+  }
+}
+function decideCat(r) { // thème retenu : le plus voté (au hasard entre ex æquo), celui du candidat désigné, ou au hasard
+  const C = r.catChoices; if (!C) return null;
+  if (r.opts.pickMode === "vote") { const n = C.map(c => [...r.votes.values()].filter(v => v === c).length), top = Math.max(...n), best = C.filter((_, i) => n[i] === top); return best[crypto.randomInt(best.length)]; }
+  if (r.opts.pickMode === "random" && r.pickedCat) return r.pickedCat;
+  return C[crypto.randomInt(C.length)];
+}
 // questions disponibles avec les thèmes et niveaux choisis (si le mélange est vide, on relâche d'abord le niveau, puis le thème)
-function poolFor(r, cat, want) {
+function poolFor(r, cat, want, tf) {
   const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels);
   let pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
   if (!pool.length && want) pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]) && r.levels.includes(QLVL[i]));
   if (!pool.length) pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]));
   if (!pool.length) pool = QS.map((_, i) => i);
+  if (tf) { const ok = pool.filter(i => TF_OK[i]); if (ok.length) pool = ok; }
   return pool;
 }
 // difficulté progressive (option) : facile au début, difficile quand il reste peu de candidats (ou en fin de marathon)
@@ -226,8 +251,8 @@ function progLevel(r) {
   }
   return r.levels.slice().sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0]; // le niveau coché le plus proche
 }
-function nextQuestion(r, cat, want) {
-  const pool = poolFor(r, cat, want);
+function nextQuestion(r, cat, want, tf) {
+  const pool = poolFor(r, cat, want, tf);
   let fresh = pool.filter(i => !r.seen.has(i));
   if (!fresh.length) { pool.forEach(i => r.seen.delete(i)); fresh = pool; } // tout a été vu : on recommence ce thème
   const i = fresh[crypto.randomInt(fresh.length)]; r.seen.add(i); return i;
@@ -235,11 +260,10 @@ function nextQuestion(r, cat, want) {
 function challenge(r, cat) {
   if (!(r.phase === "wait" || r.phase === "rev") || r.over) return;
   r.seats.forEach((s, i) => { if (s && s.h <= 0) { r.out.add(s.id); r.burnt.add(i); r.seats[i] = null; } }); // éjectés du plateau
-  if (!cat && r.opts.pickCat && auto(r) && r.catChoices) cat = r.catChoices[crypto.randomInt(r.catChoices.length)];
-  r.catChoices = null; r.tie = false;
+  if (!cat && r.catChoices && (r.opts.pickMode !== "host" || auto(r))) cat = decideCat(r);
+  r.catChoices = null; r.votes = new Map(); r.picker = null; r.pickedCat = null; r.tie = false;
   r.round++;
-  if (r.opts.surprise && r.round === r.surpriseAt) { r.kind = "surprise"; r.qi = -1; r.cur = SURPRISE[r.surpriseIdx]; } // question pour rire, sans enjeu
-  else { r.qi = nextQuestion(r, cat, r.opts.progressive ? progLevel(r) : 0); r.cur = QS[r.qi]; r.kind = r.opts.tf && r.round % 4 === 0 ? "tf" : "qcm"; }
+  { const tf = r.opts.tf && r.round % 4 === 0; r.qi = nextQuestion(r, cat, r.opts.progressive ? progLevel(r) : 0, tf); r.cur = QS[r.qi]; r.kind = tf ? "tf" : "qcm"; }
   if (r.kind === "tf") { // vrai ou faux : on propose la bonne réponse ou une mauvaise, une fois sur deux
     const right = crypto.randomInt(2) === 0; r.prop = right ? r.cur[2] : r.cur[3][crypto.randomInt(3)];
     r.opts4 = ["Vrai", "Faux"]; r.correct = right ? 0 : 1;
@@ -304,11 +328,11 @@ function botsReact(r) {
 function reveal(r) {
   if (r.phase !== "q") return;
   clearTimeout(r.timer); r.phase = "rev";
-  const before = seated(r).filter(s => s.h > 0), M = r.opts.marathon, fun = r.kind === "surprise";
+  const before = seated(r).filter(s => s.h > 0), M = r.opts.marathon;
   const span = Math.max(1, r.thinkMs * MS);
   before.forEach(s => {
     const right = s.choice === r.correct;
-    if (fun || s.skip) { s.lost = false; return; } // question surprise, ou joker : aucun enjeu
+    if (s.skip) { s.lost = false; return; } // joker : aucun enjeu
     s.lost = !right;
     if (s.st) { // statistiques de la fiche joueur
       s.st.n++; if (right) s.st.ok++;
@@ -324,9 +348,9 @@ function reveal(r) {
     if (r.opts.bonusHeart && s.streak >= 3 && s.h < 3) { s.h++; s.streak = 0; s.bonus = true; }
   });
   // prime de vitesse : le plus rapide à bien répondre est mis en avant (projecteur)
-  const quick = fun ? null : before.filter(s => !s.skip && s.choice === r.correct && s.at > 0).sort((a, b) => a.at - b.at)[0];
+  const quick = before.filter(s => !s.skip && s.choice === r.correct && s.at > 0).sort((a, b) => a.at - b.at)[0];
   if (quick) { r.fastest = { seat: r.seats.indexOf(quick), name: quick.name, ms: Math.round(quick.at / MS) }; if (quick.st) quick.st.fast++; }
-  if (!fun) {
+  {
     const humans = before.filter(s => !s.bot && !s.skip); // les bots ne faussent pas les statistiques des questions
     STAT[r.qi].asked += humans.length; STAT[r.qi].ok += humans.filter(s => !s.lost).length;
   }
@@ -334,7 +358,7 @@ function reveal(r) {
   if (M) {
     if (r.round >= MARATHON_Q) endMarathon(r, before);
     else if (auto(r)) schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); });
-    if (r.opts.pickCat && !r.over) r.catChoices = pickCategories(r);
+    if (picking(r) && !r.over) openChoice(r);
     return;
   }
   let alive = before.filter(s => s.h > 0);
@@ -351,7 +375,7 @@ function reveal(r) {
     r.elim = r.elim.filter(e => !r.winners.some(w => w.id === e.id));
     schedule(r, END_DELAY, () => finish(r));
   } else {
-    if (r.opts.pickCat) r.catChoices = pickCategories(r);
+    if (picking(r)) openChoice(r);
     // pilote automatique : seulement si quelqu un regarde encore (sinon une salle vide tournerait à l infini)
     if (auto(r)) schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); });
   }
@@ -416,9 +440,10 @@ function hostAction(r, t, m) {
     const o = m.opts, R = r.opts;
     if ([10, 15, 20].includes(o.think)) R.think = o.think;
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
-    for (const k of ["auto", "tiebreak", "pickCat", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "surprise"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    if (["off", "host", "vote", "random"].includes(o.pickMode)) R.pickMode = o.pickMode;
+    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if ([0, 2, 3, 4].includes(o.teams) && o.teams !== R.teams) { R.teams = o.teams; fixTeams(r); }
-    if (r.autoHost) { R.auto = true; R.pickCat = false; } // sans humain, l'émission s'enchaîne forcément toute seule
+    if (r.autoHost) { R.auto = true; if (R.pickMode === "host") R.pickMode = "vote"; } // sans présentateur humain : vote ou candidat au hasard
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
     return;
   } else if (t === "bots" && r.phase === "lobby") {
@@ -432,12 +457,12 @@ function hostAction(r, t, m) {
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
-    r.surpriseAt = 3 + crypto.randomInt(3); r.surpriseIdx = crypto.randomInt(SURPRISE.length); r.winTeam = -1; r.kind = "qcm";
+    r.winTeam = -1; r.kind = "qcm";
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
-    r.catChoices = r.opts.pickCat ? pickCategories(r) : null;
+    r.catChoices = null; if (picking(r)) openChoice(r);
     if (auto(r)) schedule(r, 6000 * MS, () => challenge(r)); // laisse passer le générique d'ouverture
   } else if (t === "challenge") {
-    const cat = typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : r.catChoices ? r.catChoices[0] : null;
+    const cat = r.opts.pickMode === "host" && typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : null; // sinon : vote, candidat désigné ou hasard
     challenge(r, cat);
   } else if (t === "again" && r.phase === "end") {
     clearTimeout(r.timer); resetSeats(r); r.winTeam = -1;
@@ -505,6 +530,12 @@ wss.on("connection", ws => {
       }
       autoStartCheck(r); return broadcast(r);
     }
+    if ((m.t === "vote" || m.t === "pickcat") && r.catChoices && (r.phase === "wait" || r.phase === "rev") && r.catChoices.includes(m.cat)) {
+      const s = r.seats.find(x => x && x.id === u.id);
+      if (m.t === "vote" && r.opts.pickMode === "vote" && s && s.h > 0) { r.votes.set(u.id, m.cat); broadcast(r); }
+      if (m.t === "pickcat" && r.opts.pickMode === "random" && r.picker === u.id) { r.pickedCat = m.cat; broadcast(r); }
+      return;
+    }
     if (m.t === "team" && r.phase === "lobby" && r.opts.teams) { // chacun choisit son équipe
       const s = r.seats.find(x => x && x.id === u.id), k = +m.team;
       if (s && Number.isInteger(k) && k >= 0 && k < r.opts.teams) { s.team = k; broadcast(r); }
@@ -514,7 +545,7 @@ wss.on("connection", ws => {
     // joker : une fois par émission, passer la question en cours sans perdre de cœur (tant qu'on n'a pas répondu)
     if (m.t === "joker" && r.phase === "q" && Date.now() <= r.deadline && r.opts.joker) {
       const s = r.seats.find(x => x && x.id === u.id);
-      if (s && s.h > 0 && !s.jokerUsed && s.choice < 0 && r.kind !== "surprise") { s.jokerUsed = true; s.skip = true; if (s.st) s.st.jok++; broadcast(r); }
+      if (s && s.h > 0 && !s.jokerUsed && s.choice < 0) { s.jokerUsed = true; s.skip = true; if (s.st) s.st.jok++; broadcast(r); }
       return;
     }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline) {

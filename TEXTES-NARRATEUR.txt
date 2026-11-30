@@ -81,10 +81,6 @@ COMMENT ENREGISTRER
   [outro-1]  C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !
   [outro-2]  Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !
 
-▸ QUESTION SURPRISE — Avant la question surprise (une par émission, sans enjeu). Complice, amusé.
-  [surprise-1]  Attention, attention ! Question surprise de Gégé ! Aucun cœur en jeu, c’est juste pour le plaisir !
-  [surprise-2]  Petite pause dans la tension : voici ma question surprise ! Personne ne sera éjecté, promis juré !
-
 ▸ VRAI OU FAUX — Avant une question vrai ou faux (manche éclair). Rapide, enjoué.
   [tf-1]  Manche éclair : vrai ou faux ? Pas le temps de réfléchir, suivez votre instinct !
   [tf-2]  Vrai ou faux ? Une chance sur deux… mais laquelle ?
@@ -199,4 +195,4 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
 Il y a 914 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
 d’amis : elles restent simplement affichées à l’écran. Les répliques ci-dessus suffisent pour l’ambiance.
 
-TOTAL : 90 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).
+TOTAL : 88 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).

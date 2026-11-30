@@ -20,7 +20,7 @@ function client(id, name, extra) {
 async function setup(n, opts) {
   const host = client("h" + Math.random(), "Hote"); await host.open;
   host.send({ t: "create" }); const s0 = await host.until(s => s.code);
-  host.send({ t: "opts", opts: { surprise: false, ...opts } }); // pas de question surprise : les tests comptent les cœurs
+  if (opts) host.send({ t: "opts", opts });
   const players = [];
   for (let i = 0; i < n; i++) { const p = client("p" + i + Math.random(), "Joueur" + i); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: i }); players.push(p); }
   await host.until(s => s.count === n);
@@ -267,18 +267,15 @@ test("marathon : pas d'éjection, 20 questions, le meilleur score gagne", async 
   close([host, a, b]);
 });
 
-test("question surprise : sans enjeu ; prime de vitesse : le plus rapide est désigné", async () => {
-  const { host, players: [a, b], room } = await setup(2, { surprise: true, tiebreak: true });
+test("prime de vitesse : le plus rapide est désigné", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true });
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
-  let sawSurprise = false;
   for (let i = 1; i <= 5; i++) {
     await round(host, i);
     a.send({ t: "answer", i: room.correct }); await new Promise(r => setTimeout(r, 30)); b.send({ t: "answer", i: room.correct });
     const s = await host.until(s => s.phase === "rev");
-    if (s.q.kind === "surprise") { sawSurprise = true; assert.equal(s.q.fastest, null); assert.equal(s.q.lvl, null); }
-    else assert.equal(s.q.fastest && s.q.fastest.name, "Joueur0", "A a répondu en premier");
+    assert.equal(s.q.fastest && s.q.fastest.name, "Joueur0", "A a répondu en premier");
   }
-  assert.ok(sawSurprise, "une question surprise entre la 3e et la 5e");
   close([host, a, b]);
 });
 
@@ -296,4 +293,26 @@ test("fiche joueur : statistiques et badges dans le jeton, objets réservés", a
   const nb = await (await fetch("http://localhost:3999/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: "Nouveau", skin: { held: 10 } }) })).json();
   assert.equal(nb.me.skin.held, 0, "trophée refusé sans 5 victoires");
   close([host, a, b]);
+});
+
+test("prochain thème : vote des candidats, ou candidat tiré au sort", async () => {
+  const { host, players: [a, b, c], room } = await setup(3, { pickMode: "vote", tiebreak: true });
+  host.send({ t: "start" }); const w = await a.until(s => s.phase === "wait" && s.catChoices);
+  assert.equal(w.catChoices.length, 3); assert.equal(w.pickMode, "vote");
+  const [x, y] = w.catChoices;
+  a.send({ t: "vote", cat: y }); b.send({ t: "vote", cat: y }); c.send({ t: "vote", cat: x });
+  await host.until(s => s.votes && s.votes.reduce((p, q) => p + q, 0) === 3);
+  host.send({ t: "challenge", cat: x }); // en mode vote, le présentateur ne peut pas imposer son thème
+  const q = await host.until(s => s.phase === "q");
+  assert.equal(q.q.cat, y, "le thème le plus voté l'emporte");
+  room.opts.pickMode = "random"; answerAll([a, b, c], room); await host.until(s => s.phase === "rev");
+  const st = await a.until(s => s.picker);
+  const chooser = [a, b, c].find(p => p.state.picker && p.state.picker.me);
+  assert.ok(chooser, "un candidat est désigné"); const pick = chooser.state.catChoices[2];
+  const other = [a, b, c].find(p => p !== chooser); other.send({ t: "pickcat", cat: chooser.state.catChoices[0] });
+  chooser.send({ t: "pickcat", cat: pick }); await host.until(s => s.picked === pick);
+  host.send({ t: "challenge" }); const q2 = await host.until(s => s.phase === "q" && s.round === 2);
+  assert.equal(q2.q.cat, pick, "le thème du candidat désigné est posé");
+  assert.ok(st.picker.name);
+  close([host, a, b, c]);
 });

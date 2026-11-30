@@ -211,7 +211,7 @@ function thinkPlay(kind, t, s, bar) {
   }
 }
 
-let bar = 0, track = null, trackBars = 0;
+let bar = 0, track = null, trackBars = 0, anchor = 0; // anchor : instant du premier temps du morceau en cours
 const lastPick = {};
 function pickTrack(m) {
   const list = TRACKS[m]; if (!list) return null;
@@ -233,14 +233,20 @@ function scheduler() {
     nextT += spb; step = (step + 1) % 16;
     if (!step) {
       bar++; trackBars++;
-      if (trackBars >= BARS_PER_TRACK && !track.think && TRACKS[mode] && TRACKS[mode].length > 1) { track = pickTrack(mode); bar = 0; trackBars = 0; } // morceau suivant
+      if (trackBars >= BARS_PER_TRACK && !track.think && TRACKS[mode] && TRACKS[mode].length > 1) { track = pickTrack(mode); bar = 0; trackBars = 0; anchor = nextT; } // morceau suivant
     }
   }
 }
 function start(m) {
-  if (!ctx) return; clearInterval(timer); step = 0; bar = 0; trackBars = 0; nextT = ctx.currentTime + 0.05;
+  if (!ctx) return; clearInterval(timer); step = 0; bar = 0; trackBars = 0; nextT = ctx.currentTime + 0.05; anchor = nextT;
   track = pickTrack(m);
   timer = setInterval(scheduler, 25);
+}
+// temps de la musique (pour le mur d'ampoules) : numéro du temps et avancée dans le temps (0 à 1)
+export function beat() {
+  if (!ctx || !track || mode === "off" || muted) return null;
+  const spb = 60 / track.bpm, x = Math.max(0, ctx.currentTime - anchor) / spb;
+  return { n: Math.floor(x), f: x % 1 };
 }
 export const nowPlaying = () => track && mode !== "off" ? track.name : null;
 export function music(m) {
@@ -251,6 +257,45 @@ export function music(m) {
   musicBus.gain.setValueAtTime(0.0001, ctx.currentTime); musicBus.gain.exponentialRampToValueAtTime(Math.max(0.0001, musicVol * 0.5), ctx.currentTime + 0.4);
   start(m);
 }
+
+// ---------- jingle d'annonce, propre à chaque thème ----------
+const JINGLE = {
+  "Sport": "fanfare", "Histoire": "fanfare", "Mythologie": "fanfare",
+  "Musique": "disco", "Cinéma & séries": "disco",
+  "Jeux vidéo": "chip", "Maths & logique": "chip", "Inventions": "chip",
+  "Espace": "space", "Sciences": "space", "Corps humain": "space",
+  "Nature & animaux": "nature", "Géographie": "nature", "Montagnes & Alpes": "alpine", "Suisse": "alpine",
+};
+export function jingle(cat) {
+  if (!ctx || muted) return;
+  const t = ctx.currentTime + 0.02, o = { bus: sfxBus }, style = JINGLE[cat] || "harp";
+  let hsh = 0; for (const ch of String(cat)) hsh = (hsh * 31 + ch.charCodeAt(0)) % 997;
+  const tr = [0, 2, 5, -3, 7][hsh % 5]; // chaque thème a sa tonalité
+  switch (style) {
+    case "fanfare": // trompettes : appel en triolets puis accord tenu
+      [[0, 0.11], [0, 0.11], [0, 0.11], [7, 0.3], [4, 0.11], [7, 0.6]].reduce((at, [n, d]) => { tone(t + at, 67 + n + tr, d * 1.2, { ...o, type: "sawtooth", vol: 0.05, cutoff: 2400, attack: 0.015 }); return at + d; }, 0);
+      [55, 59, 62].forEach(n => tone(t + 0.85, n + tr, 0.9, { ...o, type: "sawtooth", vol: 0.03, cutoff: 1600, attack: 0.03 }));
+      noise(t + 0.85, 0.6, { ...o, vol: 0.06, hp: 5000 }); kickSfx(t + 0.85); break;
+    case "disco": // basse en octaves, charleston, glissando de cordes
+      for (let i = 0; i < 8; i++) { tone(t + i * 0.11, 40 + tr + (i % 2 ? 12 : 0), 0.1, { ...o, type: "sawtooth", vol: 0.12, cutoff: 600 }); noise(t + i * 0.11 + 0.055, 0.05, { ...o, vol: 0.05 }); }
+      [72, 76, 79, 84].forEach((n, i) => tone(t + 0.5 + i * 0.05, n + tr, 0.6, { ...o, type: "sawtooth", vol: 0.025, cutoff: 3000, attack: 0.05 }));
+      kickSfx(t); kickSfx(t + 0.44); break;
+    case "chip": // arpège 8 bits très rapide
+      [0, 4, 7, 12, 16, 19, 24, 19, 24, 28].forEach((n, i) => tone(t + i * 0.06, 60 + n + tr, 0.07, { ...o, type: "square", vol: 0.045 }));
+      tone(t + 0.62, 84 + tr, 0.3, { ...o, type: "square", vol: 0.04, glide: 12 }); break;
+    case "space": // glissade montante et scintillements
+      tone(t, 48 + tr, 1.1, { ...o, type: "sine", vol: 0.12, glide: 24, attack: 0.2 });
+      for (let i = 0; i < 9; i++) tone(t + 0.3 + i * 0.07, 84 + tr + (i * 5) % 12, 0.25, { ...o, type: "sine", vol: 0.03 }); break;
+    case "nature": // flûte et petits trilles d'oiseau
+      [0, 2, 4, 7, 9, 7, 12].forEach((n, i) => tone(t + i * 0.1, 72 + n + tr, 0.18, { ...o, type: "sine", vol: 0.07, attack: 0.02 }));
+      for (let i = 0; i < 6; i++) tone(t + 0.75 + i * 0.04, 96 + (i % 2) * 3, 0.04, { ...o, type: "sine", vol: 0.03 }); break;
+    case "alpine": // cloche de vache et saut d'octave façon yodel
+      [0, 0.3, 0.45].forEach(at => { tone(t + at, 81, 0.35, { ...o, type: "square", vol: 0.03, cutoff: 1800 }); tone(t + at, 86, 0.3, { ...o, type: "square", vol: 0.02, cutoff: 1800 }); });
+      [[67, 0.6], [79, 0.72], [76, 0.84], [72, 0.96]].forEach(([n, at]) => tone(t + at, n + tr, 0.2, { ...o, type: "sine", vol: 0.07, glide: 1 })); break;
+    default: sfx("announce");
+  }
+}
+function kickSfx(t) { const k = ctx.createOscillator(), g = ctx.createGain(); k.frequency.setValueAtTime(130, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.15); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); k.connect(g); g.connect(sfxBus); k.start(t); k.stop(t + 0.3); }
 
 // ---------- bruitages ----------
 export function sfx(name) {
@@ -279,5 +324,6 @@ export function sfx(name) {
       break;
     }
     case "emote": tone(t, 88, 0.08, { ...o, type: "sine", vol: 0.06 }); break;
+    case "pop": { const d = 0.25 + Math.random() * 0.5; noise(t + d, 0.25, { ...o, vol: 0.12, bp: 400 + Math.random() * 300 }); for (let i = 0; i < 6; i++) noise(t + d + 0.15 + Math.random() * 0.5, 0.02, { ...o, vol: 0.04, hp: 5000 }); break; } // feu d'artifice : détonation et crépitements
   }
 }

@@ -73,6 +73,25 @@ Surtout du contenu (difficulté, anecdotes, packs, traductions, images, sons) et
 
 ---
 
+# Lot de nouveautés (choisies dans les 50 idées)
+Options du présentateur (désactivées par défaut, sauf le joker) :
+- [x] 1 Joker : passer une question sans perdre de cœur, une fois par émission (bouton ou touche J)
+- [x] 2 Manches vrai ou faux : une question sur 4, 8 secondes
+- [x] 5 Équipes (2 à 4) : chacun choisit la sienne, la dernière équipe debout gagne
+- [x] 6 Marathon : 20 questions, pas d'éjection, 10 points + jusqu'à 5 points de vitesse
+- [x] 7 Cœur bonus : 3 bonnes réponses d'affilée rendent un cœur (expliqué dans les options et avant la 1re question)
+- [x] 9 Prime de vitesse : le plus rapide est annoncé et mis sous un projecteur
+- [ ] 10 Question surprise de Gégé : retirée à ta demande
+- [x] 11 Roue des thèmes
+- [x] 12 Drapeaux dessinés par code (53 drapeaux, nouveau thème « Drapeaux »)
+- [x] 13 Écran géant derrière Gégé, 17 rideau du générique, 18 jingle par thème, 19 mur d'ampoules au rythme de la musique
+- [x] 16 Projecteur sur le plus rapide, 20 feux d'artifice, 21 Gégé plus vivant, 22 figurants qui se lèvent et applaudissent
+- [x] 23 Tenues (costume, robe disco, survêtement, chemise hawaïenne), 24 objets à tenir (pom-pom, ballon, drapeaux suisse et cantonaux, fanion…)
+- [x] 26 Badges (10) qui débloquent couronne, trophée, baguette étoile, mégaphone ; 27 fiche joueur ; 28 siège favori
+- [x] 31 Messages rapides, 39 « Le saviez-vous ? » (100 anecdotes), 44 difficulté progressive, 50 reconnexion express
+- [x] Nouveau : thème choisi par vote du public ou par un candidat tiré au sort ; décor du fond (arcs-en-ciel, soleil, faisceaux)
+- [ ] 8 Paris : gardés de côté
+
 # 50 nouvelles idées (à trier ensemble)
 Rien de tout ça ne change les règles de base sans ton accord : ce sont des **options** ou des **modes** en plus.
 
