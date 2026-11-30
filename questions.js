@@ -410,6 +410,7 @@ const ALL = BASE.concat(
   require("./questions/monde-1"), require("./questions/monde-2"),
   require("./questions/monde-3"), require("./questions/monde-4"),
   require("./questions/anime"),
+  require("./questions/openquizzdb"), // 2 300 questions d'OpenQuizzDB (CC BY-SA 4.0, scripts/openquizzdb.js)
   require("./questions/drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
   require("./questions/formes"), // silhouettes de pays (scripts/formes.js)
   require("./questions/images"), // tableaux et monuments en photo (scripts/images.js, public/img/q/)

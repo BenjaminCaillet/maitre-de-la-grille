@@ -107,3 +107,7 @@ Questions en images des thèmes Art et Monuments. Fichiers dans public/img/q/, t
 
 Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : le nom du photographe s’affiche à la révélation), CC0 ou domaine public.
 Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.
+
+## Questions OpenQuizzDB
+
+Environ 2 300 questions (avec leurs anecdotes) viennent d'OpenQuizzDB (https://www.openquizzdb.org), fournisseur de contenu libre, sous licence Creative Commons BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Le nom du rédacteur s'affiche sous chaque question à la révélation. Conversion : scripts/openquizzdb.js (fichier questions/openquizzdb.js, sous la même licence).

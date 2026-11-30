@@ -185,14 +185,50 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
   [ann-culture-generale-1]  Un peu de tout, beaucoup de pièges : culture générale !
   [ann-culture-generale-2]  Thème culture générale : tout peut arriver !
 
+▸ Anime
+  [ann-anime-1]  Bandeau sur le front et cri de guerre : thème anime !
+  [ann-anime-2]  Thème anime : que la force du manga soit avec vous !
+
+▸ BD
+  [ann-bd-1]  Bulles et cases : thème bande dessinée !
+  [ann-bd-2]  Sortez vos albums : place à la BD !
+
+▸ Célébrités
+  [ann-celebrites-1]  Tapis rouge et flashs : thème célébrités !
+  [ann-celebrites-2]  Ils font la une des magazines : thème célébrités !
+
+▸ Informatique & web
+  [ann-informatique-et-web-1]  Redémarrez vos neurones : thème informatique et web !
+  [ann-informatique-et-web-2]  Connexion établie : thème informatique !
+
+▸ Loisirs
+  [ann-loisirs-1]  Jeux, passe-temps et dimanches pluvieux : thème loisirs !
+  [ann-loisirs-2]  Thème loisirs : détendez-vous… mais pas trop !
+
+▸ Télévision
+  [ann-television-1]  Restez devant votre poste : thème télévision !
+  [ann-television-2]  Télécommande en main : on parle télé !
+
+▸ Vie quotidienne
+  [ann-vie-quotidienne-1]  Rien de plus normal… ou presque : thème vie quotidienne !
+  [ann-vie-quotidienne-2]  Thème vie quotidienne : les pièges sont partout, même dans la cuisine !
+
 ▸ Drapeaux
   [ann-drapeaux-1]  Hissez les couleurs : thème drapeaux !
   [ann-drapeaux-2]  Petit tour des mâts du monde entier : voici les drapeaux !
 
+▸ Cartes
+  [ann-cartes-1]  Sortez l’atlas : à qui appartient cette silhouette ?
+  [ann-cartes-2]  Thème cartes : reconnaîtrez-vous le pays à son contour ?
+
+▸ Monuments
+  [ann-monuments-1]  Valises prêtes : on part visiter les monuments du monde !
+  [ann-monuments-2]  Thème monuments : vous les avez sûrement vus en carte postale !
+
 
 3. FACULTATIF : LES QUESTIONS
 ------------------------------------------------------------
-Il y a 914 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
+Il y a 3420 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
 d’amis : elles restent simplement affichées à l’écran. Les répliques ci-dessus suffisent pour l’ambiance.
 
-TOTAL : 88 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).
+TOTAL : 106 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).

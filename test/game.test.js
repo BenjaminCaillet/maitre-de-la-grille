@@ -143,7 +143,7 @@ test("partie automatique : un autre joueur ne peut rien régler", async () => {
   const ps = await p.until(s => s.code === s0.code);
   assert.equal(ps.canSet, false); assert.equal(ps.allCats, undefined);
   p.send({ t: "cats", cats: ["Sport"] }); p.send({ t: "start" }); await new Promise(r => setTimeout(r, 150));
-  assert.equal(owner.state.cats.length, 24); assert.equal(owner.state.phase, "lobby");
+  assert.equal(owner.state.cats.length, 30); assert.equal(owner.state.phase, "lobby");
   close([owner, p]);
 });
 

@@ -173,6 +173,7 @@ function view(r, id) {
       img: r.cur[5] ? r.cur[5].img || null : null,
       photo: r.cur[5] && r.cur[5].photo ? { src: r.cur[5].photo, focus: r.cur[5].focus, zoom: r.cur[5].zoom, credit: rev ? r.cur[5].credit : null } : null, correct: rev ? r.correct : null, fact: rev ? r.cur[4] || null : null,
       answer: rev ? r.cur[2] : null, fastest: rev ? r.fastest : null,
+      credit: rev && r.cur[5] && r.cur[5].credit && !r.cur[5].photo ? r.cur[5].credit : null, // source des questions reprises (OpenQuizzDB)
       vq: r.qi >= 0 ? VQ[r.qi].q : null, vr: rev && r.qi >= 0 ? VQ[r.qi].r : null,
     } : null,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.opts.pickMode === "off" ? r.wheel : null } : null,
@@ -241,7 +242,8 @@ function decideCat(r) { // thème retenu : le plus voté (au hasard entre ex æq
   return C[crypto.randomInt(C.length)];
 }
 // questions disponibles avec les thèmes et niveaux choisis (si le mélange est vide, on relâche d'abord le niveau, puis le thème)
-const ALL_Q = QS.map((_, i) => i), IMG_Q = ALL_Q.filter(i => QS[i][5]); // questions en images : drapeaux, cartes, tableaux, monuments
+const isPic = q => !!(q && q[5] && (q[5].img || q[5].photo)); // question en image (dessin ou photo)
+const ALL_Q = QS.map((_, i) => i), IMG_Q = ALL_Q.filter(i => isPic(QS[i])); // questions en images : drapeaux, cartes, tableaux, monuments
 function poolFor(r, cat, want, tf) {
   const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels), base = r.opts.images ? IMG_Q : ALL_Q;
   let pool = base.filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
@@ -266,7 +268,7 @@ function nextQuestion(r, cat, want, tf) {
   let fresh = pool.filter(i => !r.seen.has(i));
   // pas deux drapeaux de suite (même dessin de question), sauf si on a explicitement choisi ce thème
   const prev = r.qi >= 0 ? QS[r.qi] : null;
-  if (prev && prev[5] && !cat) { const other = fresh.filter(i => !QS[i][5]); if (other.length) fresh = other; }
+  if (isPic(prev) && !cat) { const other = fresh.filter(i => !isPic(QS[i])); if (other.length) fresh = other; }
   if (!fresh.length) { pool.forEach(i => r.seen.delete(i)); fresh = pool; } // tout a été vu : on recommence ce thème
   const i = fresh[crypto.randomInt(fresh.length)]; r.seen.add(i); return i;
 }
@@ -532,7 +534,7 @@ wss.on("connection", ws => {
     }
     if (m.t === "report" && r.phase === "rev" && r.cur) { // signalement d'une question douteuse : visible dans les journaux du serveur
       if (ws.reported === r.qi) return; ws.reported = r.qi;
-      console.log(JSON.stringify({ evt: "signalement", question: r.cur[1] + (r.cur[5] ? " [drapeau]" : ""), reponse: r.cur[2], par: u.name, note: String(m.note || "").slice(0, 140) }));
+      console.log(JSON.stringify({ evt: "signalement", question: r.cur[1] + (isPic(r.cur) ? " [image]" : ""), reponse: r.cur[2], par: u.name, note: String(m.note || "").slice(0, 140) }));
       return send(ws, { toast: "Merci, la question est signalée." });
     }
     const host = r.host.id === u.id;

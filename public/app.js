@@ -447,6 +447,7 @@ function room() {
         mineS && mineS.bonus && '<p class="fast">+1 cœur : trois bonnes réponses d’affilée !</p>',
         mineS && S.maxQ && `<p class="fast">Ton score : <b>${mineS.score} pts</b>${mineS.gain ? " (+" + mineS.gain + ")" : ""}</p>`,
         q.fact && `<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.fact)}</p>`,
+        q.credit && `<p class="credit" style="text-align:left">${esc(q.credit)}</p>`,
         S.paused ? '<p class="nx"><b>Émission en pause</b></p>' : S.nextAt && `<p class="nx">Question suivante dans <b id="nx"></b> s</p>`,
       ].filter(Boolean).join("");
       h += `<div class="after">${before.length ? meter(Math.round(ok * 100 / before.length)) : ""}<div>${lines}</div></div>` + nextThemeHTML();
@@ -623,7 +624,7 @@ function panelHTML(hostLobby, seated) {
 function bindPanel() {
   const PRESET = {
     ch: ["Suisse", "Montagnes & Alpes", "Gastronomie", "Langue française", "Sport"],
-    pop: ["Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
+    pop: ["Télévision", "Célébrités", "BD", "Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
     nerd: ["Jeux vidéo", "Anime", "Sciences", "Espace", "Maths & logique", "Inventions", "Cinéma & séries", "Mythologie"],
     savoir: ["Drapeaux", "Cartes", "Monuments", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
   };
