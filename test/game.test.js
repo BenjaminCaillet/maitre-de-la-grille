@@ -363,3 +363,38 @@ test("équipes : le thème est choisi à tour de rôle, par vote des membres de 
   assert.notEqual(r2.voteTeam, vt, "l'autre équipe choisit ensuite");
   close([host, ...players]);
 });
+
+test("finale, départage par estimation, paris d'un éliminé et récapitulatif", async () => {
+  const { host, players: [a, b, c], room } = await setup(3);
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 3; i++) { await round(host, i); answerAll([a, b], room); await host.until(s => s.phase === "rev"); } // C ne répond pas : éjecté
+  await round(host, 4);
+  const sc = await c.until(s => s.bank && s.bank.open);
+  assert.equal(sc.bank.bal, 1000, "l'éliminé reçoit 1000 bucks");
+  c.send({ t: "bet", kind: "maj", side: true, stake: 200 }); await c.until(s => s.bank && s.bank.bet);
+  assert.equal(host.state.finale, true, "deux candidats après une éjection : finale");
+  answerAll([a, b], room);
+  const r4 = await c.until(s => s.phase === "rev" && s.bank && s.bank.last);
+  assert.equal(r4.bank.last.win, true); assert.ok(r4.bank.bal > 1000, "pari gagné : " + r4.bank.bal);
+  for (let i = 5; i <= 7; i++) { await round(host, i); await host.until(s => s.phase === "rev" || s.phase === "est", 6000); } // personne ne répond : les deux tombent ensemble
+  const e = await a.until(s => s.phase === "est" && s.est && s.est.mine, 6000);
+  a.send({ t: "est", v: room.est.q[1] }); b.send({ t: "est", v: room.est.q[1] + 1000 });
+  const end = await host.until(s => s.phase === "end", 8000);
+  assert.deepEqual(end.winners.map(w => w.name), ["Joueur0"], "le plus proche gagne");
+  assert.equal(end.history.length, 7); assert.ok(end.history[2].out.includes("Joueur2"), "le récap note l'éjection");
+  assert.ok(end.gamblers && end.gamblers[0].name === "Joueur2");
+  assert.ok(e.est.text);
+  close([host, a, b, c]);
+});
+
+test("buzzer : seul le plus rapide à trouver marque, première réponse définitive", async () => {
+  const { host, players: [a, b], room } = await setup(2, { marathon: true, buzzer: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  await round(host, 1);
+  const wrong = (room.correct + 1) % 4;
+  b.send({ t: "answer", i: wrong }); await new Promise(r => setTimeout(r, 80)); b.send({ t: "answer", i: room.correct }); // changement refusé
+  await new Promise(r => setTimeout(r, 80)); a.send({ t: "answer", i: room.correct });
+  const s = await host.until(s => s.phase === "rev");
+  assert.equal(s.seats[0].score, 1); assert.equal(s.seats[1].score, 0);
+  close([host, a, b]);
+});
