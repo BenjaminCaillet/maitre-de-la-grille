@@ -330,3 +330,17 @@ test("pause : le créateur arrête l'enchaînement automatique, puis reprend", a
   await host.until(s => s.round === 2, 4000);
   close([host, a, b]);
 });
+
+test("joker après une réponse (changement d'avis) ; filtre questions en images", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, images: true });
+  const lob = await host.until(s => s.opts.images === true);
+  assert.ok(lob.poolSize > 150 && lob.poolSize < 260, "seulement les questions en images : " + lob.poolSize);
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  await round(host, 1);
+  assert.ok(host.state.q.img || host.state.q.photo, "question en image");
+  a.send({ t: "answer", i: (room.correct + 1) % room.opts4.length }); await a.until(s => s.myChoice >= 0);
+  a.send({ t: "joker" }); await a.until(s => s.seats[s.mine].skip === true && s.myChoice === -1);
+  const s = await host.until(s => s.phase === "rev");
+  assert.equal(s.seats[0].h, 3, "le joker annule la mauvaise réponse déjà donnée");
+  close([host, a, b]);
+});

@@ -120,7 +120,7 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false };
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false };
 const MARATHON_Q = 20, TF_THINK = 8; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
 const QUICK_N = 8; // messages rapides (textes dans public/app.js)
@@ -236,12 +236,13 @@ function decideCat(r) { // thème retenu : le plus voté (au hasard entre ex æq
   return C[crypto.randomInt(C.length)];
 }
 // questions disponibles avec les thèmes et niveaux choisis (si le mélange est vide, on relâche d'abord le niveau, puis le thème)
+const ALL_Q = QS.map((_, i) => i), IMG_Q = ALL_Q.filter(i => QS[i][5]); // questions en images : drapeaux, cartes, tableaux, monuments
 function poolFor(r, cat, want, tf) {
-  const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels);
-  let pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
-  if (!pool.length && want) pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]) && r.levels.includes(QLVL[i]));
-  if (!pool.length) pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]));
-  if (!pool.length) pool = QS.map((_, i) => i);
+  const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels), base = r.opts.images ? IMG_Q : ALL_Q;
+  let pool = base.filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
+  if (!pool.length && want) pool = base.filter(i => keep.has(QS[i][0]) && r.levels.includes(QLVL[i]));
+  if (!pool.length) pool = base.filter(i => keep.has(QS[i][0]));
+  if (!pool.length) pool = base;
   if (tf) { const ok = pool.filter(i => TF_OK[i]); if (ok.length) pool = ok; }
   return pool;
 }
@@ -457,7 +458,7 @@ function hostAction(r, t, m) {
     if ([10, 15, 20].includes(o.think)) R.think = o.think;
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     if (["off", "host", "vote", "random"].includes(o.pickMode)) R.pickMode = o.pickMode;
-    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if ([0, 2, 3, 4].includes(o.teams) && o.teams !== R.teams) { R.teams = o.teams; fixTeams(r); }
     if (r.autoHost) { R.auto = true; if (R.pickMode === "host") R.pickMode = "vote"; } // sans présentateur humain : vote ou candidat au hasard
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
@@ -561,7 +562,7 @@ wss.on("connection", ws => {
     // joker : une fois par émission, passer la question en cours sans perdre de cœur (tant qu'on n'a pas répondu)
     if (m.t === "joker" && r.phase === "q" && Date.now() <= r.deadline && r.opts.joker) {
       const s = r.seats.find(x => x && x.id === u.id);
-      if (s && s.h > 0 && !s.jokerUsed && s.choice < 0) { s.jokerUsed = true; s.skip = true; if (s.st) s.st.jok++; broadcast(r); }
+      if (s && s.h > 0 && !s.jokerUsed) { s.jokerUsed = true; s.skip = true; s.choice = -1; if (s.st) s.st.jok++; broadcast(r); } // possible même après avoir répondu : la réponse est annulée
       return;
     }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline) {

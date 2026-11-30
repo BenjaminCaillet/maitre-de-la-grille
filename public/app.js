@@ -401,7 +401,7 @@ function room() {
   if (S.phase === "lobby") {
     const themeLine = S.cats.length === S.catCount ? "Tous les thèmes" : "Thèmes : " + S.cats.map(esc).join(", ");
     const lvTxt = (S.levels || [1, 2, 3]).length < 3 ? "difficulté : " + S.levels.map(v => LEVELS[v - 1][1].toLowerCase()).join(" + ") : "";
-    const extras = [lvTxt, O.marathon && "marathon", O.teams && O.teams + " équipes", O.think !== 15 && O.think + " s pour répondre", O.bonusHeart && "cœur bonus", O.tf && "vrai ou faux", O.progressive && "difficulté progressive", !O.joker && "sans joker", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickMode === "host" && "thème au choix", O.pickMode === "vote" && "thème voté", O.pickMode === "random" && "thème choisi par un candidat", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
+    const extras = [lvTxt, O.images && "questions en images", O.marathon && "marathon", O.teams && O.teams + " équipes", O.think !== 15 && O.think + " s pour répondre", O.bonusHeart && "cœur bonus", O.tf && "vrai ou faux", O.progressive && "difficulté progressive", !O.joker && "sans joker", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickMode === "host" && "thème au choix", O.pickMode === "vote" && "thème voté", O.pickMode === "random" && "thème choisi par un candidat", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
     h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.startAt ? 'L’émission commence dans <b id="cd">20</b> s' : "Gégé attend " + Math.max(0, S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " de plus pour commencer.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p>${teamPick()}</div>`;
     if (S.isHost) ctl = `<button class="btn ctl" data-a="start"${S.count < S.min ? " disabled" : ""}>Commencer l’émission</button>`;
     if (S.isOwner && S.count >= S.min) ctl = '<button class="btn ctl" data-a="start">Commencer maintenant</button>';
@@ -439,7 +439,7 @@ function room() {
       const stat = rev && total ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
       return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
     }).join("") + "</div>";
-    if (!rev && can && S.myJoker && S.myChoice < 0) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker</button>';
+    if (!rev && can && S.myJoker) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker</button>';
     if (rev) {
       const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === q.correct).length, F = q.fastest;
       const lines = [
@@ -566,6 +566,7 @@ function panelHTML(hostLobby, seated) {
   if (panel === "themes" && hostLobby) {
     const sel = new Set(S.cats), nq = S.poolSize != null ? S.poolSize : S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0), lv = new Set(S.levels || [1, 2, 3]);
     return `<div class="sheet left" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
+      <p class="lab">Questions</p><div class="segs"><button class="seg${S.opts.images ? "" : " on"}" data-img="0">Toutes</button><button class="seg${S.opts.images ? " on" : ""}" data-img="1">En images seulement</button></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
       <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button></div>
       <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div></div>`;
@@ -636,6 +637,7 @@ function bindPanel() {
   app.querySelectorAll("[data-o]").forEach(b => b.onclick = () => send({ t: "opts", opts: { [b.dataset.o]: +b.dataset.v } }));
   app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "bots", n: isNaN(+b.dataset.b) ? b.dataset.b : +b.dataset.b }); });
   app.querySelectorAll("[data-t]").forEach(i => i.onchange = () => send({ t: "opts", opts: { [i.dataset.t]: i.checked } }));
+  app.querySelectorAll("[data-img]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "opts", opts: { images: b.dataset.img === "1" } }); });
   app.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "opts", opts: { pickMode: b.dataset.pm } }); });
   if ($("#qr")) drawQR(location.origin + "/s/" + S.code);
   if ($("#copy")) $("#copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(location.origin + "/s/" + S.code).then(() => showToast("Lien copié !"), () => {}); };
@@ -668,8 +670,8 @@ function toggleFull() {
 }
 document.addEventListener("fullscreenchange", () => { if (screen === "room" && S) room(); });
 function joker() {
-  if (!S || S.phase !== "q" || !S.myJoker || S.myChoice >= 0 || Date.now() + off > S.q.deadline) return;
-  sfx("pick"); send({ t: "joker" });
+  if (!S || S.phase !== "q" || !S.myJoker || Date.now() + off > S.q.deadline) return;
+  sfx("pick"); pending = null; send({ t: "joker" }); // possible même après avoir répondu (on change d'avis)
 }
 function answer(i) {
   if (!S || S.phase !== "q") return; const mineS = S.mine >= 0 && S.seats[S.mine];

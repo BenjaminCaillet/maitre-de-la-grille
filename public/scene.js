@@ -35,6 +35,15 @@ function raysDisc() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const heartTex = [];
+// étiquette de nom (finalistes sur scène)
+function nameTex(name) {
+  const c = document.createElement("canvas"); c.width = 320; c.height = 80; const g = c.getContext("2d");
+  g.fillStyle = C.brown; g.strokeStyle = C.mustard; g.lineWidth = 5; g.beginPath(); g.roundRect(4, 4, 312, 72, 30); g.fill(); g.stroke();
+  let size = 40; g.font = `bold ${size}px "Archivo Narrow", sans-serif`;
+  while (g.measureText(name).width > 280 && size > 20) { size -= 2; g.font = `bold ${size}px "Archivo Narrow", sans-serif`; }
+  g.fillStyle = C.cream; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, 160, 42);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
 // marathon : le score à la place des cœurs (et la carte du joker s'il reste)
 function scoreTex(pts, joker) {
   const key = "s" + pts + (joker ? "j" : "");
@@ -324,7 +333,11 @@ export function createStage(parent, rows, h, quality = {}) {
       const g = new THREE.Group(); g.position.set(DUEL_POS[j].x, 0.35, STAGE_Z - 0.4); g.rotation.y = DUEL_POS[j].ry; // face à la caméra, légèrement tournés l un vers l autre
       const stool = new THREE.Mesh(duelStoolG, toon(C.mustard)); stool.position.y = 0.21; stool.castShadow = stool.receiveShadow = true; g.add(stool);
       const av = buildAvatar(s.skin); av.position.y = 0.36; av.scale.setScalar(1.15); g.add(av);
-      g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id }; scene.add(g); duel.set(id, g);
+      g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id };
+      // nom du finaliste, devant lui sur la scène
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(s.name), depthTest: false, transparent: true }));
+      tag.scale.set(1.5, 0.375, 1); tag.position.set(0, 0.12, 0.75); tag.renderOrder = 6; g.add(tag); // au pied du tabouret : au-dessus de la tête, l écran de la télé le cacherait
+      scene.add(g); duel.set(id, g);
     });
     // au podium, le gagnant et les suivants ne sont plus aussi dans les gradins (pas de doublon)
     const onPodium = S.phase === "end" && S.ranking ? new Set(S.ranking.slice(0, 3).map(r => r.name)) : null;
