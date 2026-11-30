@@ -477,7 +477,6 @@ function room() {
   h += `<div class="dock"><div class="side left">${left}</div>${ctl || ""}<div class="side right">${right}</div></div>`;
   h += panelHTML(hostLobby, seated);
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
-  if (S.autoHost) h += '<div class="pill auto">Présentateur automatique</div>';
   if (S.paused && S.phase !== "rev") h += `<div class="toast">${S.phase === "wait" ? "Émission en pause" : "Pause après cette question"}</div>`;
   if (toast) h += `<div class="toast" role="alert">${esc(toast)}</div>`;
   if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
