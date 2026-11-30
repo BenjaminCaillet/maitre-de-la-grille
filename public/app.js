@@ -292,7 +292,7 @@ function speakFor(prev, S) {
 
 // sons et musique selon les changements d'état
 function react(prev, S) {
-  A.music(S.phase === "q" ? "think" : "lobby");
+  A.music(S.phase === "q" ? "think" : S.phase === "end" ? "end" : "lobby");
   A.crowd(S.phase === "lobby" || S.phase === "wait" || S.phase === "end");
   if (!prev || prev.code !== S.code) { if (S.autoHost && S.phase === "lobby") say(line("welcome", "Bienvenue sur le plateau !"), 1200, null, [lineClip("welcome")]); return; }
   speakFor(prev, S);
@@ -454,7 +454,7 @@ function panelHTML(hostLobby, seated) {
     const v = A.volumes();
     return `<div class="sheet small-sheet" role="dialog" aria-label="Réglages"><div class="th-head"><b>Réglages</b></div>
       <button class="btn ghost small" id="mute">${A.isMuted() ? "Activer le son" : "Couper le son"}</button>
-      <label class="lab" for="vm">Musique</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
+      <label class="lab" for="vm">Musique${A.nowPlaying() ? ` <small>· ♪ ${esc(A.nowPlaying())}</small>` : ""}</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
       <label class="lab" for="vs">Effets</label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}">
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
       ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère"], ["2d", "2D"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}

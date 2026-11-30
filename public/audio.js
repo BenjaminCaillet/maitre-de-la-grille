@@ -110,42 +110,144 @@ function noise(t, dur, { vol = 0.2, hp = 6000, bus = musicBus, bp = 0 } = {}) {
 }
 function kick(t, vol = 0.6) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.15); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25); o.connect(g); g.connect(musicBus); o.start(t); o.stop(t + 0.3); }
 
-// ---------- musique : boucles de 16 pas ----------
-// Attente : groove funk (Dm7 – G7 – Cmaj7 – A7), basse syncopée, piano électrique, charleston.
-const CHORDS = [[62, 65, 69, 72], [55, 59, 62, 65], [60, 64, 67, 71], [57, 61, 64, 67]];
-const BASS = [[38, 0, 50, 0, 38, 38, 0, 45, 0, 38, 0, 48, 0, 50, 48, 45], [43, 0, 55, 0, 43, 43, 0, 50, 0, 43, 0, 53, 0, 55, 53, 50], [36, 0, 48, 0, 36, 36, 0, 43, 0, 36, 0, 47, 0, 48, 47, 43], [33, 0, 45, 0, 33, 33, 0, 40, 0, 33, 0, 44, 0, 45, 44, 40]];
-const SONGS = {
-  lobby: { bpm: 104, play(t, s, bar) {
-    const b = BASS[bar % 4][s]; if (b) tone(t, b, 0.22, { type: "sawtooth", vol: 0.16, cutoff: 500 });
-    if (s === 0 || s === 10) kick(t, 0.5);
-    if (s === 4 || s === 12) noise(t, 0.12, { vol: 0.12, bp: 1800 });
-    if (s % 2 === 0) noise(t, 0.04, { vol: s % 4 === 2 ? 0.07 : 0.035 });
-    if (s === 2 || s === 7 || s === 11) CHORDS[bar % 4].forEach(n => tone(t, n, 0.3, { type: "triangle", vol: 0.035, attack: 0.01 }));
-    if (bar % 4 === 3 && s >= 12 && s % 2 === 0) tone(t, 74 + (s - 12), 0.12, { type: "square", vol: 0.03, cutoff: 2400 });
-  } },
-  think: { bpm: 120, play(t, s, bar) {
-    const root = [38, 38, 39, 40][bar % 4]; // la tension monte d'un demi-ton
-    if (s % 2 === 0) tone(t, root + (s % 4 === 2 ? 12 : 0), 0.14, { type: "sawtooth", vol: 0.14, cutoff: 420 + bar * 30 });
-    if (s % 4 === 0) kick(t, 0.45);
-    noise(t, 0.025, { vol: 0.05 });
-    if (s === 0) tone(t, root + 36, 0.9, { type: "sine", vol: 0.03, attack: 0.3 });
-  } },
+// ---------- musique : un petit orchestre seventies, plusieurs morceaux qui tournent ----------
+// Chaque morceau = tempo + grille d'accords + styles (basse, batterie, accompagnement, mélodie).
+// Tout est joué en direct par les instruments synthétiques ci-dessus : aucun fichier, aucun droit d'auteur.
+const N = { // accords (notes MIDI)
+  Dm7: [62, 65, 69, 72], G7: [55, 59, 62, 65], Cmaj7: [60, 64, 67, 71], A7: [57, 61, 64, 67],
+  Am7: [57, 60, 64, 67], D7: [62, 66, 69, 72], Gmaj7: [55, 59, 62, 66], E7: [56, 59, 62, 64],
+  Fmaj7: [57, 60, 64, 65], Em7: [55, 59, 62, 64], Bbmaj7: [58, 62, 65, 69], Gm7: [55, 58, 62, 65], C7: [60, 64, 67, 70],
+  C: [60, 64, 67, 72], F: [60, 65, 69, 72], G: [59, 62, 67, 71], Am: [57, 60, 64, 69],
 };
-let bar = 0;
+const root = ch => { const r = ch[0] % 12; return 36 + (r < 4 ? r + 12 : r); }; // fondamentale grave de l'accord (entre 40 et 51)
+const rootOf = { Dm7: 38, G7: 43, Cmaj7: 36, A7: 45, Am7: 45, D7: 38, Gmaj7: 43, E7: 40, Fmaj7: 41, Em7: 40, Bbmaj7: 46, Gm7: 43, C7: 36, C: 36, F: 41, G: 43, Am: 45 };
+// petit hasard reproductible : la même mesure d'un même morceau donne la même mélodie (des phrases qui reviennent, comme une vraie chanson)
+const seeded = (a, b) => { let x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+
+const TRACKS = {
+  lobby: [
+    { name: "Funk du plateau", bpm: 104, prog: ["Dm7", "G7", "Cmaj7", "A7"], bass: "funk", drums: "funk", comp: "clav", lead: "riff" },
+    { name: "Disco des gradins", bpm: 118, prog: ["Am7", "D7", "Gmaj7", "Cmaj7", "Am7", "D7", "E7", "E7"], bass: "disco", drums: "disco", comp: "strings", lead: "melody" },
+    { name: "Lounge moustache", bpm: 90, prog: ["Fmaj7", "Em7", "Dm7", "G7"], bass: "bossa", drums: "bossa", comp: "epiano", lead: "soft" },
+    { name: "Soul du samedi soir", bpm: 96, prog: ["Bbmaj7", "Am7", "Gm7", "C7"], bass: "groove", drums: "backbeat", comp: "organ", lead: null },
+    { name: "Fanfare alpine", bpm: 112, prog: ["C", "F", "G", "C", "Am", "F", "G", "C"], bass: "oompah", drums: "march", comp: "brass", lead: "yodel" },
+  ],
+  think: [
+    { name: "Pulsation", bpm: 120, think: "pulse" },
+    { name: "Horloge", bpm: 100, think: "clock" },
+    { name: "Cordes à suspense", bpm: 132, think: "strings" },
+  ],
+  end: [
+    { name: "Générique de fin", bpm: 116, prog: ["C", "F", "G", "C", "Am", "F", "G", "C"], bass: "oompah", drums: "march", comp: "brass", lead: "melody" },
+  ],
+};
+const BARS_PER_TRACK = 16; // environ 40 s, puis on passe au morceau suivant
+
+// --- instruments d'accompagnement ---
+function comp(kind, t, s, ch, spb) {
+  switch (kind) {
+    case "clav": if (s === 2 || s === 7 || s === 11 || s === 14) ch.forEach(n => tone(t, n, 0.12, { type: "square", vol: 0.018, cutoff: 2200 })); break;
+    case "strings": if (s === 0) ch.forEach(n => tone(t, n - 12, spb * 16, { type: "sawtooth", vol: 0.018, cutoff: 1600, attack: 0.35 })); break;
+    case "epiano": if (s === 0 || s === 6 || s === 10) ch.forEach(n => tone(t, n, 0.9, { type: "triangle", vol: 0.03, attack: 0.008 })); break;
+    case "organ": if (s === 0 || s === 8) ch.forEach(n => { tone(t, n, spb * 7, { type: "square", vol: 0.012, cutoff: 1300, attack: 0.02 }); tone(t, n + 12, spb * 7, { type: "sine", vol: 0.015, attack: 0.02 }); }); break;
+    case "brass": if (s === 0 || s === 6 || s === 10) ch.forEach(n => tone(t, n, s === 0 ? 0.35 : 0.18, { type: "sawtooth", vol: 0.022, cutoff: 1900, attack: 0.03 })); break;
+  }
+}
+function bass(kind, t, s, r, spb) {
+  const B = (n, d, v = 0.16) => tone(t, n, d, { type: "sawtooth", vol: v, cutoff: 520 });
+  switch (kind) {
+    case "funk": { const p = [0, null, 12, null, 0, 0, null, 7, null, 0, null, 10, null, 12, 10, 7][s]; if (p !== null) B(r + p, 0.2); break; }
+    case "disco": if (s % 2 === 0) B(r + (s % 4 === 2 ? 12 : 0), 0.16, 0.14); break;
+    case "bossa": if (s === 0 || s === 6) B(r, 0.5, 0.15); else if (s === 8 || s === 14) B(r + 7, 0.4, 0.13); break;
+    case "groove": { const p = [0, null, null, 0, null, null, 7, null, 10, null, 12, null, null, 7, null, 5][s]; if (p !== null) B(r + p, 0.22); break; }
+    case "oompah": if (s === 0 || s === 8) B(r, 0.25, 0.17); else if (s === 4 || s === 12) B(r + 7, 0.2, 0.13); break;
+  }
+}
+function drums(kind, t, s, fill) {
+  if (fill && s >= 12) { tone(t, 50 - (s - 12) * 3, 0.18, { type: "sine", vol: 0.25, glide: -10 }); noise(t, 0.08, { vol: 0.1, bp: 1500 }); return; } // roulement de toms en fin de phrase
+  const hat = v => noise(t, 0.035, { vol: v }), snare = v => noise(t, 0.13, { vol: v, bp: 1800 });
+  switch (kind) {
+    case "funk": if (s === 0 || s === 10) kick(t, 0.5); if (s === 4 || s === 12) snare(0.12); if (s % 2 === 0) hat(s % 4 === 2 ? 0.07 : 0.035); break;
+    case "disco": if (s % 4 === 0) kick(t, 0.5); if (s === 4 || s === 12) snare(0.11); if (s % 4 === 2) noise(t, 0.12, { vol: 0.06 }); break; // charleston ouvert sur le contretemps
+    case "bossa": if (s === 0 || s === 8) kick(t, 0.32); if ([3, 6, 10, 13].includes(s)) noise(t, 0.03, { vol: 0.07, bp: 3200 }); hat(0.02); break;
+    case "backbeat": if (s === 0 || s === 7 || s === 10) kick(t, 0.45); if (s === 4 || s === 12) snare(0.13); if (s % 2 === 0) hat(0.04); break;
+    case "march": if (s === 0 || s === 8) kick(t, 0.4); if (s % 4 === 2) snare(0.08); if (s === 14 || s === 15) snare(0.05); break;
+  }
+}
+function lead(kind, t, s, bar, ch, id) {
+  if (!kind) return;
+  const r = seeded(id, (bar % 8) * 16 + s), scale = [0, 2, 4, 7, 9, 12, 14, 16];
+  switch (kind) {
+    case "riff": if (bar % 4 === 3 && s >= 12 && s % 2 === 0) tone(t, 74 + (s - 12), 0.12, { type: "square", vol: 0.03, cutoff: 2400 }); break;
+    case "melody": if ([0, 3, 6, 8, 11, 14].includes(s) && r < 0.55 && bar % 4 !== 3) tone(t, ch[Math.floor(r * 7) % ch.length] + 12, 0.22, { type: "square", vol: 0.022, cutoff: 2600 }); break;
+    case "soft": if ([0, 6, 10].includes(s) && r < 0.4) tone(t, ch[Math.floor(r * 10) % ch.length] + 12, 0.5, { type: "sine", vol: 0.035, attack: 0.02 }); break;
+    case "yodel": if (s % 2 === 0 && r < 0.6 && bar % 2 === 1) { const n = 72 + scale[Math.floor(r * 13) % scale.length]; tone(t, n, 0.16, { type: "sine", vol: 0.05, glide: s % 4 === 0 ? 5 : 0 }); } break; // petits sauts d'octave façon tyrolienne
+  }
+}
+function thinkPlay(kind, t, s, bar) {
+  switch (kind) {
+    case "pulse": {
+      const r = [38, 38, 39, 40][bar % 4]; // la tension monte d'un demi-ton
+      if (s % 2 === 0) tone(t, r + (s % 4 === 2 ? 12 : 0), 0.14, { type: "sawtooth", vol: 0.14, cutoff: 420 + bar * 30 });
+      if (s % 4 === 0) kick(t, 0.45); noise(t, 0.025, { vol: 0.05 });
+      if (s === 0) tone(t, r + 36, 0.9, { type: "sine", vol: 0.03, attack: 0.3 });
+      break;
+    }
+    case "clock": {
+      tone(t, s % 2 ? 91 : 96, 0.03, { type: "square", vol: 0.03 }); // tic-tac
+      if (s === 0 || s === 3) kick(t, s ? 0.3 : 0.45);                  // battement de cœur
+      const r = [40, 40, 41, 41, 43, 43, 44, 44][bar % 8];
+      if (s === 0) tone(t, r, 1.6, { type: "sawtooth", vol: 0.08, cutoff: 300, attack: 0.2 });
+      if (s % 2 === 0) tone(t, r + 24 + [0, 3, 7, 12][(s / 2) % 4], 0.1, { type: "sine", vol: 0.025 });
+      break;
+    }
+    case "strings": {
+      const r = 38 + (bar % 4);
+      if (s % 2 === 0) { tone(t, r + 12 + (s % 4 ? 0 : 12), 0.09, { type: "square", vol: 0.03, cutoff: 900 + (bar % 4) * 300 }); }
+      if (s === 0) { tone(t, 33, 0.5, { type: "sine", vol: 0.3, glide: -7 }); noise(t, 0.3, { vol: 0.05, bp: 200 }); } // timbale
+      if (s === 8) tone(t, r, 0.4, { type: "sawtooth", vol: 0.1, cutoff: 350 });
+      break;
+    }
+  }
+}
+
+let bar = 0, track = null, trackBars = 0;
+const lastPick = {};
+function pickTrack(m) {
+  const list = TRACKS[m]; if (!list) return null;
+  let i = Math.floor(Math.random() * list.length);
+  if (list.length > 1 && i === lastPick[m]) i = (i + 1) % list.length; // jamais deux fois le même d'affilée
+  lastPick[m] = i; return list[i];
+}
 function scheduler() {
-  const song = SONGS[mode]; if (!song || !ctx) return;
-  const spb = 60 / song.bpm / 4;
-  while (nextT < ctx.currentTime + 0.12) { song.play(nextT, step, bar); nextT += spb; step = (step + 1) % 16; if (!step) bar++; }
+  if (!track || !ctx) return;
+  const spb = 60 / track.bpm / 4;
+  while (nextT < ctx.currentTime + 0.12) {
+    const t = nextT, s = step, id = TRACKS[mode] ? TRACKS[mode].indexOf(track) + 1 : 1;
+    if (track.think) thinkPlay(track.think, t, s, bar);
+    else {
+      const name = track.prog[bar % track.prog.length], ch = N[name], r = rootOf[name] || root(ch);
+      const fill = bar % 8 === 7 || (trackBars === BARS_PER_TRACK - 1 && mode !== "end");
+      drums(track.drums, t, s, fill); bass(track.bass, t, s, r, spb); comp(track.comp, t, s, ch, spb); lead(track.lead, t, s, bar, ch, id);
+    }
+    nextT += spb; step = (step + 1) % 16;
+    if (!step) {
+      bar++; trackBars++;
+      if (trackBars >= BARS_PER_TRACK && !track.think && TRACKS[mode] && TRACKS[mode].length > 1) { track = pickTrack(mode); bar = 0; trackBars = 0; } // morceau suivant
+    }
+  }
 }
 function start(m) {
-  if (!ctx) return; clearInterval(timer); step = 0; bar = 0; nextT = ctx.currentTime + 0.05;
+  if (!ctx) return; clearInterval(timer); step = 0; bar = 0; trackBars = 0; nextT = ctx.currentTime + 0.05;
+  track = pickTrack(m);
   timer = setInterval(scheduler, 25);
 }
+export const nowPlaying = () => track && mode !== "off" ? track.name : null;
 export function music(m) {
   if (m === mode) return; mode = m;
   if (!ctx) return;
   musicBus.gain.cancelScheduledValues(ctx.currentTime);
-  if (m === "off") { clearInterval(timer); return; }
+  if (m === "off") { clearInterval(timer); track = null; return; }
   musicBus.gain.setValueAtTime(0.0001, ctx.currentTime); musicBus.gain.exponentialRampToValueAtTime(Math.max(0.0001, musicVol * 0.5), ctx.currentTime + 0.4);
   start(m);
 }
