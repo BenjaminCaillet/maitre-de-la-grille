@@ -189,7 +189,7 @@ function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
   if (!s) { tip.hidden = true; return; }
   const hearts = S.phase === "lobby" ? "" : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
-  tip.innerHTML = esc(s.name) + hearts + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
+  tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
 }
 function placeTip() {
   if (tip.hidden || !stage || tipSeat < 0) return;
@@ -375,6 +375,7 @@ function room() {
   const chips = [
     hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
+    hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
     S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
     (S.isHost || S.autoHost) && `<button class="chip" id="tvm">${document.body.classList.contains("tvmode") ? "Quitter écran TV" : "Écran TV"}</button>`,
@@ -432,6 +433,13 @@ function panelHTML(hostLobby, seated) {
       ${tog("tiebreak", "Départage", "Si tous les derniers tombent en même temps, ils repartent avec 1 cœur.")}
       ${tog("priv", "Salle privée", "Invisible dans la liste : on entre seulement avec le code ou le lien.")}</div>`;
   }
+  if (panel === "bots" && hostLobby) {
+    const nb = S.seats.filter(s => s && s.bot).length, free = S.openSeats - S.count;
+    return `<div class="sheet small-sheet" role="dialog" aria-label="Bots"><div class="th-head"><b>Bots de test</b><span>${nb} bot${nb > 1 ? "s" : ""}</span></div>
+      <p class="note">Pour essayer une salle pleine : les bots répondent avec un niveau variable et réagissent parfois. Ils ne comptent pas dans les statistiques.</p>
+      <div class="emos"><button class="chip" data-b="5"${free ? "" : " disabled"}>+ 5 bots</button><button class="chip" data-b="20"${free ? "" : " disabled"}>+ 20 bots</button>
+      <button class="chip" data-b="fill"${free ? "" : " disabled"}>Remplir (${free})</button><button class="chip" data-b="clear"${nb ? "" : " disabled"}>Retirer les bots</button></div></div>`;
+  }
   if (panel === "invite" && (S.isHost || S.autoHost)) {
     const url = location.origin + "/s/" + S.code;
     return `<div class="sheet invite" role="dialog" aria-label="Inviter"><div class="th-head"><b>Inviter des candidats</b><span>${esc(S.code)}</span></div>
@@ -463,6 +471,7 @@ function bindPanel() {
   app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => pushCats(b.dataset.q === "all" ? S.allCats.map(c => c.name) : PRESET[b.dataset.q].filter(n => S.allCats.some(c => c.name === n))));
   app.querySelectorAll("[data-cat]").forEach(i => { if (i.type === "checkbox") i.onchange = () => pushCats([...app.querySelectorAll("input[data-cat]:checked")].map(x => x.dataset.cat)); });
   app.querySelectorAll("[data-o]").forEach(b => b.onclick = () => send({ t: "opts", opts: { [b.dataset.o]: +b.dataset.v } }));
+  app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "bots", n: isNaN(+b.dataset.b) ? b.dataset.b : +b.dataset.b }); });
   app.querySelectorAll("[data-t]").forEach(i => i.onchange = () => send({ t: "opts", opts: { [i.dataset.t]: i.checked } }));
   if ($("#qr")) drawQR(location.origin + "/s/" + S.code);
   if ($("#copy")) $("#copy").onclick = () => { navigator.clipboard && navigator.clipboard.writeText(location.origin + "/s/" + S.code).then(() => showToast("Lien copié !"), () => {}); };

@@ -157,3 +157,22 @@ test("partie automatique : une salle désertée ne relance pas d'émission", asy
   await new Promise(r => setTimeout(r, 1200)); // après le délai de « nouveau plateau »
   assert.equal(room.phase, "lobby"); assert.equal(room.startAt, 0, "pas de compte à rebours sans joueurs connectés");
 });
+
+test("bots : remplir la salle, une émission entière se joue toute seule, sans fausser les statistiques", async () => {
+  const host = client("h" + Math.random(), "HoteBots"); await host.open;
+  host.send({ t: "create" }); const s0 = await host.until(s => s.code);
+  host.send({ t: "opts", opts: { auto: true } });
+  host.send({ t: "bots", n: "fill" });
+  const full = await host.until(s => s.count === 81);
+  assert.ok(full.seats.every(s => s && s.bot), "81 bots installés");
+  assert.equal(new Set(full.seats.map(s => s.name.toLowerCase())).size, 81, "pseudos de bots tous différents");
+  const room = rooms.get(s0.code);
+  host.send({ t: "start" });
+  await host.until(s => s.phase === "q", 4000);
+  await host.until(s => s.seats.some(x => x && x.answered), 3000); // les bots répondent
+  await host.until(s => s.phase === "end", 60000);
+  assert.ok(room.winners.length >= 1);
+  host.send({ t: "again" }); await host.until(s => s.phase === "lobby");
+  host.send({ t: "bots", n: "clear" }); await host.until(s => s.count === 0);
+  close([host]);
+});

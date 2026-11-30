@@ -109,7 +109,8 @@ function autoStartCheck(r) {
   if (!r.autoHost || r.phase !== "lobby") return;
   // on ne compte que les joueurs assis ET connectés : une salle désertée ne relance pas d émission toute seule
   const online = new Set([...r.clients].map(c => c.user.id));
-  const enough = seated(r).length >= MIN && seated(r).filter(x => online.has(x.id)).length >= MIN;
+  // les bots comptent comme présents, mais il faut au moins un humain connecté pour relancer une émission
+  const enough = r.clients.size > 0 && seated(r).length >= MIN && seated(r).filter(x => x.bot || online.has(x.id)).length >= MIN;
   if (enough && !r.startAt) { r.startAt = Date.now() + AUTO_START; r.startTimer = setTimeout(() => { r.startAt = 0; hostAction(r, "start", {}); broadcast(r); }, AUTO_START); }
   if (!enough && r.startAt) { clearTimeout(r.startTimer); r.startAt = 0; }
 }
@@ -126,7 +127,7 @@ function view(r, id) {
     q: showQ ? { cat: r.cur[0], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null, vq: VQ[r.qi].q, vr: r.phase === "rev" ? VQ[r.qi].r : null } : null,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
-    seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, pick: r.phase === "rev" ? s.choice : -1 }),
+    seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, pick: r.phase === "rev" ? s.choice : -1 }),
     mine, myChoice: me ? me.choice : -1, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
     cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && canSet ? CATS : undefined,
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
@@ -175,14 +176,53 @@ function challenge(r, cat) {
   seated(r).forEach(s => { s.choice = -1; s.lost = false; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
   r.phase = "ann"; r.annUntil = Date.now() + ANNOUNCE;
-  schedule(r, ANNOUNCE, () => { r.phase = "q"; r.deadline = Date.now() + r.opts.think * 1000 * MS; schedule(r, (r.opts.think * 1000 + 300) * MS, () => reveal(r)); });
+  schedule(r, ANNOUNCE, () => { r.phase = "q"; r.deadline = Date.now() + r.opts.think * 1000 * MS; schedule(r, (r.opts.think * 1000 + 300) * MS, () => reveal(r)); botsAnswer(r); });
 }
+// ---- bots (pour tester une salle pleine) : ils s'installent, répondent avec un niveau variable, réagissent parfois ----
+const BOT_NAMES = ["Fondue", "Raclette", "Rösti", "Edelweiss", "Toblerone", "Cervin", "Léman", "Gruyère", "Vacherin", "Chamois", "Marmotte", "Bouquetin",
+  "Coucou", "Yodel", "Alpage", "Sapin", "Glacier", "Moutarde", "Disco", "Velours", "Pattes", "Mulet", "Moustache", "Paillettes", "Boule", "Néon",
+  "Tourne", "Platine", "Cassette", "Jukebox", "Flipper", "Polaroid", "Bigoudi", "Brushing", "Choucroute", "Tartine", "Croissant", "Meringue",
+  "Caramel", "Praliné", "Bretzel", "Muesli", "Sirop", "Grenadine", "Limonade", "Ovo", "Cenovis", "Biscôme", "Läckerli", "Zwieback"];
+const SKIN_N = SKIN; // nombre d'options par trait (même liste que la loge)
+function botSkin() { const s = {}; for (const k in SKIN_N) s[k] = crypto.randomInt(SKIN_N[k]); if (s.hat === CROWN) s.hat = 0; return s; }
+function addBots(r, n) {
+  const free = []; for (let i = 0; i < openSeats(r); i++) if (!r.seats[i]) free.push(i);
+  const used = new Set(seated(r).map(s => norm(s.name)));
+  for (const i of shuffle(free).slice(0, n)) {
+    let name; do { name = "Bot " + BOT_NAMES[crypto.randomInt(BOT_NAMES.length)] + (crypto.randomInt(3) ? "" : " " + (crypto.randomInt(90) + 10)); } while (used.has(norm(name)));
+    used.add(norm(name));
+    // niveau : chance de trouver la bonne réponse, entre 35 % et 85 %
+    r.seats[i] = { id: "bot-" + crypto.randomBytes(5).toString("hex"), name, skin: botSkin(), sign: "", bot: true, skill: 0.35 + Math.random() * 0.5, h: 3, choice: -1, lost: false };
+  }
+}
+function botsAnswer(r) {
+  const round = r.round, think = r.opts.think * 1000 * MS;
+  for (const s of seated(r)) {
+    if (!s.bot || s.h <= 0 || Math.random() < 0.06) continue; // de temps en temps, un bot oublie de répondre
+    const right = Math.random() < s.skill, wrong = [0, 1, 2, 3].filter(i => i !== r.correct);
+    setTimeout(() => {
+      if (r.phase !== "q" || r.round !== round || s.h <= 0) return;
+      s.choice = right ? r.correct : wrong[crypto.randomInt(3)]; broadcast(r);
+    }, (800 + Math.random() * 0.8 * think / MS) * MS);
+  }
+}
+function botsReact(r) {
+  const EM = { good: ["bravo", "clap", "dance", "flex"], bad: ["ohno", "cry", "facepalm", "shrug"] };
+  for (const s of seated(r)) {
+    if (!s.bot || Math.random() > 0.18) continue;
+    const i = r.seats.indexOf(s), e = EM[s.lost ? "bad" : "good"][crypto.randomInt(4)];
+    setTimeout(() => { if (r.seats[i] === s) for (const c of r.clients) send(c, { emote: { seat: i, e } }); }, (600 + Math.random() * 2500) * MS);
+  }
+}
+
 function reveal(r) {
   if (r.phase !== "q") return;
   clearTimeout(r.timer); r.phase = "rev";
   const before = seated(r).filter(s => s.h > 0);
   before.forEach(s => { s.lost = s.choice !== r.correct; if (s.lost) s.h--; });
-  STAT[r.qi].asked += before.length; STAT[r.qi].ok += before.filter(s => !s.lost).length;
+  const humans = before.filter(s => !s.bot); // les bots ne faussent pas les statistiques des questions
+  STAT[r.qi].asked += humans.length; STAT[r.qi].ok += humans.filter(s => !s.lost).length;
+  botsReact(r);
   let alive = before.filter(s => s.h > 0);
   if (!alive.length && before.length > 1 && r.opts.tiebreak) { // départage (option) : tout le monde tombe en même temps → on repart à 1 cœur
     before.forEach(s => { s.h = 1; }); alive = before; r.tie = true;
@@ -227,6 +267,9 @@ function hostAction(r, t, m) {
     if (r.autoHost) { R.auto = true; R.pickCat = false; } // sans humain, l'émission s'enchaîne forcément toute seule
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
     return;
+  } else if (t === "bots" && r.phase === "lobby") {
+    if (m.n === "clear") r.seats.forEach((s, i) => { if (s && s.bot) r.seats[i] = null; });
+    else addBots(r, m.n === "fill" ? SEATS : Math.max(0, Math.min(SEATS, +m.n || 0)));
   } else if (t === "kick" && r.phase === "lobby" && Number.isInteger(m.seat) && r.seats[m.seat]) {
     r.kicked.add(r.seats[m.seat].id); r.seats[m.seat] = null;
   } else if (t === "start" && r.phase === "lobby" && seated(r).length >= MIN) {
@@ -285,7 +328,7 @@ wss.on("connection", ws => {
     const host = r.host.id === u.id;
     if (host) { hostAction(r, m.t, m); return broadcast(r); }
     // partie automatique : le créateur règle thèmes et options, retire un joueur ou lance tout de suite
-    if (r.autoHost && u.id === r.owner && ["cats", "opts", "kick", "start"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
+    if (r.autoHost && u.id === r.owner && ["cats", "opts", "kick", "start", "bots"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
     if (m.t === "sit" && r.phase === "lobby" && !r.out.has(u.id)) {
       if (r.kicked.has(u.id)) return send(ws, { err: "Le présentateur t’a retiré de ce plateau." });
       const i = +m.seat;
