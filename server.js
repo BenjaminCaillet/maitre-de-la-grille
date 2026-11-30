@@ -119,7 +119,7 @@ const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").up
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
-const ANNOUNCE = 4200 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
+const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
 const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false };
 const MARATHON_Q = 20, TF_THINK = 8; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
@@ -171,7 +171,7 @@ function view(r, id) {
       answer: rev ? r.cur[2] : null, fastest: rev ? r.fastest : null,
       vq: r.qi >= 0 ? VQ[r.qi].q : null, vr: rev && r.qi >= 0 ? VQ[r.qi].r : null,
     } : null,
-    ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: ANNOUNCE / MS, kind: r.kind, wheel: r.wheel } : null,
+    ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.opts.pickMode === "off" ? r.wheel : null } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed,
       team: r.opts.teams ? s.team : undefined, score: r.opts.marathon ? s.score || 0 : undefined, gain: rev && r.opts.marathon ? s.gain || 0 : undefined, pick: r.phase === "rev" ? s.choice : -1 }),
@@ -274,8 +274,10 @@ function challenge(r, cat) {
   r.wheel = shuffle([r.cur[0], ...shuffle(r.cats.filter(c => c !== r.cur[0])).slice(0, 7)]);
   seated(r).forEach(s => { s.choice = -1; s.lost = false; s.skip = false; s.bonus = false; s.at = 0; s.gain = 0; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
-  r.phase = "ann"; r.annUntil = Date.now() + ANNOUNCE;
-  schedule(r, ANNOUNCE, () => { r.phase = "q"; r.qStart = Date.now(); r.deadline = r.qStart + r.thinkMs * MS; schedule(r, (r.thinkMs + 300) * MS, () => reveal(r)); botsAnswer(r); });
+  // la roue ne tourne que si le hasard choisit le thème ; si ce sont les joueurs, l'annonce est plus courte
+  r.annDur = r.opts.pickMode === "off" ? ANNOUNCE : ANNOUNCE_SHORT;
+  r.phase = "ann"; r.annUntil = Date.now() + r.annDur;
+  schedule(r, r.annDur, () => { r.phase = "q"; r.qStart = Date.now(); r.deadline = r.qStart + r.thinkMs * MS; schedule(r, (r.thinkMs + 300) * MS, () => reveal(r)); botsAnswer(r); });
 }
 // ---- bots (pour tester une salle pleine) : ils s'installent, répondent avec un niveau variable, réagissent parfois ----
 const BOT_NAMES = ["Fondue", "Raclette", "Rösti", "Edelweiss", "Toblerone", "Cervin", "Léman", "Gruyère", "Vacherin", "Chamois", "Marmotte", "Bouquetin",

@@ -35,15 +35,21 @@ function raysDisc() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const heartTex = [];
-function hearts(n) {
-  if (heartTex[n]) return heartTex[n];
-  const c = document.createElement("canvas"); c.width = 128; c.height = 40; const g = c.getContext("2d");
+// cœurs au-dessus de la tête, et une petite carte « J » tant que le joker n'est pas utilisé
+function hearts(n, joker) {
+  const key = n + (joker ? "j" : "");
+  if (heartTex[key]) return heartTex[key];
+  const c = document.createElement("canvas"); c.width = 168; c.height = 40; const g = c.getContext("2d"), x0 = joker ? 0 : 20;
+  if (joker) {
+    g.fillStyle = C.cream; g.strokeStyle = C.brown; g.lineWidth = 3; g.beginPath(); g.roundRect(136, 4, 26, 32, 5); g.fill(); g.stroke();
+    g.fillStyle = C.red; g.font = 'bold 22px "Archivo Narrow", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("J", 149, 21);
+  }
   for (let i = 0; i < 3; i++) {
-    const x = 22 + i * 42, y = 20;
+    const x = x0 + 22 + i * 42, y = 20;
     g.fillStyle = i < n ? C.red : "rgba(26,15,8,.55)"; g.strokeStyle = C.cream; g.lineWidth = 3;
     g.beginPath(); g.moveTo(x, y + 12); g.bezierCurveTo(x - 20, y - 2, x - 10, y - 16, x, y - 6); g.bezierCurveTo(x + 10, y - 16, x + 20, y - 2, x, y + 12); g.fill(); g.stroke();
   }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (heartTex[n] = t);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (heartTex[key] = t);
 }
 // écran géant du décor : la question (ou le titre, le thème, le gagnant) dessinée sur une texture
 function wrapText(g, text, maxW) {
@@ -236,7 +242,7 @@ export function createStage(parent, rows, h, quality = {}) {
       for (const x of [-0.28, 0.28]) { const leg = new THREE.Mesh(legG, legM); leg.position.set(x, 0.14, 0.05); g.add(leg); }
       seatM.userData.seat = backM.userData.seat = k;
       const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: hearts(3), depthTest: false, transparent: true }));
-      sprite.scale.set(0.75, 0.24, 1); sprite.visible = false; sprite.renderOrder = 5; g.add(sprite);
+      sprite.scale.set(0.98, 0.24, 1); sprite.visible = false; sprite.renderOrder = 5; g.add(sprite);
       const extra = new THREE.Group(); const eb = new THREE.Mesh(extraBodyG, extraM); eb.position.y = 0.72; const eh = new THREE.Mesh(extraHeadG, extraM); eh.position.y = 1.25; eb.castShadow = eh.castShadow = true; extra.add(eb, eh);
       const hands = [-1, 1].map(sd => { const hd = new THREE.Mesh(extraHandG, extraM); hd.position.set(sd * 0.24, 0.95, 0.2); extra.add(hd); return hd; });
       extra.userData.hands = hands; extra.visible = false; g.add(extra);
@@ -283,7 +289,7 @@ export function createStage(parent, rows, h, quality = {}) {
       st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : s && S.teams && s.team != null && S.teams[s.team] ? teamM(S.teams[s.team].col) : chairBackM;
       st.extra.visible = fill && !s && !burnt.has(i) && !closed && (i * 7) % 3 !== 0; // pas tous les sièges : un public clairsemé
       st.sprite.visible = !!s && S.phase !== "lobby" && st.av.visible;
-      if (s) { st.sprite.map = null; st.sprite.material.map = hearts(Math.max(0, s.h)); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
+      if (s) { st.sprite.map = null; st.sprite.material.map = hearts(Math.max(0, s.h), !!(S.opts && S.opts.joker && !s.joker && S.phase !== "end")); st.sprite.position.y = st.av.userData.height * 0.88 + 0.35; if (st.av.userData.parts.sign) st.av.userData.parts.sign.visible = S.phase === "lobby" || S.phase === "wait" || S.phase === "end"; }
       if (s && S.phase === "rev" && prev && prev.phase === "q") st.anim = { t0: now, kind: s.lost ? (s.h <= 0 ? "eject" : "hit") : "good" };
       if (s && (S.phase === "ann" || S.phase === "q") && prev && prev.phase === "rev") { st.anim = { t0: now, kind: "" }; if (st.av) { st.av.visible = true; tint(st.av, "#000", 0); } }
     });

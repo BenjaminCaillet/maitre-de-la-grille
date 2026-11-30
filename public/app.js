@@ -233,8 +233,9 @@ function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
   if (!s) { tip.hidden = true; return; }
   const hearts = S.phase === "lobby" ? "" : s.score != null ? ` · ${s.score} pts` : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
+  const jk = S.phase !== "lobby" && S.opts && S.opts.joker ? (s.joker ? " · joker utilisé" : " · joker en main") : "";
   const team = S.teams && s.team != null && S.teams[s.team] ? `<br><small style="color:${S.teams[s.team].col}">● Équipe ${esc(S.teams[s.team].name)}</small>` : "";
-  tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + team + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
+  tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + jk + team + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
 }
 function placeTip() {
   if (tip.hidden || !stage || tipSeat < 0) return;
@@ -314,7 +315,7 @@ function speakFor(prev, S) {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
     const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`) + (S.ann.kind === "tf" ? " " + line("tf", "Vrai ou faux ?") : "");
-    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, 2700, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
+    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, S.ann.wheel ? 2700 : 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
   }
   if (prev.phase !== "q" && S.phase === "q") {
     if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question (si enregistrée)
@@ -500,6 +501,7 @@ function rulesHTML() {
 }
 // roue des thèmes : elle tourne pendant l'annonce et s'arrête sur le thème tiré (reprise au bon endroit si l'écran est redessiné)
 function wheelHTML() {
+  if (!S.ann.wheel) return `<div class="mid ann"><p>Et maintenant…</p><div class="flip"><span>${esc(S.ann.cat)}</span></div></div>`; // thème choisi par les joueurs : pas de roue
   const W = S.ann.wheel && S.ann.wheel.length ? S.ann.wheel : [S.ann.cat], n = W.length, seg = 360 / n, idx = Math.max(0, W.indexOf(S.ann.cat));
   const cols = ["#e2611f", "#e7a72a", "#2f7d74", "#8c3b2a", "#6b8f3a", "#5a3d7a", "#c8372d", "#2c4a7a"];
   const end = 360 * 4 - (idx + 0.5) * seg, elapsed = Math.max(0, (S.ann.dur || 4200) - (S.ann.until - (Date.now() + off))) / 1000;
