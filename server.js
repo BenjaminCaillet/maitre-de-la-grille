@@ -492,8 +492,6 @@ function hostAction(r, t, m) {
     clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
-  } else if (t === "ad" && (r.phase === "wait" || (r.phase === "rev" && !auto(r)))) {
-    const n = crypto.randomInt(1000); for (const c of r.clients) send(c, { ad: n });
   }
 }
 

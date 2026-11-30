@@ -27,7 +27,7 @@ let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", 
 let favTried = "", pending = null, revAt = 0; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
 let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("skin")) || {}); } catch { return defaultSkin(); } })();
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
-let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
+let bubbles = [], openUntil = 0, prevPhase = "";
 // réglages d'affichage, propres à l'appareil
 let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", "high") === "low" ? "low" : "high";
 // la 3D peut aussi lâcher en cours de route (carte graphique saturée, contexte WebGL perdu) : on la relance ; après 3 pertes, on invite à recharger
@@ -130,7 +130,6 @@ function connect() {
     if (m.emote) { stage && stage.emote(m.emote.seat, m.emote.e); bubble(m.emote.seat, m.emote.e); sfx("emote"); return; }
     if (m.quick) { bubble(m.quick.seat, null, QUICK[m.quick.i]); sfx("emote"); return; }
     if (m.toast) return showToast(m.toast);
-    if (m.ad != null) { adN = m.ad; adUntil = Date.now() + 8000; sfx("start"); room(); setTimeout(() => S && room(), 8100); return; }
     if (m.reward) { // fiche joueur mise à jour en fin d'émission (statistiques et badges dans un nouveau jeton)
       token = m.reward; put("token", token);
       api("/api/me").then(r => r.ok ? r.json() : null).then(j => { if (j) me = j; }, () => {});
@@ -369,22 +368,6 @@ function react(prev, S) {
   }
   if (!prev.hostAway && S.hostAway) showToast("Le présentateur est absent : l’émission continue en pilote automatique.");
 }
-
-// réclames rétro (page de pub demandée par le présentateur)
-const ADS = [
-  ["Lessive Blancheur Totale", "Lave plus blanc que la neige du Jungfraujoch."],
-  ["Fondue Express", "Prête en 3 minutes, comme grand-maman ne l’aurait jamais fait."],
-  ["Natel Brique 3000", "Une semaine d’autonomie. Deux kilos de liberté."],
-  ["Chocolat Gradin", "Le carré qui ne fond pas pendant les questions."],
-  ["Laque Mulet Extra-Fort", "Tient même dans le foehn."],
-  ["Moquette Orange Moelleuse", "Parce que votre salon mérite un plateau télé."],
-  ["Coucou Suisse Connecté", "Il chante l’heure. Et vos notifications."],
-  ["Pattes d’Eph Confort", "Plus larges en bas, plus classes en haut."],
-];
-function adHTML() {
-  const [t, s] = ADS[adN % ADS.length];
-  return `<div class="ad" role="dialog" aria-label="Page de publicité"><div class="ad-in"><small>Page de publicité</small><h2>${esc(t)}</h2><p>${esc(s)}</p><span class="ad-k">Disponible dans toutes les bonnes épiceries</span></div></div>`;
-}
 function meter(pct) { // applaudimètre à aiguille
   const a = -90 + pct * 1.8;
   return `<div class="meter" aria-label="Applaudimètre : ${pct} % de bonnes réponses"><svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="#c8372d" stroke-width="10"/><path d="M10 62 A50 50 0 0 1 60 12" fill="none" stroke="#e7a72a" stroke-width="10"/><path d="M60 12 A50 50 0 0 1 110 62" fill="none" stroke="#7fae3c" stroke-width="10" stroke-dasharray="0"/><line x1="60" y1="62" x2="60" y2="20" stroke="#f2e3c6" stroke-width="4" stroke-linecap="round" style="transform-origin:60px 62px;transform:rotate(${a}deg);transition:transform 1.2s cubic-bezier(.3,1.6,.5,1)"/><circle cx="60" cy="62" r="6" fill="#f2e3c6"/></svg><b>${pct} %</b></div>`;
@@ -468,7 +451,6 @@ function room() {
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
   ].filter(Boolean).join("");
   const right = [
-    S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
     seated && `<button class="chip${panel === "emotes" ? " on" : ""}" data-p="emotes">Réagir</button>`,
     `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Paramètres</button>`,
     '<button class="chip" id="quit">Quitter</button>',
@@ -479,7 +461,6 @@ function room() {
   if (S.paused && S.phase !== "rev") h += `<div class="toast">${S.phase === "wait" ? "Émission en pause" : "Pause après cette question"}</div>`;
   if (toast) h += `<div class="toast" role="alert">${esc(toast)}</div>`;
   if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
-  if (Date.now() < adUntil) h += adHTML();
   if (S.phase === "end" && S.ranking) h += credits();
   const sheet0 = app.querySelector(".sheet"), keep = sheet0 ? { p: panel, y: sheet0.scrollTop } : null;
   app.innerHTML = h;
@@ -495,7 +476,6 @@ function room() {
   app.querySelectorAll("[data-p]").forEach(b => b.onclick = () => { panel = panel === b.dataset.p ? "" : b.dataset.p; room(); });
   $("#quit").onclick = () => { ss.set("code", null); put("lastRoom", null); location.href = "/" + location.search; };
   if ($("#report")) $("#report").onclick = () => { const note = prompt("Qu’est-ce qui ne va pas ? (facultatif)") || ""; send({ t: "report", note }); };
-  if ($("#adbtn")) $("#adbtn").onclick = () => send({ t: "ad" });
   if ($("#tvm")) $("#tvm").onclick = toggleFull;
   if ($("#reload3d")) $("#reload3d").onclick = () => location.reload();
   bindPanel();
