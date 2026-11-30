@@ -1,6 +1,6 @@
 # Crédits des images
 
-Questions en images du thème Art et Monuments. Fichiers dans public/img/q/, téléchargés depuis Wikimedia Commons (version 960 px).
+Questions en images des thèmes Art et Monuments. Fichiers dans public/img/q/, téléchargés depuis Wikimedia Commons (version 960 px).
 
 | Fichier | Œuvre / sujet | Auteur et licence |
 |---|---|---|
@@ -42,6 +42,68 @@ Questions en images du thème Art et Monuments. Fichiers dans public/img/q/, té
 | moai.jpg | Sur l’île de Pâques | Mc vc (CC BY-SA 4.0) |
 | saint-basile.jpg | La cathédrale Saint-Basile | Юрий Д.К. (CC BY 4.0) |
 | chillon.jpg | Le château de Chillon | SimonWaldherr (CC BY-SA 4.0) |
+| nympheas.jpg | Les Nymphéas | Domaine public — Claude Monet a peint plus de 250 tableaux de nymphéas dans son jardin de Giverny |
+| moulin-galette.jpg | Bal du moulin de la Galette | Domaine public — Auguste Renoir, 1876, musée d’Orsay |
+| angelus.jpg | L’Angélus | Domaine public — Jean-François Millet, 1857-1859, musée d’Orsay |
+| cene.jpg | La Cène | Domaine public — Léonard de Vinci l’a peinte sur un mur d’un couvent de Milan, vers 1495-1498 |
+| ecole-athenes.jpg | L’École d’Athènes | Domaine public — Raphaël, 1509-1511, Vatican. Platon et Aristote sont au centre |
+| arnolfini.jpg | Les Époux Arnolfini | Domaine public — Jan van Eyck, 1434. Le petit miroir du fond reflète toute la pièce |
+| jardin-delices.jpg | Le Jardin des délices | Domaine public — Jérôme Bosch, vers 1500, musée du Prado |
+| chasseurs-neige.jpg | Les Chasseurs dans la neige | Domaine public — Pieter Bruegel l’Ancien, 1565, Vienne |
+| tour-babel.jpg | La Tour de Babel | Domaine public — Pieter Bruegel l’Ancien, 1563, Vienne |
+| voyageur.jpg | Le Voyageur contemplant une mer de nuages | Domaine public — Caspar David Friedrich, vers 1818, Hambourg |
+| tricheur.jpg | Le Tricheur à l’as de carreau | Domaine public — Georges de La Tour, vers 1635, musée du Louvre. Regardez la carte cachée dans son dos |
+| sacre-napoleon.jpg | Le Sacre de Napoléon | Domaine public — Jacques-Louis David, 1805-1807 : près de 10 mètres de large, au Louvre |
+| mort-marat.jpg | La Mort de Marat | Domaine public — Jacques-Louis David, 1793, Bruxelles |
+| olympia.jpg | Olympia | Domaine public — Édouard Manet, 1863, musée d’Orsay. Le tableau a fait scandale au Salon de 1865 |
+| folies-bergere.jpg | Un bar aux Folies Bergère | Domaine public — Édouard Manet, 1882, son dernier grand tableau |
+| joueurs-cartes.jpg | Les Joueurs de cartes | Domaine public — Paul Cézanne en a peint cinq versions, vers 1890-1895 |
+| reve-rousseau.jpg | Le Rêve | Domaine public — Henri Rousseau, dit le Douanier, 1910, MoMA |
+| laitiere.jpg | La Laitière | Domaine public — Johannes Vermeer, vers 1658, Rijksmuseum |
+| tres-de-mayo.jpg | Tres de Mayo | Domaine public — Francisco de Goya, 1814, musée du Prado |
+| odalisque.jpg | La Grande Odalisque | Domaine public — Ingres, 1814 : on dit que le dos du modèle a trois vertèbres de trop |
+| iris.jpg | Les Iris | Domaine public — Vincent van Gogh, 1889, peint à l’asile de Saint-Rémy-de-Provence |
+| chambre-arles.jpg | La Chambre à Arles | Domaine public — Vincent van Gogh en a peint trois versions, en 1888 et 1889 |
+| terrasse-cafe.jpg | Terrasse du café le soir | Domaine public — Vincent van Gogh, 1888, Arles |
+| canotiers.jpg | Le Déjeuner des canotiers | Domaine public — Auguste Renoir, 1881. La femme au petit chien deviendra son épouse |
+| oreille-bandee.jpg | Vincent van Gogh | Domaine public — Autoportrait à l’oreille bandée, 1889, peu après sa dispute avec Gauguin |
+| venus-milo.jpg | La Vénus de Milo | auteur inconnu (CC BY-SA 2.5) |
+| david.jpg | Le David de Michel-Ange | Livioandronico2013 (CC BY-SA 4.0) |
+| penseur.jpg | Le Penseur | Acediscovery (CC BY 4.0) |
+| nefertiti.jpg | Néfertiti | Philip Pikart (CC BY-SA 3.0) |
+| notre-dame.jpg | Notre-Dame de Paris | Dietmar Rabich (CC BY-SA 4.0) |
+| arc-triomphe.jpg | L’Arc de triomphe de l’Étoile | Benh LIEU SONG (CC BY-SA 3.0) |
+| tower-bridge.jpg | Le Tower Bridge | Dietmar Rabich (CC BY-SA 4.0) |
+| big-ben.jpg | Big Ben | Dietmar Rabich (CC BY-SA 4.0) |
+| brandebourg.jpg | La porte de Brandebourg | Thomas Wolf (CC BY-SA 3.0) |
+| opera-sydney.jpg | L’opéra de Sydney | Dietmar Rabich (CC BY-SA 4.0) |
+| christ-redempteur.jpg | Le Christ Rédempteur de Rio | Donatas Dabravolskas (CC BY-SA 4.0) |
+| chichen-itza.jpg | Chichén Itzá | Daniel Schwen (CC BY-SA 4.0) |
+| sainte-sophie.jpg | Sainte-Sophie | Arild Vågen (CC BY-SA 3.0) |
+| alhambra.jpg | L’Alhambra | Jebulon (domaine public) |
+| acropole.jpg | L’Acropole d’Athènes | A. Savin (CC BY-SA 3.0) |
+| cite-interdite.jpg | La Cité interdite | Pixelflake (CC BY-SA 3.0) |
+| potala.jpg | Le palais du Potala | Ondřej Žváček (CC BY 2.5) |
+| atomium.jpg | L’Atomium | Diego Delso (CC BY-SA 4.0) |
+| jet-eau.jpg | Le jet d’eau de Genève | John Samuel (CC BY-SA 4.0) |
+| chambord.jpg | Le château de Chambord | Benh LIEU SONG (CC BY-SA 3.0) |
+| versailles.jpg | Au château de Versailles | Myrabella (CC BY-SA 3.0) |
+| pont-gard.jpg | Le pont du Gard | Benh LIEU SONG (CC BY-SA 3.0) |
+| sphinx.jpg | Le Sphinx de Gizeh | Hajor (CC BY-SA 3.0) |
+| abou-simbel.jpg | Le temple d’Abou Simbel | Diego Delso (CC BY-SA 4.0) |
+| borobudur.jpg | Borobudur | CEphoto, Uwe Aranas (CC BY-SA 3.0) |
+| kinkaku-ji.jpg | Le Pavillon d’or (Kinkaku-ji) | Martin Falbisoner (CC BY-SA 4.0) |
+| fuji.jpg | Le mont Fuji | Alpsdake (CC BY-SA 4.0) |
+| uluru.jpg | Uluru | Dietmar Rabich (CC BY-SA 4.0) |
+| kilimandjaro.jpg | Le Kilimandjaro | Sergey Pesterev (CC BY-SA 4.0) |
+| grand-canyon.jpg | Le Grand Canyon | Mgimelfarb (domaine public, CC0) |
+| niagara.jpg | Les chutes du Niagara | Helen Filatova (CC BY 2.0) |
+| victoria.jpg | Les chutes Victoria | Diego Delso (CC BY-SA 4.0) |
+| ha-long.jpg | La baie d’Along | Shyamal (CC BY-SA 4.0) |
+| trevi.jpg | La fontaine de Trevi | Dietmar Rabich (CC BY-SA 4.0) |
+| pont-charles.jpg | Le pont Charles | DXR (CC BY-SA 4.0) |
+| chutes-rhin.jpg | Les chutes du Rhin | Ymblanter (CC BY-SA 4.0) |
+| empire-state.jpg | L’Empire State Building | Daniel Schwen (CC BY-SA 4.0) |
 
-Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : le nom du photographe s’affiche à la révélation), ou domaine public.
+Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : le nom du photographe s’affiche à la révélation), CC0 ou domaine public.
 Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.

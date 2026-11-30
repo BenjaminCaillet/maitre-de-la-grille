@@ -233,7 +233,7 @@ function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
   if (!s) { tip.hidden = true; return; }
   const hearts = S.phase === "lobby" ? "" : s.score != null ? ` · ${s.score} pts` : s.h > 0 ? ` <span class="h">${"♥".repeat(s.h)}</span>` : " · éliminé";
-  const jk = S.phase !== "lobby" && S.opts && S.opts.joker ? (s.joker ? " · joker utilisé" : " · joker en main") : "";
+  const jk = S.phase !== "lobby" && S.opts && S.opts.joker ? (s.joker ? "" : ' <span class="jkc" title="Joker en main">J</span>') : ""; // petite carte J tant que le joker n'est pas joué
   const team = S.teams && s.team != null && S.teams[s.team] ? `<br><small style="color:${S.teams[s.team].col}">● Équipe ${esc(S.teams[s.team].name)}</small>` : "";
   tip.innerHTML = esc(s.name) + (s.bot ? ' <small>(bot)</small>' : "") + hearts + jk + team + (S.canSet && S.phase === "lobby" && tipSeat !== S.mine ? '<br><small>clic : retirer</small>' : ""); tip.hidden = false; placeTip();
 }
@@ -525,10 +525,11 @@ function wheelHTML() {
   const cols = ["#e2611f", "#e7a72a", "#2f7d74", "#8c3b2a", "#6b8f3a", "#5a3d7a", "#c8372d", "#2c4a7a"];
   const end = 360 * 4 - (idx + 0.5) * seg, elapsed = Math.max(0, (S.ann.dur || 4200) - (S.ann.until - (Date.now() + off))) / 1000;
   const pt = a => [100 + 96 * Math.sin(a * Math.PI / 180), 100 - 96 * Math.cos(a * Math.PI / 180)].map(v => v.toFixed(1)).join(",");
-  const short = t => t.length > 13 ? t.slice(0, 12) + "…" : t;
+  // noms longs sur deux lignes, coupés à l'espace le plus proche du milieu
+  const lines = t => { if (t.length <= 11 || !t.includes(" ")) return [t.length > 16 ? t.slice(0, 15) + "…" : t]; let best = -1; for (let i = 0; i < t.length; i++) if (t[i] === " " && (best < 0 || Math.abs(i - t.length / 2) < Math.abs(best - t.length / 2))) best = i; return [t.slice(0, best), t.slice(best + 1)]; };
   const slices = W.map((c, i) => { const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2;
     return `<path d="M100,100 L${pt(a0)} A96,96 0 ${seg > 180 ? 1 : 0} 1 ${pt(a1)} Z" fill="${n === 1 ? cols[0] : cols[i % cols.length]}" stroke="#3b2416" stroke-width="2"/>` +
-      `<text transform="rotate(${mid} 100 100)" x="100" y="30" text-anchor="middle" font-size="${n > 6 ? 9 : 11}" font-weight="700" fill="#f2e3c6">${esc(short(c))}</text>`; }).join("");
+      `<text transform="rotate(${mid} 100 100)" text-anchor="middle" font-size="${n > 6 ? 8.5 : 10.5}" font-weight="700" fill="#f2e3c6">${lines(c).map((l, k, a) => `<tspan x="100" y="${(a.length > 1 ? 25 : 30) + k * 10}">${esc(l)}</tspan>`).join("")}</text>`; }).join("");
   return `<div class="mid ann"><div class="wheel" style="--end:${end}deg;animation-delay:-${elapsed}s"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="spin" style="animation-delay:-${elapsed}s">${slices}<circle cx="100" cy="100" r="14" fill="#3b2416"/></g><polygon points="92,0 108,0 100,16" fill="#f2e3c6" stroke="#3b2416" stroke-width="2"/></svg></div>
     <div class="flip" style="animation-delay:${Math.max(0, 3.2 - elapsed)}s"><span>${esc(S.ann.cat)}</span></div></div>`;
 }
