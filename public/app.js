@@ -422,7 +422,7 @@ function room() {
       const stat = rev && total ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
       return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
     }).join("") + "</div>";
-    if (!rev && can && S.myJoker && S.myChoice < 0) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker : passer cette question</button>';
+    if (!rev && can && S.myJoker && S.myChoice < 0) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker</button>';
     if (rev) {
       const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === q.correct).length, F = q.fastest;
       const lines = [
