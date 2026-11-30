@@ -163,9 +163,9 @@ test("bots : remplir la salle, une émission entière se joue toute seule, sans 
   host.send({ t: "create" }); const s0 = await host.until(s => s.code);
   host.send({ t: "opts", opts: { auto: true } });
   host.send({ t: "bots", n: "fill" });
-  const full = await host.until(s => s.count === 81);
-  assert.ok(full.seats.every(s => s && s.bot), "81 bots installés");
-  assert.equal(new Set(full.seats.map(s => s.name.toLowerCase())).size, 81, "pseudos de bots tous différents");
+  const full = await host.until(s => s.count === 80);
+  assert.ok(full.seats.every(s => s && s.bot), "80 bots installés");
+  assert.equal(new Set(full.seats.map(s => s.name.toLowerCase())).size, 80, "pseudos de bots tous différents");
   const room = rooms.get(s0.code);
   host.send({ t: "start" });
   await host.until(s => s.phase === "q", 4000);
@@ -175,4 +175,21 @@ test("bots : remplir la salle, une émission entière se joue toute seule, sans 
   host.send({ t: "again" }); await host.until(s => s.phase === "lobby");
   host.send({ t: "bots", n: "clear" }); await host.until(s => s.count === 0);
   close([host]);
+});
+
+test("difficulté : seules les questions du niveau choisi sont posées", async () => {
+  const { host, players, room } = await setup(2, { tiebreak: true });
+  host.send({ t: "levels", levels: [3] });
+  const s = await host.until(s => s.levels.length === 1 && s.levels[0] === 3);
+  assert.ok(s.poolSize > 50 && s.poolSize < 300, "pool difficile : " + s.poolSize);
+  host.send({ t: "levels", levels: [] }); await new Promise(r => setTimeout(r, 100));
+  assert.deepEqual(host.state.levels, [3], "on ne peut pas tout décocher");
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 4; i++) {
+    host.send({ t: "challenge" }); const q = await host.until(s => s.phase === "q" && s.round === i);
+    assert.equal(q.q.lvl, 3, "question de niveau difficile");
+    players.forEach(p => p.send({ t: "answer", i: room.correct }));
+    await host.until(s => s.phase === "rev");
+  }
+  close([host, ...players]);
 });

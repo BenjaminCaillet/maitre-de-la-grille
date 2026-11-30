@@ -81,11 +81,14 @@ app.get("/api/stats", (req, res) => {
 // ---- parties en mémoire (le serveur fait foi : réponses, cœurs, éliminations) ----
 const CATS = []; { const n = {}; QS.forEach(q => { if (!(q[0] in n)) { n[q[0]] = 0; CATS.push(q[0]); } n[q[0]]++; }); CATS.forEach((c, i) => CATS[i] = { name: c, n: n[c] }); }
 const CAT_NAMES = new Set(CATS.map(c => c.name));
-const rooms = new Map(), ROWS = [12, 11, 12, 11, 12, 11, 12], SEATS = ROWS.reduce((a, b) => a + b, 0);
+// difficulté de chaque question (1 facile, 2 normal, 3 difficile), rangée par empreinte du texte ; non notée = normal
+const DIFF = (() => { try { return JSON.parse(require("fs").readFileSync(path.join(__dirname, "difficultes.json"), "utf8")); } catch { return {}; } })();
+const QLVL = QS.map(q => DIFF[crypto.createHash("sha1").update(q[1]).digest("hex").slice(0, 10)] || 2);
+const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
 const ANNOUNCE = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickCat: false, priv: false, rows: 7 };
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickCat: false, priv: false, rows: 8 };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const openSeats = r => ROWS.slice(0, r.opts.rows).reduce((a, b) => a + b, 0);
 
@@ -99,7 +102,7 @@ function newRoom(host, autoHost) {
     autoHost: !!autoHost, owner: host.id, startAt: 0, startTimer: null,
     code, host: autoHost ? { ...BOT } : { id: host.id, name: host.name, skin: host.skin }, seats: Array(SEATS).fill(null), out: new Set(), kicked: new Set(),
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
-    clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), opts: { ...DEFAULT_OPTS },
+    clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [1, 2, 3], opts: { ...DEFAULT_OPTS },
     seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, tie: false, hostAway: false, hostTimer: null,
   };
   if (autoHost) r.opts.auto = true;
@@ -126,12 +129,13 @@ function view(r, id) {
   return {
     autoHost: r.autoHost, isOwner: r.autoHost && id === r.owner, startAt: r.startAt, canSet,
     code: r.code, host: r.host, isHost, phase: r.phase, round: r.round, min: MIN, rows: ROWS, think: r.opts.think * 1000, now: Date.now(),
-    q: showQ ? { cat: r.cur[0], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null, vq: VQ[r.qi].q, vr: r.phase === "rev" ? VQ[r.qi].r : null } : null,
+    q: showQ ? { cat: r.cur[0], lvl: QLVL[r.qi], text: r.cur[1], opts: r.opts4, deadline: r.deadline, correct: r.phase === "rev" ? r.correct : null, fact: r.phase === "rev" ? r.cur[4] || null : null, vq: VQ[r.qi].q, vr: r.phase === "rev" ? VQ[r.qi].r : null } : null,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, pick: r.phase === "rev" ? s.choice : -1 }),
     mine, myChoice: me ? me.choice : -1, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
     cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && canSet ? CATS : undefined,
+    levels: r.levels, poolSize: r.phase === "lobby" && canSet ? poolFor(r).length : undefined,
     opts: r.opts, openSeats: openSeats(r), burnt: [...r.burnt], hostAway: r.hostAway,
     catChoices: isHost && r.catChoices ? r.catChoices : null,
     ranking: r.phase === "end" ? ranking(r).map(x => ({ name: x.name, skin: x.skin, round: x.round })) : null,
@@ -146,7 +150,7 @@ function leave(ws) {
   // présentateur parti : après 60 s, l'émission passe en pilote automatique (il reprend la main à son retour)
   if (ws.user.id === r.host.id && ![...r.clients].some(c => c.user.id === r.host.id)) {
     clearTimeout(r.hostTimer);
-    r.hostTimer = setTimeout(() => { r.hostAway = true; if (r.phase === "rev" && !r.over) schedule(r, AUTO_NEXT, () => challenge(r)); else if (r.phase === "wait") schedule(r, 3000 * MS, () => challenge(r)); broadcast(r); }, HOST_GRACE);
+    r.hostTimer = setTimeout(() => { if (!r.clients.size) return; /* salle vide : on n anime pas pour personne */ r.hostAway = true; if (r.phase === "rev" && !r.over) schedule(r, AUTO_NEXT, () => challenge(r)); else if (r.phase === "wait") schedule(r, 3000 * MS, () => challenge(r)); broadcast(r); }, HOST_GRACE);
   }
 }
 function attach(ws, r) {
@@ -160,10 +164,16 @@ function pickCategories(r) { // 3 thèmes au choix pour la prochaine question (o
   const avail = r.cats.filter(c => QS.some((q, i) => q[0] === c));
   return shuffle(avail).slice(0, 3);
 }
-function nextQuestion(r, cat) {
-  const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats);
-  let pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]));
+// questions disponibles avec les thèmes et niveaux choisis (si le mélange est vide, on relâche d'abord le niveau, puis le thème)
+function poolFor(r, cat) {
+  const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(r.levels);
+  let pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
+  if (!pool.length) pool = QS.map((_, i) => i).filter(i => keep.has(QS[i][0]));
   if (!pool.length) pool = QS.map((_, i) => i);
+  return pool;
+}
+function nextQuestion(r, cat) {
+  const pool = poolFor(r, cat);
   let fresh = pool.filter(i => !r.seen.has(i));
   if (!fresh.length) { pool.forEach(i => r.seen.delete(i)); fresh = pool; } // tout a été vu : on recommence ce thème
   const i = fresh[crypto.randomInt(fresh.length)]; r.seen.add(i); return i;
@@ -236,7 +246,8 @@ function reveal(r) {
     schedule(r, END_DELAY, () => finish(r));
   } else {
     if (r.opts.pickCat) r.catChoices = pickCategories(r);
-    if (auto(r)) schedule(r, AUTO_NEXT, () => challenge(r));
+    // pilote automatique : seulement si quelqu un regarde encore (sinon une salle vide tournerait à l infini)
+    if (auto(r)) schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); });
   }
 }
 function finish(r) {
@@ -258,13 +269,16 @@ function finish(r) {
   if (r.autoHost) schedule(r, AUTO_AGAIN, () => hostAction(r, "again", {})); // après le générique, nouveau plateau
 }
 function hostAction(r, t, m) {
-  if (t === "cats" && r.phase === "lobby" && Array.isArray(m.cats)) {
+  if (t === "levels" && r.phase === "lobby" && Array.isArray(m.levels)) {
+    const l = [...new Set(m.levels.filter(x => [1, 2, 3].includes(x)))].sort();
+    if (l.length) r.levels = l;
+  } else if (t === "cats" && r.phase === "lobby" && Array.isArray(m.cats)) {
     const c = [...new Set(m.cats.filter(x => CAT_NAMES.has(x)))];
     if (c.length) r.cats = c;
   } else if (t === "opts" && r.phase === "lobby" && m.opts && typeof m.opts === "object") {
     const o = m.opts, R = r.opts;
     if ([10, 15, 20].includes(o.think)) R.think = o.think;
-    if ([3, 5, 7].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
+    if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     for (const k of ["auto", "tiebreak", "pickCat", "priv"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if (r.autoHost) { R.auto = true; R.pickCat = false; } // sans humain, l'émission s'enchaîne forcément toute seule
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
@@ -330,7 +344,7 @@ wss.on("connection", ws => {
     const host = r.host.id === u.id;
     if (host) { hostAction(r, m.t, m); return broadcast(r); }
     // partie automatique : le créateur règle thèmes et options, retire un joueur ou lance tout de suite
-    if (r.autoHost && u.id === r.owner && ["cats", "opts", "kick", "start", "bots"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
+    if (r.autoHost && u.id === r.owner && ["cats", "levels", "opts", "kick", "start", "bots"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
     if (m.t === "sit" && r.phase === "lobby" && !r.out.has(u.id)) {
       if (r.kicked.has(u.id)) return send(ws, { err: "Le présentateur t’a retiré de ce plateau." });
       const i = +m.seat;

@@ -70,3 +70,77 @@ Les règles du jeu ne changent pas. Tout ce qui touche au déroulé est une **op
 
 ## Reste à faire
 Surtout du contenu (difficulté, anecdotes, packs, traductions, images, sons) et deux chantiers qui demandent une base de données (éditeur en ligne, sauvegarde des salles).
+
+---
+
+# 50 nouvelles idées (à trier ensemble)
+Rien de tout ça ne change les règles de base sans ton accord : ce sont des **options** ou des **modes** en plus.
+
+## Modes et règles optionnelles
+1. **Jokers** : un par joueur et par émission (50/50, chrono gelé 5 s, voir ce que le public a répondu).
+2. **Manche « Vrai ou faux »** : questions éclair à 2 choix, 5 secondes.
+3. **Question d'estimation** pour départager : « En quelle année… ? », le plus proche gagne.
+4. **Finale éclair** : quand il reste 2 joueurs, 5 questions de 5 secondes d'affilée.
+5. **Mode équipes** : 2 à 4 couleurs dans les gradins, la dernière équipe debout gagne.
+6. **Mode marathon** : pas d'éjection, un score qui s'accumule sur 20 questions.
+7. **Cœur bonus** : 3 bonnes réponses d'affilée rendent un cœur (plafonné à 3).
+8. **Pari** : avant une question, miser un cœur pour en gagner deux.
+9. **Prime de vitesse** : le plus rapide à bien répondre est mis en avant.
+10. **Question surprise de Gégé** : une question absurde par émission, juste pour rire.
+11. **Thèmes à la roue** : une roue de la fortune choisit le thème, animée en 3D.
+12. **Questions à image générées par code** : drapeaux, formes de pays, cadrans (aucun fichier à télécharger).
+
+## Spectacle
+13. **Écran géant dans le décor** : la question s'affiche aussi sur un écran 3D au-dessus de la scène.
+14. **Boule à facettes** qui tourne et projette des reflets pendant l'attente.
+15. **Ralenti** sur l'éjection d'un candidat.
+16. **Projecteur** sur le joueur le plus rapide.
+17. **Rideau de scène** qui s'ouvre au générique.
+18. **Jingle propre à chaque thème**.
+19. **Mur d'ampoules** qui clignote au rythme de la musique.
+20. **Feux d'artifice** et pluie de paillettes pour le gagnant.
+21. **Gégé plus vivant** : il pointe le gagnant, se tape le front quand personne ne trouve.
+22. **Figurants qui applaudissent** et se lèvent aux moments forts.
+
+## Personnages
+23. **Plus de tenues** : costume, robe disco, survêtement, chemise hawaïenne.
+24. **Objets à tenir** : pom-pom, ballon, mini-drapeau suisse ou cantonal.
+25. **Animal sur les genoux** : chat, chien, marmotte.
+26. **Badges et cosmétiques à débloquer** (10 victoires, sans faute, survivant à 1 cœur…).
+27. **Fiche joueur** : victoires, pourcentage de bonnes réponses, thème préféré.
+28. **Siège favori** retenu d'une émission à l'autre.
+29. **Démarche d'entrée** : chaque joueur choisit son animation en s'asseyant.
+30. **Partage du personnage** en image pour les réseaux.
+
+## Social
+31. **Messages rapides** prédéfinis (« Trop facile ! », « Je savais ! »).
+32. **Réactions aux autres** : applaudir la bonne réponse d'un candidat précis.
+33. **Salles permanentes** avec un nom (« Les Fondus du jeudi ») et leur classement.
+34. **Défi du jour** : les mêmes 10 questions pour tout le monde, classement de la journée.
+35. **Grande finale de soirée** : les gagnants de plusieurs émissions s'affrontent.
+36. **Vote du public** : les spectateurs élisent leur candidat chouchou.
+37. **Récapitulatif d'émission** à la fin : toutes les questions, les réponses, qui a trouvé quoi.
+38. **Classement hebdomadaire** des meilleurs joueurs.
+
+## Questions et contenu
+39. **« Le saviez-vous ? »** sur les questions les plus surprenantes (l'affichage existe déjà).
+40. **Packs saisonniers** : Escalade, Noël, Fête nationale, Carnaval.
+41. **Questions proposées par les joueurs**, validées par le présentateur.
+42. **Allemand et italien**.
+43. **Page de relecture** des questions signalées.
+44. **Difficulté progressive** (maintenant que chaque question a son niveau) : facile au début, difficile en finale.
+
+## Confort et technique
+45. **Application installable** sur téléphone (icône sur l'écran d'accueil).
+46. **Vibration** du téléphone sur une erreur ou une éjection.
+47. **Mode contraste élevé**.
+48. **Sauvegarde des salles** pour survivre aux redémarrages du serveur.
+49. **Tableau de bord des statistiques** (questions les plus ratées, thèmes favoris).
+50. **Reconnexion express** : retrouver sa place même après avoir fermé l'onglet.
+
+## Mes 5 préférées (effet maximal pour l'effort)
+- **44 Difficulté progressive** : quasi gratuite maintenant que les niveaux existent.
+- **1 Jokers** : ajoute de la stratégie et du suspense.
+- **13 Écran géant dans le décor + 14 boule à facettes** : gros gain d'ambiance.
+- **37 Récapitulatif d'émission** : les joueurs adorent revoir leurs réponses.
+- **5 Mode équipes** : parfait pour une soirée entre amis.

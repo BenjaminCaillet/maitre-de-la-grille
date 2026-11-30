@@ -1,6 +1,6 @@
 # Le Roi du Gradin
 
-Quiz multijoueur façon plateau télé des années 70. Un présentateur ouvre le plateau, les candidats s'installent dans un amphithéâtre 3D (81 sièges, rangées de 12 et 11 en quinconce). Une question à 4 choix s'affiche sur tous les écrans, 15 secondes pour répondre, puis la bonne réponse s'illumine en vert. Chaque candidat a 3 cœurs ; une mauvaise réponse ou un silence en coûte un ; à zéro il est éjecté du plateau. Le dernier debout devient le roi du gradin.
+Quiz multijoueur façon plateau télé des années 70. Un présentateur ouvre le plateau, les candidats s'installent dans un amphithéâtre 3D (80 sièges : 8 rangs de 10, décalés en quinconce). Une question à 4 choix s'affiche sur tous les écrans, 15 secondes pour répondre, puis la bonne réponse s'illumine en vert. Chaque candidat a 3 cœurs ; une mauvaise réponse ou un silence en coûte un ; à zéro il est éjecté du plateau. Le dernier debout devient le roi du gradin.
 
 Toutes les fonctions (options du présentateur, émotes, invitation, accessibilité…) sont listées dans [AMELIORATIONS.md](AMELIORATIONS.md).
 

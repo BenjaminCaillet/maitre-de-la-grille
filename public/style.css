@@ -204,12 +204,7 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .roll small{display:block;font-weight:500;opacity:.8;font-size:14px}
 .roll .note{color:var(--cream)}
 @keyframes roll{from{transform:translateY(60%)}to{transform:translateY(-100%)}}
-/* mode écran TV (présentateur qui projette) : plus grand, sans distractions */
-body.tvmode .tv{width:min(1100px,calc(100% - 40px))}
-body.tvmode .qtext{font-size:clamp(26px,3.4vw,44px)}
-body.tvmode .opt{font-size:clamp(18px,2vw,26px);min-height:70px}
-body.tvmode .bar{font-size:18px}
-body.tvmode .dock .side .chip:not(#tvm){display:none}
+
 .flat .s.me{border-color:var(--cream);box-shadow:0 0 0 2px var(--orange)}
 .flat .s.burnt{border-color:#4a3526;opacity:.5}
 .flat .s.closed{opacity:.2}
@@ -238,3 +233,4 @@ body.tvmode .dock .side .chip:not(#tvm){display:none}
 .hostsay.fixed{left:50%;top:auto;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
 .hostsay.fixed::after{display:none}
 @media (max-width:560px){.pill{display:none}}
+.lvl{margin-left:8px;color:var(--mustard);letter-spacing:2px;font-size:15px;vertical-align:middle}

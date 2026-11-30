@@ -104,11 +104,13 @@ export function createStage(parent, rows, h, quality = {}) {
   let k = 0;
   rows.forEach((n, ri) => {
     const R = R0 + ri * RGAP, y = ri * RISE + 0.05, step = SPACING / R, half = ((n - 1) / 2) * step;
+    // quinconce : un rang sur deux décalé d un quart de place à gauche, l autre à droite (les têtes de derrière restent visibles)
+    const shift = (ri % 2 ? 0.25 : -0.25) * step;
     // marche : dessus brun, côtés (contremarche) orange. Elle déborde de 15 cm devant la marche précédente :
     // les parois ne sont jamais au même endroit, donc plus de scintillement entre deux rangées.
-    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 0.9, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); tier.receiveShadow = true; scene.add(tier);
+    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 1.15, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); tier.receiveShadow = true; scene.add(tier);
     for (let c = 0; c < n; c++, k++) {
-      const a = -half + c * step, g = new THREE.Group();
+      const a = -half + c * step + shift, g = new THREE.Group();
       g.position.set(R * Math.sin(a), y, -R * Math.cos(a)); g.rotation.y = -a;
       const seatM = new THREE.Mesh(chairSeatG, chairM); seatM.position.set(0, 0.32, 0); g.add(seatM);
       const backM = new THREE.Mesh(chairBackG, chairBackM); backM.position.set(0, 0.62, -0.3); g.add(backM);
@@ -127,6 +129,7 @@ export function createStage(parent, rows, h, quality = {}) {
   // finale : les deux derniers descendent sur la scène, face à face
   const duel = new Map(); // id -> avatar sur scène
   const DUEL_POS = [{ x: -1.3, ry: 0.5 }, { x: 0.9, ry: -0.5 }];
+  const duelStoolG = new THREE.CylinderGeometry(0.3, 0.36, 0.42, 20);
 
   // --- état venant du serveur ---
   let S = null, prev = null, raf = 0, endAt = 0, openAt = -1;
@@ -147,7 +150,7 @@ export function createStage(parent, rows, h, quality = {}) {
         if (s) { st.av = buildAvatar(s.skin, { sign: s.sign }); st.av.position.set(0, 0.06, 0.05); st.g.add(st.av); st.av.userData.parts.body.traverse(o => { if (o.isMesh) o.userData.seat = i; }); st.anim = { t0: now, kind: "sit" }; }
         st.key = key;
       }
-      const closed = i >= (S.openSeats || 81), pickable = !s && S.phase === "lobby" && !S.isHost && !closed;
+      const closed = i >= (S.openSeats || 80), pickable = !s && S.phase === "lobby" && !S.isHost && !closed;
       st.seatM.material = burnt.has(i) && !s ? burntM : closed ? closedM : pickable ? pickM : chairM;
       st.backM.material = burnt.has(i) && !s ? burntBackM : closed ? closedM : chairBackM;
       st.extra.visible = fill && !s && !burnt.has(i) && !closed && (i * 7) % 3 !== 0; // pas tous les sièges : un public clairsemé
@@ -164,15 +167,25 @@ export function createStage(parent, rows, h, quality = {}) {
     for (const [id, av] of duel) if (!want.includes(id)) { scene.remove(av); duel.delete(id); }
     want.forEach((id, j) => {
       if (duel.has(id)) return; const s = alive.find(x => x.id === id);
-      const av = buildAvatar(s.skin); av.position.set(DUEL_POS[j].x, 0.35, STAGE_Z - 0.4); av.rotation.y = DUEL_POS[j].ry + Math.PI; av.scale.setScalar(1.15); av.userData.id = id; scene.add(av); duel.set(id, av);
+      // finaliste assis sur un tabouret haut, au centre de la scène
+      const g = new THREE.Group(); g.position.set(DUEL_POS[j].x, 0.35, STAGE_Z - 0.4); g.rotation.y = DUEL_POS[j].ry; // face à la caméra, légèrement tournés l un vers l autre
+      const stool = new THREE.Mesh(duelStoolG, toon(C.mustard)); stool.position.y = 0.21; stool.castShadow = stool.receiveShadow = true; g.add(stool);
+      const av = buildAvatar(s.skin); av.position.y = 0.36; av.scale.setScalar(1.15); g.add(av);
+      g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id }; scene.add(g); duel.set(id, g);
     });
-    S.seats.forEach((s, i) => { const st = seats[i]; if (st.av && s) st.av.visible = !duel.has(s.id) && !(st.anim.kind === "eject" && now - st.anim.t0 > 3); });
+    // au podium, le gagnant et les suivants ne sont plus aussi dans les gradins (pas de doublon)
+    const onPodium = S.phase === "end" && S.ranking ? new Set(S.ranking.slice(0, 3).map(r => r.name)) : null;
+    S.seats.forEach((s, i) => {
+      const st = seats[i]; if (!st.av || !s) return;
+      st.av.visible = !duel.has(s.id) && !(onPodium && onPodium.has(s.name)) && !(st.anim.kind === "eject" && now - st.anim.t0 > 3);
+      if (!st.av.visible) st.sprite.visible = false;
+    });
     // podium
     if (S.phase === "end" && S.ranking) {
       const pk = JSON.stringify(S.ranking.slice(0, 3).map(r => r.name));
       if (pk !== podiumKey) {
         podiumAvs.forEach(a => podium.remove(a)); podiumAvs = [];
-        S.ranking.slice(0, 3).forEach((r, i) => { const av = buildAvatar(r.skin); const p = PODIUM[i]; av.position.set(p.x, 0.35 + p.hgt, STAGE_Z - 0.6); av.rotation.y = Math.PI; podium.add(av); podiumAvs.push(av); });
+        S.ranking.slice(0, 3).forEach((r, i) => { const av = buildAvatar(r.skin); const p = PODIUM[i]; av.position.set(p.x, 0.35 + p.hgt, STAGE_Z - 0.6 + 0.12); av.rotation.y = 0; podium.add(av); podiumAvs.push(av); });
         podiumKey = pk; launchConfetti(); endAt = now;
       }
       podium.visible = true;
@@ -233,7 +246,7 @@ export function createStage(parent, rows, h, quality = {}) {
     look.set((ev.clientX / innerWidth) * 2 - 1, (ev.clientY / innerHeight) * 2 - 1);
     if (ev.pointerType !== "mouse") return;
     const i = seatAt(ev);
-    const free = i >= 0 && S && !S.seats[i] && S.phase === "lobby" && i < (S.openSeats || 81);
+    const free = i >= 0 && S && !S.seats[i] && S.phase === "lobby" && i < (S.openSeats || 80);
     el.style.cursor = i >= 0 && S && ((free && !S.isHost) || (i === S.mine && S.phase === "lobby") || (S.isHost && S.seats[i] && S.phase === "lobby")) ? "pointer" : i >= 0 && S && S.seats[i] ? "help" : "default";
     h.onHover(i >= 0 && S && S.seats[i] ? i : -1);
   });

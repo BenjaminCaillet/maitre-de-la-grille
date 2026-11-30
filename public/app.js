@@ -15,6 +15,7 @@ const $ = s => document.querySelector(s), app = $("#app"), tip = $("#tip"), stag
 const esc = t => { const d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; };
 const NAME_RE = /^[\p{L}\p{N} _.\-]{2,16}$/u;
 const GL = webglOK();
+const LEVELS = [[1, "Facile"], [2, "Normal"], [3, "Difficile"]];
 
 // lien d'invitation /s/ABCD : on rejoint directement cette salle
 const inviteCode = (location.pathname.match(/^\/s\/([A-Za-z]{4})$/) || [])[1];
@@ -25,8 +26,8 @@ let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("sk
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
 // réglages d'affichage, propres à l'appareil
-let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", GL ? "high" : "2d");
-const use3D = () => GL && quality !== "2d";
+let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", "high") === "low" ? "low" : "high";
+const use3D = () => GL;
 document.documentElement.dataset.text = textSize;
 
 document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
@@ -166,7 +167,7 @@ function home() {
 
 // ================= plateau =================
 function leaveStage() {
-  document.body.classList.remove("inroom", "tvmode"); stageEl.hidden = true; tip.hidden = true;
+  document.body.classList.remove("inroom"); stageEl.hidden = true; tip.hidden = true;
   if (stage) { stage.destroy(); stage = null; }
 }
 function ensureStage() {
@@ -339,7 +340,8 @@ function room() {
   const spect = !S.isHost && S.mine < 0, O = S.opts || {};
   if (S.phase === "lobby") {
     const themeLine = S.cats.length === S.catCount ? "Tous les thèmes" : "Thèmes : " + S.cats.map(esc).join(", ");
-    const extras = [O.think !== 15 && O.think + " s pour répondre", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickCat && "thème au choix", O.rows < 7 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
+    const lvTxt = (S.levels || [1, 2, 3]).length < 3 ? "difficulté : " + S.levels.map(v => LEVELS[v - 1][1].toLowerCase()).join(" + ") : "";
+    const extras = [lvTxt, O.think !== 15 && O.think + " s pour répondre", O.auto && "pilote automatique", O.tiebreak && "départage", O.pickCat && "thème au choix", O.rows < 8 && O.rows + " rangées", O.priv && "salle privée"].filter(Boolean);
     h += `<div class="mid"><h2>${S.count} candidat${S.count > 1 ? "s" : ""} installé${S.count > 1 ? "s" : ""}</h2><p>${S.autoHost ? (S.startAt ? 'L’émission commence dans <b id="cd">20</b> s' : "Gégé attend " + Math.max(0, S.min - S.count) + " candidat" + (S.min - S.count > 1 ? "s" : "") + " de plus pour commencer.") + (S.mine < 0 ? " Touche une chaise libre pour t’installer." : "") : S.isHost ? "Minimum " + S.min + " pour commencer l’émission." : S.mine >= 0 ? "Tu es installé. Touche ton siège pour le quitter." : "Touche une chaise libre dans les gradins pour t’installer."}</p><p class="themes-line">${themeLine}${extras.length ? " · " + extras.join(" · ") : ""}</p></div>`;
     if (S.isHost) ctl = `<button class="btn ctl" data-a="start"${S.count < S.min ? " disabled" : ""}>Commencer l’émission</button>`;
     if (S.isOwner && S.count >= S.min) ctl = '<button class="btn ctl" data-a="start">Commencer maintenant</button>';
@@ -357,7 +359,7 @@ function room() {
     const q = S.q, rev = S.phase === "rev", mineS = S.mine >= 0 && S.seats[S.mine], can = !rev && mineS && mineS.h > 0;
     const picks = [0, 0, 0, 0]; if (rev) S.seats.forEach(s => { if (s && s.pick >= 0) picks[s.pick]++; });
     const total = picks.reduce((a, b) => a + b, 0);
-    h += `<span class="cat">${esc(q.cat)}</span><div class="qtext">${esc(q.text)}</div>`;
+    h += `<span class="cat">${esc(q.cat)}</span>${q.lvl ? `<span class="lvl" title="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}" aria-label="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}">${"★".repeat(q.lvl)}${"☆".repeat(3 - q.lvl)}</span>` : ""}<div class="qtext">${esc(q.text)}</div>`;
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
     h += '<div class="opts">' + q.opts.map((o, i) => {
       let c = "opt", icon = ""; if (rev) { if (i === q.correct) { c += " good"; icon = '<span class="ic" aria-label="bonne réponse">✓</span>'; } else if (i === S.myChoice) { c += " bad"; icon = '<span class="ic" aria-label="ta réponse, fausse">✗</span>'; } } else if (i === S.myChoice) { c += " sel"; icon = '<span class="ic" aria-label="ton choix">●</span>'; }
@@ -380,7 +382,7 @@ function room() {
     hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
     S.isHost && (S.phase === "wait" || (S.phase === "rev" && !S.winners.length && !O.auto)) && '<button class="chip" id="adbtn">Page de pub</button>',
-    (S.isHost || S.autoHost) && `<button class="chip" id="tvm">${document.body.classList.contains("tvmode") ? "Quitter écran TV" : "Écran TV"}</button>`,
+    canFull && `<button class="chip" id="tvm">${document.fullscreenElement || document.webkitFullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button>`,
     seated && `<button class="chip${panel === "emotes" ? " on" : ""}" data-p="emotes">Réagir</button>`,
     `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Réglages</button>`,
     '<button class="chip" id="quit">Quitter</button>',
@@ -402,7 +404,7 @@ function room() {
   $("#quit").onclick = () => { ss.set("code", null); location.href = "/" + location.search; };
   if ($("#report")) $("#report").onclick = () => { const note = prompt("Qu’est-ce qui ne va pas ? (facultatif)") || ""; send({ t: "report", note }); };
   if ($("#adbtn")) $("#adbtn").onclick = () => send({ t: "ad" });
-  if ($("#tvm")) $("#tvm").onclick = toggleTV;
+  if ($("#tvm")) $("#tvm").onclick = toggleFull;
   bindPanel();
   fillTip(); tickClock(); fitStage();
 }
@@ -418,8 +420,9 @@ function credits() {
 }
 function panelHTML(hostLobby, seated) {
   if (panel === "themes" && hostLobby) {
-    const sel = new Set(S.cats), nq = S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0);
+    const sel = new Set(S.cats), nq = S.poolSize != null ? S.poolSize : S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0), lv = new Set(S.levels || [1, 2, 3]);
     return `<div class="sheet" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
+      <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
       <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button></div>
       <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div>
       <p class="note">Il faut au moins un thème. Une question déjà posée ne revient pas de la soirée.</p></div>`;
@@ -429,7 +432,7 @@ function panelHTML(hostLobby, seated) {
     const tog = (k, label, help) => `<label class="tog"><input type="checkbox" data-t="${k}"${O[k] ? " checked" : ""}><span><b>${label}</b><small>${help}</small></span></label>`;
     return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span>tout est désactivé par défaut</span></div>
       <p class="lab">Temps de réponse</p><div class="segs">${seg("think", [10, 15, 20], " s")}</div>
-      <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 7], "")}</div>
+      <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 8], "")}</div>
       ${S.autoHost ? "" : tog("auto", "Pilote automatique", "La question suivante se lance seule 8 s après la réponse.")}
       ${S.autoHost ? "" : tog("pickCat", "Thème au choix", "Avant chaque question, tu choisis entre 3 thèmes tirés au sort.")}
       ${tog("tiebreak", "Départage", "Si tous les derniers tombent en même temps, ils repartent avec 1 cœur.")}
@@ -457,7 +460,7 @@ function panelHTML(hostLobby, seated) {
       <label class="lab" for="vm">Musique${A.nowPlaying() ? ` <small>· ♪ ${esc(A.nowPlaying())}</small>` : ""}</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
       <label class="lab" for="vs">Effets</label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}">
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
-      ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère"], ["2d", "2D"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
+      ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
       <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div>      <p class="note">Raccourcis : A, B, C, D (ou 1 à 4) pour répondre${S.isHost ? ", Espace pour l’action principale" : ""}.</p></div>`;
   }
@@ -471,6 +474,11 @@ function bindPanel() {
   };
   const pushCats = c => { if (c.length) { sfx("click"); send({ t: "cats", cats: c }); } else showToast("Garde au moins un thème."); };
   app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => pushCats(b.dataset.q === "all" ? S.allCats.map(c => c.name) : PRESET[b.dataset.q].filter(n => S.allCats.some(c => c.name === n))));
+  app.querySelectorAll("[data-lv]").forEach(b => b.onclick = () => { // au moins un niveau reste coché
+    const cur = new Set(S.levels || [1, 2, 3]), v = +b.dataset.lv; cur.has(v) ? cur.delete(v) : cur.add(v);
+    if (!cur.size) return showToast("Garde au moins un niveau de difficulté.");
+    sfx("click"); send({ t: "levels", levels: [...cur] });
+  });
   app.querySelectorAll("[data-cat]").forEach(i => { if (i.type === "checkbox") i.onchange = () => pushCats([...app.querySelectorAll("input[data-cat]:checked")].map(x => x.dataset.cat)); });
   app.querySelectorAll("[data-o]").forEach(b => b.onclick = () => send({ t: "opts", opts: { [b.dataset.o]: +b.dataset.v } }));
   app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "bots", n: isNaN(+b.dataset.b) ? b.dataset.b : +b.dataset.b }); });
@@ -495,12 +503,16 @@ async function drawQR(url) {
     const el = $("#qr"); if (el) el.innerHTML = qrCache.get(url);
   } catch { const el = $("#qr"); if (el) el.textContent = "QR indisponible"; }
 }
-function toggleTV() {
-  const on = !document.body.classList.contains("tvmode");
-  document.body.classList.toggle("tvmode", on);
-  try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch {}
-  room();
+// plein écran (pour tout le monde) ; le bouton se met à jour aussi si on quitte avec la touche Échap
+const canFull = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+function toggleFull() {
+  const d = document, el = d.documentElement;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+    else (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  } catch {}
 }
+document.addEventListener("fullscreenchange", () => { if (screen === "room" && S) room(); });
 function answer(i) {
   if (!S || S.phase !== "q") return; const mineS = S.mine >= 0 && S.seats[S.mine];
   if (!mineS || mineS.h <= 0 || Date.now() + off > S.q.deadline) return;
