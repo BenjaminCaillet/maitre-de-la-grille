@@ -18,11 +18,22 @@
 <body>
 <h1>Voix de Gégé</h1>
 <p>Page d’écoute des répliques enregistrées. Clique pour écouter chaque variante.</p>
+<div id="voices"></div>
 <div id="list">Chargement…</div>
 <script>
 const LABEL = { welcome: "Accueil", countdown: "Compte à rebours", intro: "Ouverture de l’émission", go: "Début de question", allGood: "Tout le monde a juste", nobody: "Personne n’a trouvé", mixed: "Réponses partagées", eject: "Une éjection", ejectMany: "Plusieurs éjections", tie: "Départage", finale: "Finale", winner: "Gagnant", tieEnd: "Égalité finale", outro: "Fin d’émission", hello: "Présentation" };
 let cur = null;
-fetch("/voice/manifest.json").then(r => r.json()).then(m => {
+// comparaison de voix : un manifeste par voix essayée (manifest-<voix>.json), sinon le manifeste actif
+const VOICES = [["fr-CH-FabriceNeural", "Fabrice (homme, suisse)"], ["fr-CH-ArianeNeural", "Ariane (femme, suisse)"]];
+const bar = document.getElementById("voices");
+VOICES.forEach(([v, label], i) => { const b = document.createElement("button"); b.textContent = label; b.dataset.v = v; b.onclick = () => show(v); bar.append(b); });
+bar.append(document.createElement("hr"));
+function show(v) {
+  bar.querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  fetch("/voice/manifest-" + v + ".json").then(r => r.ok ? r.json() : fetch("/voice/manifest.json").then(x => x.json())).then(render, () => { document.getElementById("list").textContent = "Aucune voix générée pour l’instant."; });
+}
+show(VOICES[0][0]);
+function render(m) {
   const list = document.getElementById("list"); list.textContent = "";
   for (const [key, ids] of Object.entries(m.lines)) {
     const sec = document.createElement("section"), h = document.createElement("h2");
@@ -34,7 +45,7 @@ fetch("/voice/manifest.json").then(r => r.json()).then(m => {
     });
     list.append(sec);
   }
-}, () => { document.getElementById("list").textContent = "Aucune voix générée pour l’instant."; });
+}
 </script>
 </body>
 </html>
