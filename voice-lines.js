@@ -1,82 +1,101 @@
-// Répliques de Gégé, le présentateur automatique. Elles sont lues par une voix de synthèse neuronale
-// et enregistrées une fois pour toutes (scripts/voice-gen.js). Plusieurs variantes par moment, tirées au hasard.
-// Pas de pseudo dans les phrases : on ne les connaît pas à l'avance (ils s'affichent dans la bulle de Gégé).
+// Répliques de Gégé, le présentateur automatique. Utilisées pour ses bulles dans le jeu, pour le fichier
+// TEXTES-NARRATEUR.txt (à faire enregistrer par une vraie voix) et, si enregistrées, jouées au bon moment.
+// Plusieurs variantes par moment, tirées au hasard. Pas de pseudo dans les phrases : on ne les connaît pas à l'avance.
 const LINES = {
   welcome: [
-    "Bienvenue sur le plateau ! Installez-vous, on commence dès que la salle est prête.",
-    "Bonsoir bonsoir ! Prenez place dans les gradins, l’émission va bientôt commencer.",
-    "Ah, voilà du monde ! Installez-vous confortablement.",
+    "Entrez, entrez ! Les gradins sont chauds, les projecteurs aussi. Installez-vous, ça va bientôt commencer !",
+    "Ah, de la visite ! Choisissez votre fauteuil, essuyez vos lunettes et réveillez vos neurones !",
+    "Bienvenue au Roi du Gradin, l’émission où les fauteuils sont orange et les questions piquantes !",
   ],
   countdown: [
-    "Plus que vingt secondes avant le début de l’émission !",
-    "Attention, on démarre dans vingt secondes ! Derniers retardataires, dépêchez-vous !",
+    "Plus que vingt secondes ! Ceux qui hésitent encore, c’est maintenant ou jamais !",
+    "Attention, départ dans vingt secondes ! Ajustez vos pattes d’éph et accrochez-vous à vos sièges !",
   ],
   intro: [
-    "Mesdames et messieurs, bonsoir et bienvenue dans Le Roi du Gradin ! Trois cœurs chacun, quinze secondes par question. Un seul restera debout !",
-    "Bonsoir à tous et bienvenue dans Le Roi du Gradin ! Les règles sont simples : une erreur, un cœur en moins. À zéro, c’est l’éjection !",
-    "Bienvenue, bienvenue ! Ce soir, un seul d’entre vous repartira avec la couronne. Que le meilleur gagne !",
+    "Mesdames et messieurs, bonsoir ! Trois cœurs chacun, quinze secondes par question, et une seule couronne. Que le spectacle commence !",
+    "Bonsoir et bienvenue dans Le Roi du Gradin ! Une erreur, un cœur en moins. Trois erreurs, et c’est le grand saut hors du plateau !",
+    "Lumières, musique, candidats ! Bienvenue dans l’émission où seul le dernier debout repart avec la couronne !",
   ],
   go: [
-    "À vous de jouer !",
-    "Le chrono tourne !",
-    "Réfléchissez bien…",
-    "C’est parti !",
+    "Top chrono !",
+    "À vous de jouer, et pas de panique !",
+    "Le sablier est retourné !",
+    "Concentration maximale… c’est parti !",
   ],
   allGood: [
-    "Sans faute pour tout le monde, bravo !",
-    "Tout le monde a trouvé ! Impressionnant !",
-    "Quel public ! Cent pour cent de bonnes réponses !",
+    "Sans faute ! Je n’ai jamais vu un public aussi brillant !",
+    "Tout le monde a trouvé ! Je vais devoir corser les questions, moi !",
+    "Cent pour cent ! Vous avez triché, ou vous êtes tous des génies ?",
   ],
   nobody: [
-    "Aïe aïe aïe, personne n’a trouvé !",
-    "Oh là là, celle-là a piégé tout le monde !",
-    "Personne ! Elle était coriace, celle-là.",
+    "Personne ! Pas un seul ! Celle-là, je la garde pour mes dîners de famille.",
+    "Aïe aïe aïe… zéro bonne réponse. On va faire comme si de rien n’était.",
+    "Silence radio dans les gradins ! Elle était vicieuse, celle-là, je l’avoue.",
   ],
   mixed: [
-    "Bien joué pour ceux qui ont trouvé !",
-    "Certains ont eu le nez fin !",
-    "Les gradins sont partagés !",
+    "Bravo à ceux qui ont trouvé ! Pour les autres… il vous reste des cœurs, non ?",
+    "Les gradins sont coupés en deux ! Voilà qui promet pour la suite !",
+    "Certains ont eu le nez fin… et d’autres le nez dans le guidon !",
   ],
   eject: [
-    "Et un candidat quitte le plateau !",
-    "Éjection ! Merci d’avoir joué !",
-    "Ça fait mal… un candidat nous quitte !",
+    "Et hop ! Un candidat s’envole du plateau. Applaudissez bien fort pour son départ !",
+    "Éjection ! Le fauteuil est encore chaud, mais il est vide.",
+    "Un candidat nous quitte… on le regrettera au moins jusqu’à la prochaine question !",
   ],
   ejectMany: [
-    "Plusieurs candidats quittent le plateau d’un coup !",
-    "Hécatombe dans les gradins ! Plusieurs éjections !",
+    "Hécatombe ! Les fauteuils se vident à vue d’œil !",
+    "Plusieurs éjections d’un coup ! Je n’avais pas vu ça depuis 1974 !",
   ],
   tie: [
-    "Égalité parfaite ! On repart avec un cœur chacun !",
-    "Tout le monde tombe en même temps ? Pas question ! Un cœur chacun, et on continue !",
+    "Tout le monde tombe en même temps ? Ah non, pas sur mon plateau ! Un cœur chacun, et on continue !",
+    "Égalité parfaite ! Le règlement est formel : on relance la machine, avec un cœur chacun !",
   ],
   finale: [
-    "Plus que deux candidats… c’est la grande finale !",
-    "Nous voici en finale ! Que le meilleur gagne !",
+    "Plus que deux candidats… Les projecteurs se braquent sur eux : c’est la grande finale !",
+    "Nous y voilà, la finale ! Retenez votre souffle, ça va se jouer à un cheveu !",
   ],
   winner: [
-    "Et voici notre roi du gradin ! Bravo, bravo !",
-    "Mesdames et messieurs, applaudissez notre grand gagnant !",
-    "Il n’en reste qu’un ! Félicitations au roi du gradin !",
+    "Mesdames et messieurs, il n’en reste qu’un ! Voici notre roi du gradin !",
+    "Confettis, fanfare, et tonnerre d’applaudissements pour notre grand gagnant !",
+    "Couronne sur la tête et sourire jusqu’aux oreilles : bravo au nouveau roi du gradin !",
   ],
   tieEnd: [
-    "Incroyable, une égalité ! La couronne sera partagée !",
-    "Deux rois pour un seul gradin ! Bravo à nos gagnants !",
+    "Égalité ! Plusieurs rois pour un seul gradin… la couronne va devoir se partager !",
+    "Incroyable, ils tombent tous ensemble ! Ce soir, la couronne a plusieurs propriétaires. Bravo !",
   ],
   outro: [
-    "C’était Le Roi du Gradin ! À tout de suite pour une nouvelle émission !",
-    "Merci à tous ! On remet ça dans quelques instants !",
+    "C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !",
+    "Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !",
   ],
-  hello: ["Bonsoir, c’est Gégé ! Ravi de vous retrouver !"],
+  hello: ["Bonsoir, c’est Gégé ! Cravate ajustée, sourire réglé : je suis prêt pour l’émission !"],
 };
 
-// annonce du thème : une réplique par thème (et deux tournures différentes)
+// annonce du thème : deux répliques propres à chaque thème
+const ANN = {
+  "Suisse": ["Et maintenant, une question cent pour cent helvétique !", "Thème Suisse : sortez le couteau suisse, vous allez en avoir besoin !"],
+  "Montagnes & Alpes": ["On prend de l’altitude : thème montagnes et Alpes !", "Chaussez vos skis, direction les sommets !"],
+  "Géographie": ["Sortez vos boussoles, on part en géographie !", "Tour du monde express : thème géographie !"],
+  "Histoire": ["Remontons le temps : thème histoire !", "Dépoussiérez vos manuels, voici l’histoire !"],
+  "Sciences": ["Blouses blanches et lunettes de protection : c’est l’heure des sciences !", "Thème sciences : que les petits génies lèvent la main !"],
+  "Espace": ["Trois, deux, un… décollage pour l’espace !", "Enfilez vos combinaisons, on part dans les étoiles !"],
+  "Nature & animaux": ["Silence dans la savane : thème nature et animaux !", "Les bêtes sont lâchées : nature et animaux !"],
+  "Corps humain": ["Docteur, docteur ! Thème corps humain !", "Prenez votre pouls : on parle du corps humain !"],
+  "Langue française": ["Attention à l’orthographe : thème langue française !", "À vos dictionnaires : voici la langue française !"],
+  "Littérature": ["Ouvrez grand vos livres : thème littérature !", "Il était une fois… une question de littérature !"],
+  "Art": ["Pinceaux et chevalets : place à l’art !", "Vernissage surprise : thème art !"],
+  "Musique": ["Montez le son : c’est l’heure de la musique !", "Do, ré, mi… thème musique !"],
+  "Cinéma & séries": ["Silence, on tourne : thème cinéma et séries !", "Pop-corn en main, voici le cinéma !"],
+  "Jeux vidéo": ["Manettes en main : thème jeux vidéo !", "Insérez une pièce : on passe aux jeux vidéo !"],
+  "Sport": ["Échauffez-vous bien : voici le sport !", "Coup de sifflet : thème sport !"],
+  "Gastronomie": ["Mettez votre tablier : thème gastronomie !", "Ça sent bon sur le plateau : voici la gastronomie !"],
+  "Inventions": ["Eurêka ! Thème inventions !", "Place aux génies du bricolage : voici les inventions !"],
+  "Mythologie": ["Les dieux nous regardent : thème mythologie !", "Attention aux monstres : on passe à la mythologie !"],
+  "Maths & logique": ["Calculatrices interdites : thème maths et logique !", "Musclez vos neurones : voici maths et logique !"],
+  "Culture générale": ["Un peu de tout, beaucoup de pièges : culture générale !", "Thème culture générale : tout peut arriver !"],
+};
 function announceLines(categories) {
   const o = {};
-  for (const c of categories) {
-    const spoken = c.replace(/&/g, "et");
-    o["ann:" + c] = [`Et maintenant… ${spoken} !`, `Thème suivant : ${spoken} !`];
-  }
+  for (const c of categories) o["ann:" + c] = ANN[c] || [`Et maintenant… ${c.replace(/&/g, "et")} !`, `Thème suivant : ${c.replace(/&/g, "et")} !`];
   return o;
 }
 

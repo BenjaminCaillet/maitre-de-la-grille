@@ -2,7 +2,7 @@ require("dotenv").config();
 const http = require("http"), crypto = require("crypto"), path = require("path");
 const express = require("express"), { WebSocketServer } = require("ws");
 const QS = require("./questions");
-const { revealText } = require("./voice-lines");
+const { revealText, LINES, announceLines } = require("./voice-lines");
 // voix de Gégé : fichiers générés par scripts/voice-gen.js (absents tant que la génération n a pas été faite)
 const VOICE = (() => { try { const m = JSON.parse(require("fs").readFileSync(path.join(__dirname, "public", "voice", "manifest.json"), "utf8")); return { name: m.voice, has: new Set(m.q) }; } catch { return null; } })();
 const vid = t => crypto.createHash("sha1").update(VOICE.name + "|" + t).digest("hex").slice(0, 12);
@@ -70,6 +70,8 @@ app.get("/api/me", (req, res) => { const s = verify(tokenOf(req)); if (!s) retur
 
 // ---- statistiques anonymes : taux de réussite par question (en mémoire, remis à zéro au redémarrage) ----
 const STAT = QS.map(() => ({ asked: 0, ok: 0 }));
+// répliques de Gégé (bulles du présentateur automatique) : un seul texte, partagé avec le script d'enregistrement
+app.get("/api/lines", (req, res) => res.json({ ...LINES, ...announceLines([...new Set(QS.map(q => q[0]))]) }));
 app.get("/api/stats", (req, res) => {
   const rows = QS.map((q, i) => ({ cat: q[0], q: q[1], ...STAT[i], rate: STAT[i].asked ? Math.round(STAT[i].ok * 100 / STAT[i].asked) : null })).filter(r => r.asked);
   rows.sort((a, b) => a.rate - b.rate);

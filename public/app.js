@@ -257,33 +257,35 @@ function say(text, delay = 0, spoken, clips) {
   }, delay);
 }
 const nameList = a => a.length <= 1 ? a.join("") : a.slice(0, -1).join(", ") + " et " + a[a.length - 1];
+// textes des répliques (voice-lines.js côté serveur) : mêmes phrases que le script d'enregistrement
+let TXT = {};
+fetch("/api/lines").then(r => r.json()).then(j => { TXT = j; }, () => {});
+const line = (key, fallback) => { const v = TXT[key]; return v && v.length ? v[Math.floor(Math.random() * v.length)] : fallback; };
+
 function speakFor(prev, S) {
-  const host = S.host.name;
-  if (prev.phase === "lobby" && S.phase === "lobby" && !prev.startAt && S.startAt) say("Plus que vingt secondes avant le début de l’émission !", 0, null, [lineClip("countdown")]);
-  if (prev.phase === "lobby" && S.phase === "wait") say(`Bonsoir et bienvenue dans Le Roi du Gradin ! Ce soir, ${S.count} candidats, trois cœurs chacun. Que le meilleur reste debout !`, 600, null, [lineClip("intro")]);
+  if (prev.phase === "lobby" && S.phase === "lobby" && !prev.startAt && S.startAt) say(line("countdown", "Plus que vingt secondes !"), 0, null, [lineClip("countdown")]);
+  if (prev.phase === "lobby" && S.phase === "wait") say(line("intro", "Bonsoir et bienvenue dans Le Roi du Gradin !"), 600, null, [lineClip("intro")]);
   if (prev.phase !== "ann" && S.phase === "ann") {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
-    say(`Et maintenant… ${S.ann.cat} !`, 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]);
+    const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`);
+    say(finale ? line("finale", "C’est la finale !") + " " + ann : ann, 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]);
   }
   if (prev.phase !== "q" && S.phase === "q") {
-    if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question
-    else say(pick(["À vous de jouer !", "Le chrono tourne !", "Réfléchissez bien…", "C’est parti !"]), 0, S.q.text, [lineClip("go")]);
+    if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question (si enregistrée)
+    else say(line("go", "À vous de jouer !"), 0, S.q.text, [lineClip("go")]);
   }
-  if (S.phase === "q" && S.q.vr) A.preloadClip(qClip(S.q.vr));
   if (prev.phase === "q" && S.phase === "rev") {
     const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = before.filter(s => !s.lost).length;
     const out = S.seats.filter(s => s && s.lost && s.h <= 0).map(s => s.name);
-    let t = "La bonne réponse était : " + S.q.opts[S.q.correct] + ". ", comment = "mixed";
-    if (S.tie) { t += " Égalité parfaite : on repart avec un cœur chacun !"; comment = "tie"; }
-    else if (out.length) { t += " " + nameList(out) + (out.length > 1 ? " quittent" : " quitte") + " le plateau !"; comment = out.length > 1 ? "ejectMany" : "eject"; }
-    else if (!ok) { t += "Personne n’a trouvé !"; comment = "nobody"; }
-    else if (ok === before.length) { t += "Tout le monde a juste, bravo !"; comment = "allGood"; }
+    const comment = S.tie ? "tie" : out.length ? (out.length > 1 ? "ejectMany" : "eject") : !ok ? "nobody" : ok === before.length ? "allGood" : "mixed";
+    let t = "La bonne réponse était : " + S.q.opts[S.q.correct] + ". " + line(comment, "");
+    if (out.length && !S.tie) t += " (" + nameList(out.slice(0, 4)) + (out.length > 4 ? "…" : "") + ")"; // les pseudos s'affichent, ils ne sont pas prononcés
     say(t, 500, null, [qClip(S.q.vr), lineClip(comment)]);
   }
   if (prev.phase !== "end" && S.phase === "end") {
     const w = S.winners.map(x => x.name);
-    say(w.length > 1 ? `Égalité ! ${nameList(w)} se partagent la couronne !` : `${w[0]} est le roi du gradin ! Bravo !${S.autoHost ? " C’était " + host + ", à tout de suite pour une nouvelle émission !" : ""}`, 800,
+    say((w.length > 1 ? line("tieEnd", "Égalité !") : line("winner", "Bravo !")) + " (" + nameList(w.slice(0, 4)) + ")", 800,
       null, [lineClip(w.length > 1 ? "tieEnd" : "winner"), S.autoHost ? lineClip("outro") : null]);
   }
 }
@@ -292,7 +294,7 @@ function speakFor(prev, S) {
 function react(prev, S) {
   A.music(S.phase === "q" ? "think" : "lobby");
   A.crowd(S.phase === "lobby" || S.phase === "wait" || S.phase === "end");
-  if (!prev || prev.code !== S.code) return;
+  if (!prev || prev.code !== S.code) { if (S.autoHost && S.phase === "lobby") say(line("welcome", "Bienvenue sur le plateau !"), 1200, null, [lineClip("welcome")]); return; }
   speakFor(prev, S);
   const prevIds = new Set(prev.seats.filter(Boolean).map(s => s.id));
   if (S.phase === "lobby" && S.seats.some(s => s && !prevIds.has(s.id))) sfx("sit");

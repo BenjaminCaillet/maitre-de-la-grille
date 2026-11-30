@@ -17,72 +17,72 @@ COMMENT ENREGISTRER
 ------------------------------------------------------------
 
 ▸ ACCUEIL — Quand des candidats arrivent dans la salle d’attente. Ton accueillant, détendu.
-  [welcome-1]  Bienvenue sur le plateau ! Installez-vous, on commence dès que la salle est prête.
-  [welcome-2]  Bonsoir bonsoir ! Prenez place dans les gradins, l’émission va bientôt commencer.
-  [welcome-3]  Ah, voilà du monde ! Installez-vous confortablement.
+  [welcome-1]  Entrez, entrez ! Les gradins sont chauds, les projecteurs aussi. Installez-vous, ça va bientôt commencer !
+  [welcome-2]  Ah, de la visite ! Choisissez votre fauteuil, essuyez vos lunettes et réveillez vos neurones !
+  [welcome-3]  Bienvenue au Roi du Gradin, l’émission où les fauteuils sont orange et les questions piquantes !
 
 ▸ COMPTE À REBOURS — Quand assez de joueurs sont installés : l’émission démarre dans 20 secondes. Ton pressant, enjoué.
-  [countdown-1]  Plus que vingt secondes avant le début de l’émission !
-  [countdown-2]  Attention, on démarre dans vingt secondes ! Derniers retardataires, dépêchez-vous !
+  [countdown-1]  Plus que vingt secondes ! Ceux qui hésitent encore, c’est maintenant ou jamais !
+  [countdown-2]  Attention, départ dans vingt secondes ! Ajustez vos pattes d’éph et accrochez-vous à vos sièges !
 
 ▸ OUVERTURE DE L’ÉMISSION — Ouverture de l’émission, sur la musique du générique. LE moment showman : grand sourire, énergie maximale.
-  [intro-1]  Mesdames et messieurs, bonsoir et bienvenue dans Le Roi du Gradin ! Trois cœurs chacun, quinze secondes par question. Un seul restera debout !
-  [intro-2]  Bonsoir à tous et bienvenue dans Le Roi du Gradin ! Les règles sont simples : une erreur, un cœur en moins. À zéro, c’est l’éjection !
-  [intro-3]  Bienvenue, bienvenue ! Ce soir, un seul d’entre vous repartira avec la couronne. Que le meilleur gagne !
+  [intro-1]  Mesdames et messieurs, bonsoir ! Trois cœurs chacun, quinze secondes par question, et une seule couronne. Que le spectacle commence !
+  [intro-2]  Bonsoir et bienvenue dans Le Roi du Gradin ! Une erreur, un cœur en moins. Trois erreurs, et c’est le grand saut hors du plateau !
+  [intro-3]  Lumières, musique, candidats ! Bienvenue dans l’émission où seul le dernier debout repart avec la couronne !
 
 ▸ DÉBUT DE QUESTION — Juste quand la question apparaît. Court, dynamique.
-  [go-1]  À vous de jouer !
-  [go-2]  Le chrono tourne !
-  [go-3]  Réfléchissez bien…
-  [go-4]  C’est parti !
+  [go-1]  Top chrono !
+  [go-2]  À vous de jouer, et pas de panique !
+  [go-3]  Le sablier est retourné !
+  [go-4]  Concentration maximale… c’est parti !
 
 ▸ TOUT LE MONDE A JUSTE — Tous les candidats ont trouvé la bonne réponse. Admiratif.
-  [allgood-1]  Sans faute pour tout le monde, bravo !
-  [allgood-2]  Tout le monde a trouvé ! Impressionnant !
-  [allgood-3]  Quel public ! Cent pour cent de bonnes réponses !
+  [allgood-1]  Sans faute ! Je n’ai jamais vu un public aussi brillant !
+  [allgood-2]  Tout le monde a trouvé ! Je vais devoir corser les questions, moi !
+  [allgood-3]  Cent pour cent ! Vous avez triché, ou vous êtes tous des génies ?
 
 ▸ PERSONNE N’A TROUVÉ — Personne n’a trouvé. Faussement dramatique, amusé.
-  [nobody-1]  Aïe aïe aïe, personne n’a trouvé !
-  [nobody-2]  Oh là là, celle-là a piégé tout le monde !
-  [nobody-3]  Personne ! Elle était coriace, celle-là.
+  [nobody-1]  Personne ! Pas un seul ! Celle-là, je la garde pour mes dîners de famille.
+  [nobody-2]  Aïe aïe aïe… zéro bonne réponse. On va faire comme si de rien n’était.
+  [nobody-3]  Silence radio dans les gradins ! Elle était vicieuse, celle-là, je l’avoue.
 
 ▸ RÉPONSES PARTAGÉES — Certains ont trouvé, d’autres non. Neutre, encourageant.
-  [mixed-1]  Bien joué pour ceux qui ont trouvé !
-  [mixed-2]  Certains ont eu le nez fin !
-  [mixed-3]  Les gradins sont partagés !
+  [mixed-1]  Bravo à ceux qui ont trouvé ! Pour les autres… il vous reste des cœurs, non ?
+  [mixed-2]  Les gradins sont coupés en deux ! Voilà qui promet pour la suite !
+  [mixed-3]  Certains ont eu le nez fin… et d’autres le nez dans le guidon !
 
 ▸ UNE ÉJECTION — Un candidat perd son dernier cœur et quitte le plateau. Mi-dramatique, mi-rigolo.
-  [eject-1]  Et un candidat quitte le plateau !
-  [eject-2]  Éjection ! Merci d’avoir joué !
-  [eject-3]  Ça fait mal… un candidat nous quitte !
+  [eject-1]  Et hop ! Un candidat s’envole du plateau. Applaudissez bien fort pour son départ !
+  [eject-2]  Éjection ! Le fauteuil est encore chaud, mais il est vide.
+  [eject-3]  Un candidat nous quitte… on le regrettera au moins jusqu’à la prochaine question !
 
 ▸ PLUSIEURS ÉJECTIONS — Plusieurs candidats éjectés d’un coup. Dramatique.
-  [ejectmany-1]  Plusieurs candidats quittent le plateau d’un coup !
-  [ejectmany-2]  Hécatombe dans les gradins ! Plusieurs éjections !
+  [ejectmany-1]  Hécatombe ! Les fauteuils se vident à vue d’œil !
+  [ejectmany-2]  Plusieurs éjections d’un coup ! Je n’avais pas vu ça depuis 1974 !
 
 ▸ DÉPARTAGE — Tout le monde tombe en même temps, on repart avec un cœur. Surpris, relance le suspense.
-  [tie-1]  Égalité parfaite ! On repart avec un cœur chacun !
-  [tie-2]  Tout le monde tombe en même temps ? Pas question ! Un cœur chacun, et on continue !
+  [tie-1]  Tout le monde tombe en même temps ? Ah non, pas sur mon plateau ! Un cœur chacun, et on continue !
+  [tie-2]  Égalité parfaite ! Le règlement est formel : on relance la machine, avec un cœur chacun !
 
 ▸ FINALE — Il ne reste que deux candidats. Suspense, voix qui monte.
-  [finale-1]  Plus que deux candidats… c’est la grande finale !
-  [finale-2]  Nous voici en finale ! Que le meilleur gagne !
+  [finale-1]  Plus que deux candidats… Les projecteurs se braquent sur eux : c’est la grande finale !
+  [finale-2]  Nous y voilà, la finale ! Retenez votre souffle, ça va se jouer à un cheveu !
 
 ▸ LE GAGNANT — Annonce du gagnant. Explosion de joie, comme à la télé.
-  [winner-1]  Et voici notre roi du gradin ! Bravo, bravo !
-  [winner-2]  Mesdames et messieurs, applaudissez notre grand gagnant !
-  [winner-3]  Il n’en reste qu’un ! Félicitations au roi du gradin !
+  [winner-1]  Mesdames et messieurs, il n’en reste qu’un ! Voici notre roi du gradin !
+  [winner-2]  Confettis, fanfare, et tonnerre d’applaudissements pour notre grand gagnant !
+  [winner-3]  Couronne sur la tête et sourire jusqu’aux oreilles : bravo au nouveau roi du gradin !
 
 ▸ ÉGALITÉ FINALE — Fin de l’émission sur une égalité. Joyeux, étonné.
-  [tieend-1]  Incroyable, une égalité ! La couronne sera partagée !
-  [tieend-2]  Deux rois pour un seul gradin ! Bravo à nos gagnants !
+  [tieend-1]  Égalité ! Plusieurs rois pour un seul gradin… la couronne va devoir se partager !
+  [tieend-2]  Incroyable, ils tombent tous ensemble ! Ce soir, la couronne a plusieurs propriétaires. Bravo !
 
 ▸ FIN D’ÉMISSION — Après le générique de fin, avant une nouvelle émission. Chaleureux.
-  [outro-1]  C’était Le Roi du Gradin ! À tout de suite pour une nouvelle émission !
-  [outro-2]  Merci à tous ! On remet ça dans quelques instants !
+  [outro-1]  C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !
+  [outro-2]  Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !
 
 ▸ PRÉSENTATION — Petite phrase de présentation (sert de test dans les réglages). Sympathique.
-  [hello-1]  Bonsoir, c’est Gégé ! Ravi de vous retrouver !
+  [hello-1]  Bonsoir, c’est Gégé ! Cravate ajustée, sourire réglé : je suis prêt pour l’émission !
 
 
 2. ANNONCES DES THÈMES (avant chaque question)
@@ -90,84 +90,84 @@ COMMENT ENREGISTRER
 Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
 
 ▸ Suisse
-  [ann-suisse-1]  Et maintenant… Suisse !
-  [ann-suisse-2]  Thème suivant : Suisse !
+  [ann-suisse-1]  Et maintenant, une question cent pour cent helvétique !
+  [ann-suisse-2]  Thème Suisse : sortez le couteau suisse, vous allez en avoir besoin !
 
 ▸ Montagnes & Alpes
-  [ann-montagnes-et-alpes-1]  Et maintenant… Montagnes et Alpes !
-  [ann-montagnes-et-alpes-2]  Thème suivant : Montagnes et Alpes !
+  [ann-montagnes-et-alpes-1]  On prend de l’altitude : thème montagnes et Alpes !
+  [ann-montagnes-et-alpes-2]  Chaussez vos skis, direction les sommets !
 
 ▸ Géographie
-  [ann-geographie-1]  Et maintenant… Géographie !
-  [ann-geographie-2]  Thème suivant : Géographie !
+  [ann-geographie-1]  Sortez vos boussoles, on part en géographie !
+  [ann-geographie-2]  Tour du monde express : thème géographie !
 
 ▸ Histoire
-  [ann-histoire-1]  Et maintenant… Histoire !
-  [ann-histoire-2]  Thème suivant : Histoire !
+  [ann-histoire-1]  Remontons le temps : thème histoire !
+  [ann-histoire-2]  Dépoussiérez vos manuels, voici l’histoire !
 
 ▸ Sciences
-  [ann-sciences-1]  Et maintenant… Sciences !
-  [ann-sciences-2]  Thème suivant : Sciences !
+  [ann-sciences-1]  Blouses blanches et lunettes de protection : c’est l’heure des sciences !
+  [ann-sciences-2]  Thème sciences : que les petits génies lèvent la main !
 
 ▸ Espace
-  [ann-espace-1]  Et maintenant… Espace !
-  [ann-espace-2]  Thème suivant : Espace !
+  [ann-espace-1]  Trois, deux, un… décollage pour l’espace !
+  [ann-espace-2]  Enfilez vos combinaisons, on part dans les étoiles !
 
 ▸ Nature & animaux
-  [ann-nature-et-animaux-1]  Et maintenant… Nature et animaux !
-  [ann-nature-et-animaux-2]  Thème suivant : Nature et animaux !
+  [ann-nature-et-animaux-1]  Silence dans la savane : thème nature et animaux !
+  [ann-nature-et-animaux-2]  Les bêtes sont lâchées : nature et animaux !
 
 ▸ Corps humain
-  [ann-corps-humain-1]  Et maintenant… Corps humain !
-  [ann-corps-humain-2]  Thème suivant : Corps humain !
+  [ann-corps-humain-1]  Docteur, docteur ! Thème corps humain !
+  [ann-corps-humain-2]  Prenez votre pouls : on parle du corps humain !
 
 ▸ Langue française
-  [ann-langue-francaise-1]  Et maintenant… Langue française !
-  [ann-langue-francaise-2]  Thème suivant : Langue française !
+  [ann-langue-francaise-1]  Attention à l’orthographe : thème langue française !
+  [ann-langue-francaise-2]  À vos dictionnaires : voici la langue française !
 
 ▸ Littérature
-  [ann-litterature-1]  Et maintenant… Littérature !
-  [ann-litterature-2]  Thème suivant : Littérature !
+  [ann-litterature-1]  Ouvrez grand vos livres : thème littérature !
+  [ann-litterature-2]  Il était une fois… une question de littérature !
 
 ▸ Art
-  [ann-art-1]  Et maintenant… Art !
-  [ann-art-2]  Thème suivant : Art !
+  [ann-art-1]  Pinceaux et chevalets : place à l’art !
+  [ann-art-2]  Vernissage surprise : thème art !
 
 ▸ Musique
-  [ann-musique-1]  Et maintenant… Musique !
-  [ann-musique-2]  Thème suivant : Musique !
+  [ann-musique-1]  Montez le son : c’est l’heure de la musique !
+  [ann-musique-2]  Do, ré, mi… thème musique !
 
 ▸ Cinéma & séries
-  [ann-cinema-et-series-1]  Et maintenant… Cinéma et séries !
-  [ann-cinema-et-series-2]  Thème suivant : Cinéma et séries !
+  [ann-cinema-et-series-1]  Silence, on tourne : thème cinéma et séries !
+  [ann-cinema-et-series-2]  Pop-corn en main, voici le cinéma !
 
 ▸ Jeux vidéo
-  [ann-jeux-video-1]  Et maintenant… Jeux vidéo !
-  [ann-jeux-video-2]  Thème suivant : Jeux vidéo !
+  [ann-jeux-video-1]  Manettes en main : thème jeux vidéo !
+  [ann-jeux-video-2]  Insérez une pièce : on passe aux jeux vidéo !
 
 ▸ Sport
-  [ann-sport-1]  Et maintenant… Sport !
-  [ann-sport-2]  Thème suivant : Sport !
+  [ann-sport-1]  Échauffez-vous bien : voici le sport !
+  [ann-sport-2]  Coup de sifflet : thème sport !
 
 ▸ Gastronomie
-  [ann-gastronomie-1]  Et maintenant… Gastronomie !
-  [ann-gastronomie-2]  Thème suivant : Gastronomie !
+  [ann-gastronomie-1]  Mettez votre tablier : thème gastronomie !
+  [ann-gastronomie-2]  Ça sent bon sur le plateau : voici la gastronomie !
 
 ▸ Inventions
-  [ann-inventions-1]  Et maintenant… Inventions !
-  [ann-inventions-2]  Thème suivant : Inventions !
+  [ann-inventions-1]  Eurêka ! Thème inventions !
+  [ann-inventions-2]  Place aux génies du bricolage : voici les inventions !
 
 ▸ Mythologie
-  [ann-mythologie-1]  Et maintenant… Mythologie !
-  [ann-mythologie-2]  Thème suivant : Mythologie !
+  [ann-mythologie-1]  Les dieux nous regardent : thème mythologie !
+  [ann-mythologie-2]  Attention aux monstres : on passe à la mythologie !
 
 ▸ Maths & logique
-  [ann-maths-et-logique-1]  Et maintenant… Maths et logique !
-  [ann-maths-et-logique-2]  Thème suivant : Maths et logique !
+  [ann-maths-et-logique-1]  Calculatrices interdites : thème maths et logique !
+  [ann-maths-et-logique-2]  Musclez vos neurones : voici maths et logique !
 
 ▸ Culture générale
-  [ann-culture-generale-1]  Et maintenant… Culture générale !
-  [ann-culture-generale-2]  Thème suivant : Culture générale !
+  [ann-culture-generale-1]  Un peu de tout, beaucoup de pièges : culture générale !
+  [ann-culture-generale-2]  Thème culture générale : tout peut arriver !
 
 
 3. FACULTATIF : LES QUESTIONS
