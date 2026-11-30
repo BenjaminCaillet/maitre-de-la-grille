@@ -357,7 +357,6 @@ function react(prev, S) {
     const mine = S.mine >= 0 && S.seats[S.mine];
     if (mine && !mine.skip) setTimeout(() => sfx(mine.lost ? "bad" : "good"), 400);
     if (mine && mine.bonus) setTimeout(() => { sfx("pick"); showToast("+1 cœur : trois bonnes réponses d’affilée !"); }, 1200);
-    if (S.q.fastest && S.q.fastest.seat === S.mine) setTimeout(() => showToast("Tu as été le plus rapide à trouver !"), 1600);
     if (S.seats.some(s => s && s.lost && s.h <= 0)) setTimeout(() => sfx("eject"), 1300);
     if (S.tie) showToast("Tout le monde est tombé en même temps : départage, chacun repart avec 1 cœur !");
   }
@@ -448,7 +447,6 @@ function room() {
         mineS && mineS.bonus && '<p class="fast">+1 cœur : trois bonnes réponses d’affilée !</p>',
         mineS && S.maxQ && `<p class="fast">Ton score : <b>${mineS.score} pts</b>${mineS.gain ? " (+" + mineS.gain + ")" : ""}</p>`,
         q.fact && `<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.fact)}</p>`,
-        '<button class="linkish report" id="report">Signaler une erreur dans cette question</button>',
         S.paused ? '<p class="nx"><b>Émission en pause</b></p>' : S.nextAt && `<p class="nx">Question suivante dans <b id="nx"></b> s</p>`,
       ].filter(Boolean).join("");
       h += `<div class="after">${before.length ? meter(Math.round(ok * 100 / before.length)) : ""}<div>${lines}</div></div>` + nextThemeHTML();
