@@ -539,7 +539,7 @@ function credits() {
 function panelHTML(hostLobby, seated) {
   if (panel === "themes" && hostLobby) {
     const sel = new Set(S.cats), nq = S.poolSize != null ? S.poolSize : S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0), lv = new Set(S.levels || [1, 2, 3]);
-    return `<div class="sheet" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
+    return `<div class="sheet left" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
       <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button></div>
       <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div></div>`;
@@ -548,7 +548,7 @@ function panelHTML(hostLobby, seated) {
     const O = S.opts, seg = (k, vals, unit) => vals.map(v => `<button class="seg${O[k] === v ? " on" : ""}" data-o="${k}" data-v="${v}">${v}${unit}</button>`).join("");
     const tog = (k, label, help) => `<label class="tog"><input type="checkbox" data-t="${k}"${O[k] ? " checked" : ""}><span><b>${label}</b><small>${help}</small></span></label>`;
     const teamSeg = [[0, "Sans"], [2, "2"], [3, "3"], [4, "4"]].map(([v, l]) => `<button class="seg${(O.teams || 0) === v ? " on" : ""}" data-o="teams" data-v="${v}">${l}</button>`).join("");
-    return `<div class="sheet" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span></span></div>
+    return `<div class="sheet left" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span></span></div>
       <p class="lab">Temps de réponse</p><div class="segs">${seg("think", [10, 15, 20], " s")}</div>
       <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 8], "")}</div>
       <p class="lab">Équipes <small>· chaque candidat choisit la sienne dans le hall</small></p><div class="segs">${teamSeg}</div>
@@ -567,13 +567,13 @@ function panelHTML(hostLobby, seated) {
   }
   if (panel === "bots" && hostLobby) {
     const nb = S.seats.filter(s => s && s.bot).length, free = S.openSeats - S.count;
-    return `<div class="sheet small-sheet" role="dialog" aria-label="Bots"><div class="th-head"><b>Bots de test</b><span>${nb} bot${nb > 1 ? "s" : ""}</span></div>
+    return `<div class="sheet small-sheet left" role="dialog" aria-label="Bots"><div class="th-head"><b>Bots de test</b><span>${nb} bot${nb > 1 ? "s" : ""}</span></div>
       <div class="emos"><button class="chip" data-b="5"${free ? "" : " disabled"}>+ 5 bots</button><button class="chip" data-b="20"${free ? "" : " disabled"}>+ 20 bots</button>
       <button class="chip" data-b="fill"${free ? "" : " disabled"}>Remplir (${free})</button><button class="chip" data-b="clear"${nb ? "" : " disabled"}>Retirer les bots</button></div></div>`;
   }
   if (panel === "invite" && (S.isHost || S.autoHost)) {
     const url = location.origin + "/s/" + S.code;
-    return `<div class="sheet invite" role="dialog" aria-label="Inviter"><div class="th-head"><b>Inviter des candidats</b><span>${esc(S.code)}</span></div>
+    return `<div class="sheet invite left" role="dialog" aria-label="Inviter"><div class="th-head"><b>Inviter des candidats</b><span>${esc(S.code)}</span></div>
       <div class="inv"><div id="qr" class="qr"></div><div><p class="url">${esc(url)}</p><button class="btn ghost small" id="copy">Copier le lien</button></div></div></div>`;
   }
   if (panel === "emotes" && seated) {
