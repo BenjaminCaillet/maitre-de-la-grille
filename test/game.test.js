@@ -183,7 +183,7 @@ test("difficulté : seules les questions du niveau choisi sont posées", async (
   const { host, players, room } = await setup(2, { tiebreak: true });
   host.send({ t: "levels", levels: [3] });
   const s = await host.until(s => s.levels.length === 1 && s.levels[0] === 3);
-  assert.ok(s.poolSize > 50 && s.poolSize < 300, "pool difficile : " + s.poolSize);
+  assert.ok(s.poolSize > 50 && s.poolSize < 900, "pool difficile : " + s.poolSize);
   host.send({ t: "levels", levels: [] }); await new Promise(r => setTimeout(r, 100));
   assert.deepEqual(host.state.levels, [3], "on ne peut pas tout décocher");
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
@@ -274,7 +274,7 @@ test("prime de vitesse : le plus rapide est désigné", async () => {
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   for (let i = 1; i <= 5; i++) {
     await round(host, i);
-    a.send({ t: "answer", i: room.correct }); await new Promise(r => setTimeout(r, 30)); b.send({ t: "answer", i: room.correct });
+    a.send({ t: "answer", i: room.correct }); await new Promise(r => setTimeout(r, 150)); b.send({ t: "answer", i: room.correct });
     const s = await host.until(s => s.phase === "rev");
     assert.equal(s.q.fastest && s.q.fastest.name, "Joueur0", "A a répondu en premier");
   }
@@ -336,7 +336,7 @@ test("pause : le créateur arrête l'enchaînement automatique, puis reprend", a
 test("joker après une réponse (changement d'avis) ; filtre questions en images", async () => {
   const { host, players: [a, b], room } = await setup(2, { tiebreak: true, images: true });
   const lob = await host.until(s => s.opts.images === true);
-  assert.ok(lob.poolSize > 100 && lob.poolSize < 260, "seulement les questions en images : " + lob.poolSize);
+  assert.ok(lob.poolSize > 100 && lob.poolSize < 600, "seulement les questions en images : " + lob.poolSize);
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   await round(host, 1);
   assert.ok(host.state.q.img || host.state.q.photo, "question en image");

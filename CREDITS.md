@@ -104,6 +104,56 @@ Questions en images des thèmes Art et Monuments. Fichiers dans public/img/q/, t
 | pont-charles.jpg | Le pont Charles | DXR (CC BY-SA 4.0) |
 | chutes-rhin.jpg | Les chutes du Rhin | Ymblanter (CC BY-SA 4.0) |
 | empire-state.jpg | L’Empire State Building | Daniel Schwen (CC BY-SA 4.0) |
+| capitole.jpg | Le Capitole des États-Unis | Noclip (domaine public) |
+| maison-blanche.jpg | La Maison-Blanche | Nishkid64 (domaine public) |
+| lincoln-memorial.jpg | Le Lincoln Memorial | Martin Falbisoner (CC BY-SA 3.0) |
+| brooklyn-bridge.jpg | Le pont de Brooklyn | Dietmar Rabich (CC BY-SA 4.0) |
+| chrysler.jpg | Le Chrysler Building | Carlos Delgado (CC BY-SA 3.0) |
+| pantheon-rome.jpg | Le Panthéon de Rome | Krzysztof Golik (CC BY-SA 4.0) |
+| saint-pierre.jpg | La basilique Saint-Pierre | Alvesgaspar (CC BY-SA 4.0) |
+| duomo-florence.jpg | La cathédrale de Florence | Grassygreen (CC BY-SA 4.0) |
+| rialto.jpg | Le pont du Rialto | Martin Falbisoner (CC BY-SA 4.0) |
+| ponte-vecchio.jpg | Le Ponte Vecchio | Diego Delso (CC BY-SA 4.0) |
+| mosquee-bleue.jpg | La mosquée Bleue | Bernard Gagnon (CC BY-SA 3.0) |
+| shwedagon.jpg | La pagode Shwedagon | Marcin Konsek (CC BY-SA 4.0) |
+| temple-or.jpg | Le Temple d’or d’Amritsar | Oleg Yunakov (CC BY-SA 3.0) |
+| qutb-minar.jpg | Le Qutb Minar | Sfu (CC BY-SA 4.0) |
+| bagan.jpg | Bagan | Jakub Hałun (CC BY-SA 4.0) |
+| wat-arun.jpg | Wat Arun, le temple de l’Aube | Diego Delso (CC BY-SA 3.0) |
+| tokyo-tower.jpg | La tour de Tokyo | Reinhold Möller (CC BY-SA 4.0) |
+| himeji.jpg | Le château de Himeji | Martin Falbisoner (CC BY-SA 4.0) |
+| torii-itsukushima.jpg | Au sanctuaire d’Itsukushima | DXR (CC BY-SA 4.0) |
+| fushimi-inari.jpg | Fushimi Inari | Basile Morin (CC BY-SA 4.0) |
+| temple-ciel.jpg | Le temple du Ciel | Lloyd Tudor (CC BY-SA 4.0) |
+| terre-cuite.jpg | L’armée de terre cuite | Jmhullot (CC BY 3.0) |
+| harbour-bridge.jpg | Le Harbour Bridge de Sydney | Dietmar Rabich (CC BY-SA 4.0) |
+| kremlin.jpg | Le Kremlin de Moscou | A. Savin (CC BY-SA 3.0) |
+| palais-hiver.jpg | Le palais d’Hiver | Florstein (CC BY-SA 4.0) |
+| parlement-budapest.jpg | Le Parlement de Budapest | Godot13 (CC BY-SA 4.0) |
+| cologne.jpg | La cathédrale de Cologne | Superbass (CC BY-SA 4.0) |
+| grand-place.jpg | La Grand-Place de Bruxelles | Celuici (CC BY-SA 4.0) |
+| manneken-pis.jpg | Le Manneken-Pis | Trougnouf (CC BY 4.0) |
+| kinderdijk.jpg | Les Pays-Bas | Michielverbeek (CC BY-SA 4.0) |
+| bryggen.jpg | Bergen | Diego Delso (CC BY-SA 4.0) |
+| segovie.jpg | L’aqueduc de Ségovie | Diego Delso (CC BY-SA 4.0) |
+| belem.jpg | La tour de Belém | Alvesgaspar (CC BY-SA 3.0) |
+| pena.jpg | Le palais de Pena | CEphoto, Uwe Aranas (CC BY-SA 3.0) |
+| dubrovnik.jpg | Dubrovnik | Bernard Gagnon (CC BY-SA 4.0) |
+| meteores.jpg | Les Météores | KASPAR (CC BY-SA 4.0) |
+| cappadoce.jpg | La Cappadoce | Slyronit (CC BY-SA 4.0) |
+| pamukkale.jpg | Pamukkale | Slyronit (CC BY-SA 4.0) |
+| zytglogge.jpg | La Zytglogge de Berne | Dmitry A. Mottl (CC BY-SA 4.0) |
+| palais-federal.jpg | Le Palais fédéral | Balise42 (CC BY-SA 4.0) |
+| gruyeres.jpg | Gruyères | Christian David (CC BY-SA 4.0) |
+| cathedrale-lausanne.jpg | La cathédrale de Lausanne | Jufu03 (CC0) |
+| tikal.jpg | Tikal | Simon Burchell (CC BY-SA 4.0) |
+| teotihuacan.jpg | La pyramide du Soleil de Teotihuacan | Malkowo (CC BY 4.0) |
+| uyuni.jpg | Le Salar d’Uyuni | Diego Delso (CC BY-SA 4.0) |
+| iguazu.jpg | Les chutes d’Iguazú | Acediscovery (CC BY 4.0) |
+| perito-moreno.jpg | Le Perito Moreno | Luca Galuzzi (CC BY-SA 2.5) |
+| djenne.jpg | La grande mosquée de Djenné | BluesyPete (CC BY-SA 3.0) |
+| lalibela.jpg | L’Éthiopie | Radosław Botev (CC BY 3.0) |
+| monument-valley.jpg | Monument Valley | Mgimelfarb (domaine public, CC0) |
 
 Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : le nom du photographe s’affiche à la révélation), CC0 ou domaine public.
 Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.
