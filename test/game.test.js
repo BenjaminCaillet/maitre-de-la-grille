@@ -316,3 +316,17 @@ test("prochain thème : vote des candidats, ou candidat tiré au sort", async ()
   assert.ok(st.picker.name);
   close([host, a, b, c]);
 });
+
+test("pause : le créateur arrête l'enchaînement automatique, puis reprend", async () => {
+  const { host, players: [a, b], room } = await setup(2, { auto: true, tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "q" && s.round === 1, 6000);
+  host.send({ t: "pause" }); await host.until(s => s.paused === true);
+  await host.until(s => s.phase === "rev");
+  await new Promise(r => setTimeout(r, 13000 * 0.02 + 200)); // plus que le délai normal entre deux questions
+  assert.equal(room.phase, "rev", "en pause, la question suivante ne part pas");
+  a.send({ t: "pause" }); await new Promise(r => setTimeout(r, 100));
+  assert.equal(room.paused, true, "un candidat ne peut pas enlever la pause");
+  host.send({ t: "pause" }); await host.until(s => s.paused === false);
+  await host.until(s => s.round === 2, 4000);
+  close([host, a, b]);
+});

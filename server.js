@@ -119,7 +119,7 @@ const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").up
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
-const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
+const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
 const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false };
 const MARATHON_Q = 20, TF_THINK = 8; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
@@ -177,6 +177,8 @@ function view(r, id) {
       team: r.opts.teams ? s.team : undefined, score: r.opts.marathon ? s.score || 0 : undefined, gain: rev && r.opts.marathon ? s.gain || 0 : undefined, pick: r.phase === "rev" ? s.choice : -1 }),
     mine, myChoice: me ? me.choice : -1, myJoker: !!(me && r.opts.joker && !me.jokerUsed),
     teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: m.reduce((a, s) => a + (s.score || 0), 0) }; }) : null,
+    paused: !!r.paused,
+    nextAt: r.phase === "rev" && !r.over && r.nextAt > Date.now() ? r.nextAt : 0, // pilote automatique : heure de la question suivante
     winTeam: r.winTeam, maxQ: r.opts.marathon ? MARATHON_Q : 0, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
     cats: r.cats, catCount: CATS.length, allCats: r.phase === "lobby" && canSet ? CATS : undefined,
     levels: r.levels, poolSize: r.phase === "lobby" && canSet ? poolFor(r).length : undefined,
@@ -359,7 +361,7 @@ function reveal(r) {
   botsReact(r);
   if (M) {
     if (r.round >= MARATHON_Q) endMarathon(r, before);
-    else if (auto(r)) schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); });
+    else if (auto(r) && !r.paused) { r.nextAt = Date.now() + AUTO_NEXT; schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); }); }
     if (picking(r) && !r.over) openChoice(r);
     return;
   }
@@ -379,7 +381,7 @@ function reveal(r) {
   } else {
     if (picking(r)) openChoice(r);
     // pilote automatique : seulement si quelqu un regarde encore (sinon une salle vide tournerait à l infini)
-    if (auto(r)) schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); });
+    if (auto(r) && !r.paused) { r.nextAt = Date.now() + AUTO_NEXT; schedule(r, AUTO_NEXT, () => { if (r.clients.size) challenge(r); }); }
   }
 }
 function endMarathon(r, players) { // fin du marathon : le meilleur score gagne (ou la meilleure équipe, en additionnant)
@@ -432,6 +434,13 @@ function resetSeats(r) { // début d'émission : cœurs, joker, séries, score e
   });
 }
 function hostAction(r, t, m) {
+  // pause (pilote automatique) : la question en cours se termine, puis plus rien ne s'enchaîne jusqu'à la reprise
+  if (t === "pause" && ["wait", "ann", "q", "rev"].includes(r.phase) && !r.over && auto(r)) {
+    r.paused = !r.paused;
+    if (r.paused && (r.phase === "rev" || r.phase === "wait")) { clearTimeout(r.timer); r.nextAt = 0; }
+    if (!r.paused && (r.phase === "rev" || r.phase === "wait")) { r.nextAt = Date.now() + 3000 * MS; schedule(r, 3000 * MS, () => { if (r.clients.size) challenge(r); }); }
+    return;
+  }
   if (t === "levels" && r.phase === "lobby" && Array.isArray(m.levels)) {
     const l = [...new Set(m.levels.filter(x => [1, 2, 3].includes(x)))].sort();
     if (l.length) r.levels = l;
@@ -459,7 +468,7 @@ function hostAction(r, t, m) {
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
-    r.winTeam = -1; r.kind = "qcm";
+    r.winTeam = -1; r.kind = "qcm"; r.paused = false;
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
     r.catChoices = null; if (picking(r)) openChoice(r);
     if (auto(r)) schedule(r, 6000 * MS, () => challenge(r)); // laisse passer le générique d'ouverture
@@ -467,7 +476,7 @@ function hostAction(r, t, m) {
     const cat = r.opts.pickMode === "host" && typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : null; // sinon : vote, candidat désigné ou hasard
     challenge(r, cat);
   } else if (t === "again" && r.phase === "end") {
-    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1;
+    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
   } else if (t === "ad" && (r.phase === "wait" || (r.phase === "rev" && !auto(r)))) {
@@ -518,7 +527,7 @@ wss.on("connection", ws => {
     const host = r.host.id === u.id;
     if (host) { hostAction(r, m.t, m); return broadcast(r); }
     // partie automatique : le créateur règle thèmes et options, retire un joueur ou lance tout de suite
-    if (r.autoHost && u.id === r.owner && ["cats", "levels", "opts", "kick", "start", "bots"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
+    if (r.autoHost && u.id === r.owner && ["cats", "levels", "opts", "kick", "start", "bots", "pause"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
     if (m.t === "sit" && r.phase === "lobby" && !r.out.has(u.id)) {
       if (r.kicked.has(u.id)) return send(ws, { err: "Le présentateur t’a retiré de ce plateau." });
       const i = +m.seat;

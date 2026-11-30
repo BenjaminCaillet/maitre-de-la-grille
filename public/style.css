@@ -279,3 +279,5 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .nogl .btn{width:auto}
 @media (prefers-reduced-motion:reduce){.wheel .spin{animation-duration:.01s}}
 .sheet.left{right:auto;left:12px} /* panneaux des boutons de gauche */
+.nx{margin:6px 0 0;font-size:14px;color:#cfe3dc}
+.nx b{color:var(--mustard)}

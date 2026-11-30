@@ -437,6 +437,7 @@ function room() {
         mineS && S.maxQ && `<p class="fast">Ton score : <b>${mineS.score} pts</b>${mineS.gain ? " (+" + mineS.gain + ")" : ""}</p>`,
         q.fact && `<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.fact)}</p>`,
         '<button class="linkish report" id="report">Signaler une erreur dans cette question</button>',
+        S.paused ? '<p class="nx"><b>Émission en pause</b></p>' : S.nextAt && `<p class="nx">Question suivante dans <b id="nx"></b> s</p>`,
       ].filter(Boolean).join("");
       h += `<div class="after">${before.length ? meter(Math.round(ok * 100 / before.length)) : ""}<div>${lines}</div></div>` + nextThemeHTML();
     }
@@ -447,7 +448,9 @@ function room() {
   const seated = S.mine >= 0;
   const hostLobby = S.canSet && S.phase === "lobby" && S.allCats;
   // à gauche : réglages de l'émission ; à droite : le reste (le plein écran est dans les paramètres)
+  const canPause = (S.isOwner || S.isHost) && (O.auto || S.autoHost) && ["wait", "ann", "q", "rev"].includes(S.phase) && !S.winners.length;
   const left = [
+    canPause && `<button class="chip${S.paused ? " on" : ""}" data-a="pause">${S.paused ? "Reprendre" : "Pause"}</button>`,
     hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
     hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
@@ -463,6 +466,7 @@ function room() {
   h += panelHTML(hostLobby, seated);
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
   if (S.autoHost) h += '<div class="pill auto">Présentateur automatique</div>';
+  if (S.paused && S.phase !== "rev") h += `<div class="toast">${S.phase === "wait" ? "Émission en pause" : "Pause après cette question"}</div>`;
   if (toast) h += `<div class="toast" role="alert">${esc(toast)}</div>`;
   if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
   if (Date.now() < adUntil) h += adHTML();
@@ -560,7 +564,7 @@ function panelHTML(hostLobby, seated) {
       ${tog("progressive", "Difficulté progressive", "Questions faciles au début, difficiles quand il reste peu de candidats.")}
       ${tog("marathon", "Marathon", "Personne n’est éjecté : 20 questions, 10 points par bonne réponse et jusqu’à 5 de plus pour la vitesse.")}
       <p class="lab">Déroulé</p>
-      ${S.autoHost ? "" : tog("auto", "Pilote automatique", "La question suivante se lance seule 8 s après la réponse.")}
+      ${S.autoHost ? "" : tog("auto", "Pilote automatique", "La question suivante se lance seule 13 s après la réponse.")}
       <p class="lab">Prochain thème <small>· 3 thèmes tirés au sort avant chaque question</small></p><div class="segs">${[["off", "Au hasard"], ...(S.autoHost ? [] : [["host", "Le présentateur"]]), ["vote", "Vote du public"], ["random", "Un candidat"]].map(([v, l]) => `<button class="seg${(O.pickMode || "off") === v ? " on" : ""}" data-pm="${v}">${l}</button>`).join("")}</div>
       <p class="note">${{ off: "La roue choisit seule.", host: "Tu choisis le thème parmi les 3 proposés.", vote: "Les candidats encore en lice votent ; le thème le plus voté gagne.", random: "Un candidat tiré au sort choisit le thème de la question suivante." }[O.pickMode || "off"]}</p>
       ${tog("tiebreak", "Départage", "Si tous les derniers tombent en même temps, ils repartent avec 1 cœur.")}
@@ -669,6 +673,7 @@ document.addEventListener("keydown", e => {
 
 // minuteur : chiffres + barre, tic-tac sur les 5 dernières secondes, réponses grisées à zéro
 function tickClock() {
+  const nx = $("#nx"); if (nx && S && S.nextAt) nx.textContent = Math.max(0, Math.ceil((S.nextAt - (Date.now() + off)) / 1000));
   const cd = $("#cd"); if (cd && S && S.startAt) cd.textContent = Math.max(0, Math.ceil((S.startAt - (Date.now() + off)) / 1000));
   if (!S || S.phase !== "q") return;
   const rem = Math.max(0, S.q.deadline - (Date.now() + off)), sec = Math.ceil(rem / 1000);
