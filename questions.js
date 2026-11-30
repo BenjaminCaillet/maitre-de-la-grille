@@ -410,6 +410,7 @@ const ALL = BASE.concat(
   require("./questions/monde-1"), require("./questions/monde-2"),
   require("./questions/monde-3"), require("./questions/monde-4"),
   require("./questions/drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
+  require("./questions/formes"), // silhouettes de pays (scripts/formes.js)
 );
 // anecdotes « Le saviez-vous ? » (questions/faits.js), rangées par texte exact de la question
 const FAITS = require("./questions/faits");

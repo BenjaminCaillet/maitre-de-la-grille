@@ -107,6 +107,7 @@ const ANN = {
   "Inventions": ["Eurêka ! Thème inventions !", "Place aux génies du bricolage : voici les inventions !"],
   "Mythologie": ["Les dieux nous regardent : thème mythologie !", "Attention aux monstres : on passe à la mythologie !"],
   "Maths & logique": ["Calculatrices interdites : thème maths et logique !", "Musclez vos neurones : voici maths et logique !"],
+  "Cartes": ["Sortez l’atlas : à qui appartient cette silhouette ?", "Thème cartes : reconnaîtrez-vous le pays à son contour ?"],
   "Drapeaux": ["Hissez les couleurs : thème drapeaux !", "Petit tour des mâts du monde entier : voici les drapeaux !"],
   "Culture générale": ["Un peu de tout, beaucoup de pièges : culture générale !", "Thème culture générale : tout peut arriver !"],
 };

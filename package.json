@@ -16,5 +16,9 @@
     "qrcode-generator": "^2.0.4",
     "three": "^0.187.0",
     "ws": "^8.17.1"
+  },
+  "devDependencies": {
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   }
 }

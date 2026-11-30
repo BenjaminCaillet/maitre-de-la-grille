@@ -617,7 +617,7 @@ function bindPanel() {
   const PRESET = {
     ch: ["Suisse", "Montagnes & Alpes", "Gastronomie", "Langue française", "Sport"],
     pop: ["Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
-    savoir: ["Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
+    savoir: ["Drapeaux", "Cartes", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
   };
   const pushCats = c => { if (c.length) { sfx("click"); send({ t: "cats", cats: c }); } else showToast("Garde au moins un thème."); };
   app.querySelectorAll("[data-q]").forEach(b => b.onclick = () => pushCats(b.dataset.q === "all" ? S.allCats.map(c => c.name) : PRESET[b.dataset.q].filter(n => S.allCats.some(c => c.name === n))));
