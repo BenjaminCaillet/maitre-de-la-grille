@@ -24,7 +24,7 @@ if (inviteCode) { ss.set("code", inviteCode.toUpperCase()); history.replaceState
 // reconnexion express : la dernière salle est retenue 3 heures, même après avoir fermé l'onglet
 const lastRoom = (() => { try { const o = JSON.parse(get("lastRoom")); return o && Date.now() - o.t < 3 * 36e5 ? o.code : null; } catch { return null; } })();
 let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", want = ss.get("code") || lastRoom, down = false, screen = "";
-let favTried = ""; // siège favori : on essaie de s'y rasseoir une fois par salle
+let favTried = "", pending = null; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
 let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("skin")) || {}); } catch { return defaultSkin(); } })();
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], adUntil = 0, adN = 0, openUntil = 0, prevPhase = "";
@@ -415,6 +415,7 @@ function room() {
     const q = S.q, rev = S.phase === "rev", mineS = S.mine >= 0 && S.seats[S.mine], skipped = mineS && mineS.skip, can = !rev && mineS && mineS.h > 0 && !skipped;
     const picks = q.opts.map(() => 0); if (rev) S.seats.forEach(s => { if (s && s.pick >= 0) picks[s.pick]++; });
     const total = picks.reduce((a, b) => a + b, 0), tf = q.kind === "tf", L = tf ? "VF" : "ABCD";
+    const myC = S.myChoice >= 0 ? S.myChoice : !rev && pending && pending.round === S.round ? pending.i : -1;
     h += `<span class="cat">${esc(q.cat)}</span>${tf ? '<span class="cat tf">Vrai ou faux</span>' : ""}${q.lvl ? `<span class="lvl" title="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}" aria-label="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}">${"★".repeat(q.lvl)}${"☆".repeat(3 - q.lvl)}</span>` : ""}`;
     h += `<div class="qtext">${esc(q.text)}</div>`;
     if (q.img) h += `<div class="qimg" role="img" aria-label="Drapeau à reconnaître">${q.img}</div>`; // dessin généré par le serveur (drapeaux)
@@ -422,7 +423,7 @@ function room() {
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
     if (!rev && skipped) h += '<p class="jk">Joker joué : cette question ne compte pas pour toi.</p>';
     h += `<div class="opts${tf ? " two" : ""}">` + q.opts.map((o, i) => {
-      let c = "opt", icon = ""; if (rev) { if (i === q.correct) { c += " good"; icon = '<span class="ic" aria-label="bonne réponse">✓</span>'; } else if (i === S.myChoice) { c += " bad"; icon = '<span class="ic" aria-label="ta réponse, fausse">✗</span>'; } } else if (i === S.myChoice) { c += " sel"; icon = '<span class="ic" aria-label="ton choix">●</span>'; }
+      let c = "opt", icon = ""; if (rev) { if (i === q.correct) { c += " good"; icon = '<span class="ic" aria-label="bonne réponse">✓</span>'; } else if (i === S.myChoice) { c += " bad"; icon = '<span class="ic" aria-label="ta réponse, fausse">✗</span>'; } } else if (i === myC) { c += " sel"; icon = '<span class="ic" aria-label="ton choix">●</span>'; }
       const stat = rev && total ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
       return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
     }).join("") + "</div>";
@@ -468,10 +469,10 @@ function room() {
   if (S.phase === "end" && S.ranking) h += credits();
   app.innerHTML = h;
   app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { sfx("click"); send({ t: b.dataset.a, cat: b.dataset.cat }); });
-  app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onclick = () => answer(+b.dataset.i));
-  if ($("#joker")) $("#joker").onclick = joker;
-  app.querySelectorAll("[data-vote]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
-  app.querySelectorAll("[data-pickcat]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
+  app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onpointerdown = e => { if (e.button === 0) answer(+b.dataset.i); });
+  if ($("#joker")) $("#joker").onpointerdown = e => { if (e.button === 0) joker(); };
+  app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
+  app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
   app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
   app.querySelectorAll("[data-e]").forEach(b => b.onclick = () => send({ t: "emote", e: b.dataset.e }));
@@ -648,7 +649,7 @@ function joker() {
 function answer(i) {
   if (!S || S.phase !== "q") return; const mineS = S.mine >= 0 && S.seats[S.mine];
   if (!mineS || mineS.h <= 0 || mineS.skip || i >= S.q.opts.length || Date.now() + off > S.q.deadline) return;
-  sfx("click"); send({ t: "answer", i });
+  sfx("click"); send({ t: "answer", i }); pending = { round: S.round, i }; room();
 }
 // la salle se cadre sous l'écran de la question
 function fitStage() { const tv = $(".tv"); if (stage && tv) stage.setInset(tv.getBoundingClientRect().bottom * 0.8); }
