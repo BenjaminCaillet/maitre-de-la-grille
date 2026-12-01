@@ -426,6 +426,18 @@ test("repêchage : le parieur qui atteint 5000 bucks remonte sur scène avec un 
   const s = await d.until(s => s.mine >= 0);
   assert.equal(s.seats[s.mine].h, 1, "un seul cœur"); assert.equal(s.bank, null);
   [a, b, c, d].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev");
-  await round(host, 6); assert.ok(!room.repeche, "une seule fois par émission");
+  await round(host, 6); assert.ok(!room.repeche, "pas de second repêchage"); assert.ok(room.repecheIds.size === 1);
   close([host, a, b, c, d]);
+});
+
+test("filtre « sans OpenQuizzDB » : aucune question reprise d'OpenQuizzDB n'est posée", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, noOq: true });
+  host.send({ t: "cats", cats: ["Sciences", "Langue française"] }); await host.until(s => s.cats.length === 2);
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 6; i++) {
+    await round(host, i);
+    assert.ok(!(room.cur[5] && room.cur[5].oq), "question OpenQuizzDB posée : " + room.cur[1]);
+    [a, b].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev");
+  }
+  close([host, a, b]);
 });

@@ -334,8 +334,8 @@ function speakFor(prev, S) {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
     const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`) + (S.ann.kind === "tf" ? " " + line("tf", "Vrai ou faux ?") : "");
-    const rep = S.repeche ? `Coup de théâtre : ${S.repeche.name} a amassé ${S.repeche.bal.toLocaleString("fr-CH")} bucks et revient sur le plateau avec un cœur ! ` : "";
-    if (S.repeche) sfx("win");
+    const rp = S.repeche || [], rep = !rp.length ? "" : rp.length === 1 ? `Coup de théâtre : ${rp[0].name} a amassé ${rp[0].bal.toLocaleString("fr-CH")} bucks et revient sur le plateau avec un cœur ! ` : `Coup de théâtre : ${rp.map(x => x.name).join(", ")} ont amassé assez de bucks et reviennent sur le plateau avec un cœur ! `;
+    if (rp.length) sfx("win");
     say(rep + (finale ? line("finale", "C’est la finale !") + " " + ann : ann), S.ann.wheel ? 2700 : 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
   }
   if (prev.phase !== "q" && S.phase === "q") {
@@ -533,7 +533,7 @@ const MODES = [
   ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
   ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
-  ["blindjv", "Blind test JV & animés", "Les vraies musiques de jeux vidéo et d’animés.", { think: 20 }, ["Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Blind test JV & animés", "Les vraies musiques de jeux vidéo et d’animés, 30 secondes.", { think: 30 }, ["Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
@@ -553,7 +553,7 @@ function rulesHTML() {
   const O = S.opts || {}, li = [];
   li.push(O.marathon ? "Marathon : 20 questions, personne n’est éjecté. 10 points par bonne réponse, jusqu’à 5 de plus pour la vitesse." : "Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.");
   if (!O.marathon) li.push("Finale : à deux, les questions sont plus dures et plus rapides. Si les deux tombent ensemble, une question d’estimation les départage.");
-  if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu. Le premier à atteindre 5 000 bucks remonte sur le plateau avec un cœur.");
+  if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu. Atteins 5 000 bucks et tu remontes sur le plateau avec un cœur (une fois par émission).");
   if (O.joker && !O.marathon) li.push("Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
   if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
   if (O.teams) li.push(O.marathon ? "Équipes : les points de l’équipe s’additionnent." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
@@ -620,7 +620,7 @@ function bankHTML() {
   const B = S.bank; if (!B || S.isHost) return ""; // jamais sur l'écran du présentateur
   const fmt = n => n.toLocaleString("fr-CH");
   let h = `<div class="bank"><div class="bank-head"><b>Tes bucks : ${fmt(B.bal)}</b>${B.rescue ? " <small>(renfloué de 100)</small>" : ""}</div>`;
-  if (S.repechage && !S.opts.marathon) h += B.bal >= S.repechage ? "<p class=\"bank-win\">Tu as de quoi être repêché : tu remontes sur le plateau à la prochaine question si personne n’a plus que toi.</p>" : `<p><small>Atteins ${fmt(S.repechage)} bucks pour être repêché sur le plateau (une seule fois par émission).</small></p>`;
+  if (S.repechage && !S.opts.marathon) h += B.usedBack ? "<p><small>Tu as déjà été repêché une fois dans cette émission.</small></p>" : B.bal >= S.repechage ? "<p class=\"bank-win\">Tu as de quoi être repêché : tu remontes sur le plateau à la prochaine question.</p>" : `<p><small>Atteins ${fmt(S.repechage)} bucks pour être repêché sur le plateau (une fois par émission).</small></p>`;
   if (B.last) h += B.last.refund ? "<p>Mise remboursée (le candidat a joué son joker).</p>" : B.last.win ? `<p class="bank-win">Gagné ! +${fmt(B.last.gain)} bucks</p>` : `<p class="bank-lose">Perdu : -${fmt(B.last.stake)} bucks</p>`;
   if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>" + (B.bet.kind === "eject" ? " éjecté" : " trouve")} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
   else if (B.open && B.bal > 0) {
@@ -657,9 +657,10 @@ function panelHTML(hostLobby, seated) {
     const sel = new Set(S.cats), nq = S.poolSize != null ? S.poolSize : S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0), lv = new Set(S.levels || [1, 2, 3]);
     return `<div class="sheet left" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
       <p class="lab">Questions</p><div class="segs"><button class="seg${S.opts.images ? "" : " on"}" data-img="0">Toutes</button><button class="seg${S.opts.images ? " on" : ""}" data-img="1">En images seulement</button></div>
+      <p class="lab">Source</p><div class="segs"><button class="seg${S.opts.noOq ? "" : " on"}" data-oq="0">Toutes les questions</button><button class="seg${S.opts.noOq ? " on" : ""}" data-oq="1">Sans OpenQuizzDB</button></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
       <div class="th-quick"><button class="chip" data-q="all">Tout</button><button class="chip" data-q="ch">Spécial Suisse</button><button class="chip" data-q="pop">Divertissement</button><button class="chip" data-q="savoir">Savoir</button><button class="chip" data-q="nerd">Nerd</button></div>
-      <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${c.n}</small></label>`).join("")}</div></div>`;
+      <div class="th-list">${S.allCats.map(c => `<label class="th${sel.has(c.name) ? " on" : ""}"><input type="checkbox" data-cat="${esc(c.name)}"${sel.has(c.name) ? " checked" : ""}> ${esc(c.name)} <small>${S.opts.noOq ? c.n - (c.oq || 0) : c.n}</small></label>`).join("")}</div></div>`;
   }
   if (panel === "opts" && hostLobby) {
     const O = S.opts, seg = (k, vals, unit) => vals.map(v => `<button class="seg${O[k] === v ? " on" : ""}" data-o="${k}" data-v="${v}">${v}${unit}</button>`).join("");
@@ -729,6 +730,7 @@ function bindPanel() {
   app.querySelectorAll("[data-o]").forEach(b => b.onclick = () => send({ t: "opts", opts: { [b.dataset.o]: +b.dataset.v } }));
   app.querySelectorAll("[data-b]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "bots", n: isNaN(+b.dataset.b) ? b.dataset.b : +b.dataset.b }); });
   app.querySelectorAll("[data-t]").forEach(i => i.onchange = () => send({ t: "opts", opts: { [i.dataset.t]: i.checked } }));
+  app.querySelectorAll("[data-oq]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "opts", opts: { noOq: b.dataset.oq === "1" } }); });
   app.querySelectorAll("[data-img]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "opts", opts: { images: b.dataset.img === "1" } }); });
   app.querySelectorAll("[data-pm]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "opts", opts: { pickMode: b.dataset.pm } }); });
   if ($("#qr")) drawQR(location.origin + "/s/" + S.code);
