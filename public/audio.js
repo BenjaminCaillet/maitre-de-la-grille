@@ -4,12 +4,13 @@ const store = (() => { try { return localStorage; } catch { return null; } })();
 let muted = store ? store.getItem("muted") === "1" : false;
 let musicVol = store && store.getItem("musicVol") ? +store.getItem("musicVol") : 0.5;
 let sfxVol = store && store.getItem("sfxVol") ? +store.getItem("sfxVol") : 0.8;
+let masterVol = store && store.getItem("masterVol") != null ? +store.getItem("masterVol") : 1; // volume général (curseur en haut à droite)
 
 export function unlock() {
   if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   ctx = new AC();
-  master = ctx.createGain(); master.gain.value = muted ? 0 : 1;
+  master = ctx.createGain(); master.gain.value = muted ? 0 : masterVol;
   const comp = ctx.createDynamicsCompressor(); master.connect(comp); comp.connect(ctx.destination);
   // réverbération de « studio télé » : réponse impulsionnelle générée (bruit qui décroît), un peu de son y est envoyé
   const verb = ctx.createConvolver(), len = ctx.sampleRate * 1.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
@@ -83,7 +84,13 @@ export function crowd(on) {
   }
 }
 export const isMuted = () => muted;
-export function setMuted(m) { muted = m; store && store.setItem("muted", m ? "1" : "0"); if (master) master.gain.setTargetAtTime(m ? 0 : 1, ctx.currentTime, 0.05); }
+export function setMuted(m) { muted = m; store && store.setItem("muted", m ? "1" : "0"); if (master) master.gain.setTargetAtTime(m ? 0 : masterVol, ctx.currentTime, 0.05); if (clipEl) clipEl.muted = m; }
+export const masterVolume = () => masterVol;
+export function setMaster(v) {
+  masterVol = Math.max(0, Math.min(1, v)); store && store.setItem("masterVol", masterVol);
+  if (master && !muted) master.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.03);
+  if (clipEl) clipEl.volume = Math.min(1, sfxVol * masterVol);
+}
 export const volumes = () => ({ music: musicVol, sfx: sfxVol });
 export function setVolume(kind, v) {
   if (kind === "music") { musicVol = v; if (musicBus) musicBus.gain.value = v * 0.5; } else { sfxVol = v; if (sfxBus) sfxBus.gain.value = v; }
@@ -291,7 +298,7 @@ function midi(n) { const m = n.match(/^([A-G])([#b]?)(-?\d)$/); if (!m) return n
 let clipEl = null;
 export function playClip(url) {
   stopClip(); if (muted) return;
-  clipEl = new Audio(url); clipEl.volume = Math.min(1, sfxVol); duck(true);
+  clipEl = new Audio(url); clipEl.volume = Math.min(1, sfxVol * masterVol); duck(true);
   clipEl.onended = () => duck(false); clipEl.play().catch(() => duck(false));
 }
 export function stopClip() { if (clipEl) { clipEl.pause(); clipEl = null; duck(false); } }

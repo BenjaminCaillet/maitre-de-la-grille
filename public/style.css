@@ -322,3 +322,15 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
   .bank-bets .vt{font-size:13px;padding:5px 8px}
   .bank-stakes .seg{min-width:44px;padding:4px 8px}
 }
+
+/* curseur de volume général, en haut à droite */
+.vol{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;align-items:center;gap:8px;background:var(--paper);border:3px solid var(--brown);border-radius:99px;padding:4px 12px 4px 4px;box-shadow:3px 3px 0 var(--brown)}
+.vol-btn{width:30px;height:30px;border-radius:50%;border:0;background:var(--mustard);color:var(--brown);font:700 18px/1 var(--display,serif);cursor:pointer}
+.vol-btn.off{background:#bbb;text-decoration:line-through}
+.vol-range{width:110px;accent-color:var(--orange);cursor:pointer}
+@media (max-width:1180px){
+  .vol{padding:3px;top:auto;bottom:auto;top:calc(8px + env(safe-area-inset-top,0px));right:8px}
+  .vol .vol-range{display:none}
+  .vol.open{padding-right:12px}
+  .vol.open .vol-range{display:block}
+}

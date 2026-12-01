@@ -36,6 +36,18 @@ const use3D = () => GL && !glFail;
 document.documentElement.dataset.text = textSize;
 
 document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
+// curseur de volume général, toujours en haut à droite (sur petit écran : on touche la note pour l'ouvrir)
+{
+  const v = document.createElement("div"); v.className = "vol"; v.id = "vol";
+  v.innerHTML = '<button class="vol-btn" type="button" aria-label="Volume" title="Volume">♪</button><input class="vol-range" type="range" min="0" max="100" step="1" aria-label="Volume général">';
+  document.body.appendChild(v);
+  const r = v.querySelector("input"), b = v.querySelector("button");
+  const sync = () => { const m = A.isMuted(); r.value = m ? 0 : Math.round(A.masterVolume() * 100); b.classList.toggle("off", m || A.masterVolume() === 0); };
+  r.oninput = () => { const x = +r.value / 100; A.unlock(); if (x === 0) { if (!A.isMuted()) A.setMuted(true); } else { A.setMaster(x); if (A.isMuted()) A.setMuted(false); } sync(); }; // à zéro on coupe le son sans oublier le dernier volume
+  b.onclick = () => v.classList.toggle("open");
+  document.addEventListener("pointerdown", e => { if (!v.contains(e.target)) v.classList.remove("open"); });
+  sync(); setInterval(sync, 1000); // suit aussi le bouton « Couper le son » des paramètres
+}
 document.addEventListener("keydown", () => A.unlock(), { capture: true });
 
 // bruitages + sous-titres optionnels
