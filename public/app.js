@@ -516,7 +516,7 @@ function room() {
   app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: b.dataset.kind || "player", seat: +b.dataset.betp, stake: betStake }); });
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
-  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } });
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); send({ t: "levels", levels: MODE_LEVELS[m[0]] || [2, 3] });
     if (m[4]) send({ t: "cats", cats: m[4] }); else if (blindOnly()) send({ t: "cats", cats: S.allCats.map(c => c.name) }); });
   app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
@@ -531,13 +531,14 @@ function room() {
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
-const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, pickMode: "off", tiebreak: true };
+const MODE_LEVELS = { images: [1, 2, 3], blindjv: [1, 2, 3] }; // niveaux de difficulté propres à certains modes (sinon normal + difficile)
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, imgAnime: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "Trois vies, le dernier debout gagne.", {}],
   ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
   ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30 }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30, imgAnime: true }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif

@@ -548,3 +548,16 @@ test("repêchage répété : après une nouvelle éjection on repart de 1000 buc
   assert.equal(s2.seats[s2.mine].h, 1, "deuxième repêchage, avec un cœur");
   close([host, a, b, c, d]);
 });
+
+test("Anime & JV : les thèmes Anime et Jeux vidéo ne posent que des questions en images", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, imgAnime: true, marathon: true });
+  host.send({ t: "cats", cats: ["Anime", "Jeux vidéo"] }); await host.until(s => s.cats.length === 2);
+  host.send({ t: "levels", levels: [1, 2, 3] });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 6; i++) {
+    await round(host, i);
+    assert.ok(room.cur[5] && (room.cur[5].photo || room.cur[5].img), "question sans image : " + room.cur[1]);
+    [a, b].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev");
+  }
+  close([host, a, b]);
+});
