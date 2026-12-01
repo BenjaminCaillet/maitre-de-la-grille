@@ -434,7 +434,6 @@ function room() {
     if (q.photo) { // photo : un détail zoomé pendant la question, l'image entière se dévoile à la réponse
       const [fx, fy] = q.photo.focus, el = rev ? Math.max(0, (Date.now() - revAt) / 1000) : 0;
       h += `<div class="qphoto${rev ? " open" : ""}" style="--z:${q.photo.zoom}"><img src="${esc(q.photo.src)}" alt="" style="transform-origin:${fx}% ${fy}%;animation-delay:-${el}s"></div>`;
-      if (rev && q.photo.credit) h += `<p class="credit">${esc(q.photo.credit)}</p>`;
     }
     if (tf) h += `<div class="prop">Réponse proposée : <b>${esc(q.prop)}</b></div>`;
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
@@ -446,7 +445,9 @@ function room() {
     else h += `<div class="opts${tf ? " two" : ""}">` + q.opts.map((o, i) => {
       let c = "opt", icon = ""; if (rev) { if (i === q.correct) { c += " good"; icon = '<span class="ic" aria-label="bonne réponse">✓</span>'; } else if (i === S.myChoice) { c += " bad"; icon = '<span class="ic" aria-label="ta réponse, fausse">✗</span>'; } } else if (i === myC) { c += " sel"; icon = '<span class="ic" aria-label="ton choix">●</span>'; }
       const stat = rev && total && !rank ? `<small>${Math.round(picks[i] * 100 / total)} %</small>` : "";
-      return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}</span>${icon}${stat}</button>`;
+      const tv = S.tvotes && S.tvotes[i] && S.tvotes[i].length ? `<span class="tvotes">${S.tvotes[i].map(esc).join(", ")}</span>` : ""; // mode équipes : qui a voté quoi
+      if (rev && S.teamPick === i && i !== q.correct) c += " team-bad"; if (!rev && S.tvotes && i !== myC && S.tvotes[i] && S.tvotes[i].length) c += " team-voted";
+      return `<button class="${c}" data-i="${i}"${can ? "" : " disabled"}><span class="l">${L[i]}</span><span>${esc(o)}${tv}</span>${icon}${stat}</button>`;
     }).join("") + "</div>";
     if (spect && S.bank) h += bankHTML();
     if (!rev && can && S.myJoker) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker</button>';
@@ -458,7 +459,6 @@ function room() {
         mineS && mineS.bonus && '<p class="fast">+1 cœur : trois bonnes réponses d’affilée !</p>',
         mineS && S.maxQ && `<p class="fast">Ton score : <b>${mineS.score} pts</b>${mineS.gain ? " (+" + mineS.gain + ")" : ""}</p>`,
         q.fact && `<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.fact)}</p>`,
-        q.credit && `<p class="credit" style="text-align:left">${esc(q.credit)}</p>`,
         S.paused ? '<p class="nx"><b>Émission en pause</b></p>' : S.nextAt && `<p class="nx">Question suivante dans <b id="nx"></b> s</p>`,
       ].filter(Boolean).join("");
       h += `<div class="after">${before.length ? meter(Math.round(ok * 100 / before.length)) : ""}<div>${lines}</div></div>` + nextThemeHTML();
@@ -508,6 +508,7 @@ function room() {
   if ($("#estGo")) { const go = () => { const v = +$("#estv").value; if ($("#estv").value !== "" && Number.isFinite(v)) { sfx("pick"); send({ t: "est", v }); } }; $("#estGo").onclick = go; $("#estv").onkeydown = e => { if (e.key === "Enter") go(); }; }
   app.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => { betStake = +b.dataset.stake; room(); });
   app.querySelectorAll("[data-bet]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "maj", side: b.dataset.bet === "maj1", stake: betStake }); });
+  app.querySelectorAll("[data-beta]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "ans", i: +b.dataset.beta, stake: betStake }); });
   app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: b.dataset.kind || "player", seat: +b.dataset.betp, stake: betStake }); });
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
@@ -621,10 +622,11 @@ function bankHTML() {
   let h = `<div class="bank"><div class="bank-head"><b>Tes bucks : ${fmt(B.bal)}</b>${B.rescue ? " <small>(renfloué de 100)</small>" : ""}</div>`;
   if (S.repechage && !S.opts.marathon) h += B.usedBack ? "<p><small>Tu as déjà été repêché une fois dans cette émission.</small></p>" : B.bal >= S.repechage ? "<p class=\"bank-win\">Tu as de quoi être repêché : tu remontes sur le plateau à la prochaine question.</p>" : `<p><small>Atteins ${fmt(S.repechage)} bucks pour être repêché sur le plateau (une fois par émission).</small></p>`;
   if (B.last) h += B.last.refund ? "<p>Mise remboursée (le candidat a joué son joker).</p>" : B.last.win ? `<p class="bank-win">Gagné ! +${fmt(B.last.gain)} bucks</p>` : `<p class="bank-lose">Perdu : -${fmt(B.last.stake)} bucks</p>`;
-  if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>" + (B.bet.kind === "eject" ? " éjecté" : " trouve")} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
+  if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "ans" ? "la réponse <b>« " + esc(B.bet.label) + " »</b>" : B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>" + (B.bet.kind === "eject" ? " éjecté" : " trouve")} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
   else if (B.open && B.bal > 0) {
     const stakes = [50, 100, 250, 500].filter(x => x <= B.bal); if (!stakes.includes(betStake) && betStake !== B.bal) betStake = stakes[0] || B.bal;
     h += `<div class="bank-stakes">Mise : ${stakes.map(x => `<button class="seg${betStake === x ? " on" : ""}" data-stake="${x}">${x}</button>`).join("")}<button class="seg${betStake === B.bal ? " on" : ""}" data-stake="${B.bal}">Tapis</button></div>`;
+    if (B.ans && S.q && S.q.opts) h += `<p class="bank-sub">Parier sur la bonne réponse <b>×${String(B.ans).replace(".", ",")}</b></p><div class="bank-ans">${S.q.opts.map((o, i) => `<button class="vt" data-beta="${i}" title="${esc(o)}">${(S.q.kind === "tf" ? "VF" : "ABCD")[i]}</button>`).join("")}</div>`;
     h += `<div class="bank-bets"><button class="vt" data-bet="maj1">La majorité trouve <b>×${String(B.maj.yes).replace(".", ",")}</b></button><button class="vt" data-bet="maj0">La majorité se trompe <b>×${String(B.maj.no).replace(".", ",")}</b></button></div>`;
     h += `<div class="bank-bets">${B.players.map(p => `<button class="vt${p.kind === "eject" ? " ej" : ""}" data-betp="${p.seat}" data-kind="${p.kind}">${esc(p.name)} ${p.kind === "eject" ? "est éjecté" : "trouve"} <b>×${String(p.odds).replace(".", ",")}</b></button>`).join("")}</div>`;
   } else if (!B.bet && S.phase !== "rev") h += "<p>Les paris rouvrent à la prochaine question.</p>";

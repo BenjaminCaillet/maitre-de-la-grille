@@ -190,6 +190,8 @@ function ranking(r) { // gagnants d'abord, puis du dernier éliminé au premier
 // paris des éliminés : solde, mise en cours, cotes proposées
 const formOf = s => Math.min(0.9, Math.max(0.15, ((s.okq || 0) + 1) / ((s.nq || 0) + 2))); // forme du soir : chance de bien répondre
 const cote = p => Math.min(6, Math.max(1.1, Math.round(9.5 / p) / 10));
+// pari sur la réponse : possible pendant la question (sauf classement), cote selon la difficulté
+function ansOdds(r) { if (r.kind === "rank" || !r.opts4) return null; return r.kind === "tf" ? 1.6 : [2, 2.5, 3][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 2.5; }
 function oddsFor(r, s) { return cote(formOf(s)); }
 function ejectOdds(r, s) { return cote(1 - formOf(s)); } // pari « éjecté » : le candidat à une vie se trompe
 // au plus 10 paris proposés : la majorité (oui / non), puis jusqu'à 4 « éjecté » sur les candidats à une vie, puis « trouve »
@@ -204,7 +206,7 @@ function bankView(r, id) {
   const b = r.bank.get(id); if (!b || r.opts.marathon || !["ann", "q", "rev", "est", "wait"].includes(r.phase)) return b && r.phase === "end" ? { bal: b.bal } : null;
   const open = (r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) && !(b.bet && b.bet.round === r.round);
   return { bal: b.bal, rescue: b.rescue, usedBack: r.repecheIds.has(id), bet: b.bet && b.bet.round === r.round ? b.bet : null, last: r.phase === "rev" && b.bet && b.bet.round === r.round ? b.last : null, open,
-    players: open ? betChoices(r) : null, maj: open ? majOdds(r) : null };
+    players: open ? betChoices(r) : null, maj: open ? majOdds(r) : null, ans: open && r.phase === "q" ? ansOdds(r) : null };
 }
 function view(r, id) {
   const mine = r.seats.findIndex(s => s && s.id === id), me = r.seats[mine], showQ = r.phase === "q" || r.phase === "rev", rev = r.phase === "rev";
@@ -215,9 +217,8 @@ function view(r, id) {
     q: showQ ? {
       cat: r.cur[0], lvl: r.qi >= 0 ? QLVL[r.qi] : null, text: r.cur[1], opts: r.opts4, deadline: r.deadline, kind: r.kind, prop: r.prop,
       img: r.cur[5] ? r.cur[5].img || null : null,
-      photo: r.cur[5] && r.cur[5].photo ? { src: r.cur[5].photo, focus: r.cur[5].focus, zoom: r.cur[5].zoom, credit: rev ? r.cur[5].credit : null } : null, correct: rev ? r.correct : null, fact: rev ? r.cur[4] || null : null,
+      photo: r.cur[5] && r.cur[5].photo ? { src: r.cur[5].photo, focus: r.cur[5].focus, zoom: r.cur[5].zoom } : null, correct: rev ? r.correct : null, fact: rev ? r.cur[4] || null : null,
       answer: rev ? r.cur[2] : null, fastest: rev ? r.fastest : null, rankOrder: rev && r.kind === "rank" ? r.rankOrder : null, tune: r.cur[5] && r.cur[5].tune ? r.cur[5].tune : null, audio: r.cur[5] && r.cur[5].audio ? r.cur[5].audio : null,
-      credit: rev && r.cur[5] && r.cur[5].credit && !r.cur[5].photo ? r.cur[5].credit : null, // source des questions reprises (OpenQuizzDB)
       vq: r.qi >= 0 ? VQ[r.qi].q : null, vr: rev && r.qi >= 0 ? VQ[r.qi].r : null,
     } : null,
     finale: !!r.finale && ["ann", "q", "rev", "est"].includes(r.phase),
@@ -229,7 +230,9 @@ function view(r, id) {
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed,
       team: r.opts.teams ? s.team : undefined, score: r.opts.marathon ? s.score || 0 : undefined, gain: rev && r.opts.marathon ? s.gain || 0 : undefined, pick: r.phase === "rev" ? s.choice : -1 }),
-    mine, myChoice: me ? me.choice : -1, myOrder: me ? me.order || null : null, myJoker: !!(me && r.opts.joker && !r.opts.marathon && !me.jokerUsed),
+    mine, myChoice: me ? (me.ownChoice !== undefined ? me.ownChoice : me.choice) : -1, teamPick: rev && me && r.opts.teams && me.ownChoice !== undefined ? me.choice : -1,
+    // mode équipes : qui, dans mon équipe, a voté pour chaque réponse (visible par mes coéquipiers pendant la question)
+    tvotes: showQ && me && r.opts.teams && me.team != null && r.kind !== "rank" ? r.opts4.map((_, i) => seated(r).filter(s => s.team === me.team && !s.skip && (s.ownChoice !== undefined ? s.ownChoice : s.choice) === i).map(s => s.name)) : null, myOrder: me ? me.order || null : null, myJoker: !!(me && r.opts.joker && !r.opts.marathon && !me.jokerUsed),
     teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: m.reduce((a, s) => a + (s.score || 0), 0) }; }) : null,
     paused: !!r.paused,
     nextAt: r.phase === "rev" && !r.over && r.nextAt > Date.now() ? r.nextAt : 0, // pilote automatique : heure de la question suivante
@@ -326,6 +329,19 @@ function nextQuestion(r, cat, want, tf) {
   if (!fresh.length) { pool.forEach(i => r.seen.delete(i)); fresh = pool; } // tout a été vu : on recommence ce thème
   const i = fresh[crypto.randomInt(fresh.length)]; for (const j of TWINS[i]) r.seen.add(j); return i;
 }
+// mode équipes : chaque membre vote ; la réponse la plus votée de l'équipe (à égalité : la première donnée) compte pour tous ses membres
+const voteKey = (r, s) => r.kind === "rank" ? (s.order ? s.order.join() : null) : (s.choice >= 0 ? String(s.choice) : null);
+function teamVote(r, alive) {
+  if (!r.opts.teams) return;
+  for (let k = 0; k < r.opts.teams; k++) {
+    const mem = alive.filter(s => s.team === k && !s.skip), tally = new Map();
+    mem.forEach(s => { const v = voteKey(r, s); if (v == null) return; const t = tally.get(v) || { n: 0, at: Infinity }; t.n++; t.at = Math.min(t.at, s.at || Infinity); tally.set(v, t); });
+    const best = [...tally.entries()].sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at)[0];
+    mem.forEach(s => { s.ownChoice = s.choice; s.ownOrder = s.order;
+      if (best) { if (r.kind === "rank") { s.order = best[0].split(",").map(Number); s.choice = 0; } else s.choice = +best[0]; } });
+  }
+}
+const ownRight = (r, s) => s.ownChoice === undefined ? isRight(r, s) : r.kind === "rank" ? !!(s.ownOrder && s.ownOrder.join() === r.rankOrder.join()) : s.ownChoice === r.correct;
 const isRight = (r, s) => r.kind === "rank" ? !!(s.order && s.order.join() === r.rankOrder.join()) : s.choice === r.correct;
 // repêchage : tous les parieurs qui ont atteint REPECHAGE bucks remontent sur scène avec un cœur (une fois chacun par émission)
 function repechage(r) {
@@ -366,7 +382,7 @@ function challenge(r, cat) {
   // roue des thèmes : le thème tiré + jusqu'à 7 autres pour l'animation
   const oneCat = new Set(r.cats).size <= 1; // un seul thème : pas de roue, juste l'annonce
   r.wheel = oneCat ? null : shuffle([r.cur[0], ...shuffle(r.cats.filter(c => c !== r.cur[0])).slice(0, 7)]);
-  seated(r).forEach(s => { s.choice = -1; s.order = null; s.lost = false; s.skip = false; s.bonus = false; s.at = 0; s.gain = 0; });
+  seated(r).forEach(s => { s.choice = -1; s.order = null; s.ownChoice = undefined; s.ownOrder = undefined; s.lost = false; s.skip = false; s.bonus = false; s.at = 0; s.gain = 0; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
   // la roue ne tourne que si le hasard choisit le thème ; si ce sont les joueurs, l'annonce est plus courte
   r.annDur = r.opts.pickMode === "off" && !oneCat ? ANNOUNCE : ANNOUNCE_SHORT;
@@ -427,6 +443,7 @@ function reveal(r) {
   if (r.phase !== "q") return;
   clearTimeout(r.timer); r.phase = "rev";
   const before = seated(r).filter(s => s.h > 0), M = r.opts.marathon;
+  teamVote(r, before);
   const span = Math.max(1, r.thinkMs * MS);
   before.forEach(s => {
     const right = isRight(r, s);
@@ -447,7 +464,7 @@ function reveal(r) {
     if (r.opts.bonusHeart && s.streak >= 3 && s.h < 3) { s.h++; s.streak = 0; s.bonus = true; }
   });
   // prime de vitesse : le plus rapide à bien répondre est mis en avant (projecteur)
-  const quick = before.filter(s => !s.skip && isRight(r, s) && s.at > 0).sort((a, b) => a.at - b.at)[0];
+  const quick = before.filter(s => !s.skip && ownRight(r, s) && s.at > 0).sort((a, b) => a.at - b.at)[0];
   if (quick) { r.fastest = { seat: r.seats.indexOf(quick), name: quick.name, ms: Math.round(quick.at / MS) }; if (quick.st) quick.st.fast++; }
   // paris des éliminés : on règle les mises de cette question
   { const voters = before.filter(s => !s.skip), okN = voters.filter(s => isRight(r, s)).length, found = okN * 2 > voters.length;
@@ -455,6 +472,7 @@ function reveal(r) {
       const bet = b.bet; if (!bet || bet.round !== r.round) continue;
       let win;
       if (bet.kind === "player" || bet.kind === "eject") { const t = seated(r).find(x => x.id === bet.target); if (!t || t.skip) { b.bal += bet.stake; b.last = { refund: true }; continue; } win = bet.kind === "eject" ? !isRight(r, t) : isRight(r, t); }
+      else if (bet.kind === "ans") win = bet.i === r.correct;
       else win = bet.side === found;
       const gain = win ? Math.round(bet.stake * bet.odds) : 0; b.bal += gain; b.last = { win, gain, stake: bet.stake };
     } }
@@ -693,6 +711,7 @@ wss.on("connection", ws => {
       const b = r.bank.get(u.id), stake = Math.floor(+m.stake);
       if (!b || r.opts.marathon || !(r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) || (b.bet && b.bet.round === r.round) || !(stake > 0 && stake <= b.bal)) return;
       if (m.kind === "player" || m.kind === "eject") { const t = r.seats[+m.seat]; if (!t || t.h <= 0 || (m.kind === "eject" && t.h !== 1)) return; b.bet = { round: r.round, kind: m.kind, target: t.id, name: t.name, stake, odds: m.kind === "eject" ? ejectOdds(r, t) : oddsFor(r, t) }; }
+      else if (m.kind === "ans" && r.phase === "q" && ansOdds(r) && Number.isInteger(m.i) && m.i >= 0 && m.i < r.opts4.length) b.bet = { round: r.round, kind: "ans", i: m.i, label: r.opts4[m.i], stake, odds: ansOdds(r) };
       else if (m.kind === "maj" && typeof m.side === "boolean") { const o = majOdds(r); b.bet = { round: r.round, kind: "maj", side: m.side, stake, odds: m.side ? o.yes : o.no }; }
       else return;
       b.bal -= stake; return send(ws, { state: view(r, u.id) });

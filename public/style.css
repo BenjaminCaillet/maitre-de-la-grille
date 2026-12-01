@@ -334,3 +334,14 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
   .vol.open{padding-right:12px}
   .vol.open .vol-range{display:block}
 }
+
+/* mode équipes : noms des coéquipiers sous chaque réponse votée */
+.opt .tvotes{display:block;font-size:.72em;font-weight:600;opacity:.8;margin-top:2px}
+.opt.team-voted{box-shadow:inset 0 0 0 3px var(--mustard)}
+.opt.team-bad{outline:3px dashed var(--red)}
+
+/* paris : miser sur la bonne réponse */
+.bank-sub{margin:12px 0 0;font-weight:700}
+.bank-sub b{color:var(--orange)}
+.bank-ans{display:flex;gap:8px;justify-content:center;margin-top:6px}
+.bank-ans .vt{min-width:52px;font-size:1.1em}

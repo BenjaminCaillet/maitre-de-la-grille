@@ -441,3 +441,40 @@ test("filtre « sans OpenQuizzDB » : aucune question reprise d'OpenQuizzDB n'es
   }
   close([host, a, b]);
 });
+
+test("équipes : la réponse la plus votée de l'équipe compte pour tous, on voit qui a voté quoi", async () => {
+  const { host, players, room } = await setup(4, { tiebreak: true, teams: 2 });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  const team = p => room.seats.find(s => s && s.name === p.state.seats[p.state.mine].name).team;
+  const t0 = players.filter(p => team(p) === 0), [p, q] = t0;
+  const others = players.filter(x => !t0.includes(x));
+  // égalité 1 contre 1 : la première réponse donnée l'emporte (ici la bonne)
+  await round(host, 1);
+  p.send({ t: "answer", i: room.correct }); await q.until(s => s.tvotes && s.tvotes[room.correct].length === 1);
+  assert.deepEqual(q.state.tvotes[room.correct], [p.state.seats[p.state.mine].name], "le coéquipier voit le vote");
+  await new Promise(r => setTimeout(r, 30)); q.send({ t: "answer", i: (room.correct + 1) % room.opts4.length });
+  others.forEach(o => o.send({ t: "answer", i: room.correct }));
+  let s = await host.until(s => s.phase === "rev");
+  assert.equal(s.seats[p.state.mine].lost, false); assert.equal(s.seats[q.state.mine].lost, false, "la réponse de l'équipe sauve aussi celui qui s'est trompé");
+  // la première réponse est fausse cette fois : toute l'équipe perd un cœur, même celui qui avait juste
+  await round(host, 2);
+  p.send({ t: "answer", i: (room.correct + 1) % room.opts4.length }); await new Promise(r => setTimeout(r, 30)); q.send({ t: "answer", i: room.correct });
+  others.forEach(o => o.send({ t: "answer", i: room.correct }));
+  s = await host.until(s => s.phase === "rev");
+  assert.equal(s.seats[q.state.mine].lost, true, "l'équipe a choisi la mauvaise réponse");
+  close([host, ...players]);
+});
+
+test("pari sur la réponse : l'éliminé mise sur la bonne lettre et gagne", async () => {
+  const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  const wrong = () => (room.correct + 1) % room.opts4.length;
+  for (let i = 1; i <= 3; i++) { await round(host, i); a.send({ t: "answer", i: room.correct }); b.send({ t: "answer", i: room.correct }); c.send({ t: "answer", i: wrong() }); await host.until(s => s.phase === "rev"); }
+  await round(host, 4); await c.until(s => s.bank && s.bank.ans);
+  const odds = c.state.bank.ans;
+  c.send({ t: "bet", kind: "ans", i: room.correct, stake: 100 }); await c.until(s => s.bank && s.bank.bet);
+  a.send({ t: "answer", i: room.correct }); b.send({ t: "answer", i: room.correct });
+  const s = await c.until(s => s.phase === "rev");
+  assert.ok(s.bank.last && s.bank.last.win, "pari gagné"); assert.equal(s.bank.bal, 900 + Math.round(100 * odds));
+  close([host, a, b, c]);
+});
