@@ -614,6 +614,7 @@ function hostAction(r, t, m) {
     r.kicked.add(r.seats[m.seat].id); r.seats[m.seat] = null;
   } else if (t === "start" && r.phase === "lobby" && seated(r).length >= MIN) {
     clearTimeout(r.startTimer); r.startAt = 0;
+    r.lineup = r.seats.slice(); // composition du plateau au départ, pour la remettre en place à l'émission suivante
     resetSeats(r);
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
@@ -626,6 +627,9 @@ function hostAction(r, t, m) {
     const cat = r.opts.pickMode === "host" && typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : null; // sinon : vote, candidat désigné ou hasard
     challenge(r, cat);
   } else if (t === "again" && r.phase === "end") {
+    // les éliminés reviennent à leur place : bots, et humains toujours là (sinon leur siège reste libre)
+    if (r.lineup) { const online = new Set([...r.clients].map(c => c.user && c.user.id));
+      r.lineup.forEach((p, i) => { if (!p || r.seats[i] || r.kicked.has(p.id) || (!p.bot && !online.has(p.id)) || seated(r).some(x => x.id === p.id)) return; r.seats[i] = p; }); }
     clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.finale = false; r.est = null;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);

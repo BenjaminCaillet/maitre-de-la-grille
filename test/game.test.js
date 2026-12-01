@@ -478,3 +478,21 @@ test("pari sur la réponse : l'éliminé mise sur la bonne lettre et gagne", asy
   assert.ok(s.bank.last && s.bank.last.win, "pari gagné"); assert.equal(s.bank.bal, 900 + Math.round(100 * odds));
   close([host, a, b, c]);
 });
+
+test("nouvelle émission : les joueurs éliminés retrouvent leur siège automatiquement", async () => {
+  const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
+  const seatsBefore = [a, b, c].map(p => p.state.mine);
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  const wrong = () => (room.correct + 1) % room.opts4.length;
+  for (let i = 1; i <= 12; i++) { // B et C se trompent jusqu'à l'éjection, A gagne
+    await round(host, i); a.send({ t: "answer", i: room.correct }); b.send({ t: "answer", i: wrong() }); c.send({ t: "answer", i: wrong() });
+    await host.until(s => s.phase === "rev");
+    if (room.seats.filter(x => x && x.h > 0).length <= 1) break; // plus qu'un candidat : l'émission se termine
+  }
+  await host.until(s => s.phase === "end", 6000);
+  host.send({ t: "again" });
+  const s = await host.until(s => s.phase === "lobby");
+  assert.deepEqual([a, b, c].map(p => s.seats[p.state.mine] && s.seats[p.state.mine].name), ["Joueur0", "Joueur1", "Joueur2"]);
+  assert.deepEqual(seatsBefore.map(i => s.seats[i] && s.seats[i].h), [3, 3, 3], "tout le monde est revenu, avec 3 cœurs");
+  close([host, a, b, c]);
+});
