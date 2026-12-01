@@ -358,3 +358,16 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .opt.bet-opt small{margin-left:auto;color:var(--orange);font-weight:700}
 /* interface simple : pas d'explications de règles dans les menus ni sous les modes (le survol d'un mode garde sa description) */
 .sheet .note{display:none}
+/* parieur : même style que l'écran de jeu, sans cadre — les éléments de pari s'ajoutent simplement */
+.bank{border:0;background:none;border-radius:0;padding:0;max-width:none;text-align:left;margin:0}
+.bank.bank-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:0 0 10px;margin:0 0 12px;border-bottom:1px solid rgba(242,227,198,.18)}
+.bank-top p{margin:0;font-size:.88em;opacity:.85;flex-basis:100%}
+.bank-top .bank-head{margin-right:auto}
+.bank-top .bank-stakes{margin:0;justify-content:flex-end}
+.bank-top .bank-sub{flex-basis:100%;margin:2px 0 0;font-weight:600;opacity:1}
+.bank.bank-more{margin-top:14px;padding-top:12px;border-top:1px solid rgba(242,227,198,.18)}
+.bank-more .bank-bets{margin-top:0}
+.bank-more .bank-bets + .bank-bets{margin-top:8px}
+.opt.bet-opt{box-shadow:none}
+.opt.bet-opt:hover{filter:brightness(1.06)}
+.vt.ej{border-style:solid}
