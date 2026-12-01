@@ -92,13 +92,13 @@ export const masterVolume = () => masterVol;
 export function setMaster(v) {
   masterVol = Math.max(0, Math.min(1, v)); store && store.setItem("masterVol", masterVol);
   if (master && !muted) master.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.03);
-  if (clipEl) clipEl.volume = Math.min(1, blindVol * masterVol);
+  if (clipEl) clipEl.volume = Math.min(1, blindVol * masterVol * CLIP_GAIN);
 }
 export const volumes = () => ({ music: musicVol, sfx: sfxVol, blind: blindVol, sfxOff });
 export function setSfxOff(off) { sfxOff = off; store && store.setItem("sfxOff", off ? "1" : "0"); if (sfxBus) sfxBus.gain.value = off ? 0 : sfxVol; }
 export function setVolume(kind, v) {
   if (kind === "music") { musicVol = v; if (musicBus) musicBus.gain.value = v * 0.5; }
-  else if (kind === "blind") { blindVol = v; if (blindBus) blindBus.gain.value = v; if (clipEl) clipEl.volume = Math.min(1, v * masterVol); }
+  else if (kind === "blind") { blindVol = v; if (blindBus) blindBus.gain.value = v; if (clipEl) clipEl.volume = Math.min(1, v * masterVol * CLIP_GAIN); }
   else { sfxVol = v; if (sfxBus) sfxBus.gain.value = sfxOff ? 0 : v; }
   store && store.setItem(kind === "music" ? "musicVol" : kind === "blind" ? "blindVol" : "sfxVol", v);
 }
@@ -301,10 +301,11 @@ export function music(m) {
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function midi(n) { const m = n.match(/^([A-G])([#b]?)(-?\d)$/); if (!m) return null; return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); }
 // extrait officiel (blind test jeux vidéo / animés) : un simple lecteur audio, au volume des effets
+const CLIP_GAIN = 0.35; // les extraits Deezer sont mixés très fort (musique du commerce) : on les ramène au niveau des sons du jeu
 let clipEl = null;
 export function playClip(url) {
   stopClip(); if (muted) return;
-  clipEl = new Audio(url); clipEl.volume = Math.min(1, blindVol * masterVol); duck(true);
+  clipEl = new Audio(url); clipEl.volume = Math.min(1, blindVol * masterVol * CLIP_GAIN); duck(true);
   clipEl.onended = () => duck(false); clipEl.play().catch(() => duck(false));
 }
 export function stopClip() { if (clipEl) { clipEl.pause(); clipEl = null; duck(false); } }
