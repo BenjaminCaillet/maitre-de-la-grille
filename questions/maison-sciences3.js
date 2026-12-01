@@ -113,5 +113,9 @@ const Q = [
 [3,"Quel minéral forme le sable de la plupart des plages ?","Le quartz",["Le calcaire","Le feldspath","Le mica"]],
 [3,"Avec quoi fabrique-t-on principalement le verre ?","Le sable",["Le sel","L’argile","Le calcaire seul"]],
 [3,"Quelle roche argileuse sert à faire les poteries ?","L’argile",["Le granite","Le grès","Le schiste"]],
+[3,"Quel chimiste anglais a proposé la théorie atomique moderne vers 1803 ?","John Dalton",["Joseph Priestley","Humphry Davy","Robert Boyle"]],
+[3,"Quel savant anglais a découvert l’hydrogène en 1766 ?","Henry Cavendish",["Joseph Priestley","John Dalton","Robert Boyle"]],
+[3,"Quel savant a donné son nom à la loi reliant pression et volume d’un gaz ?","Robert Boyle",["Blaise Pascal","Isaac Newton","Joseph Gay-Lussac"]],
+[3,"Quel chimiste suédois a inventé les symboles chimiques à une ou deux lettres ?","Jöns Jacob Berzelius",["Carl von Linné","Alfred Nobel","Anders Celsius"]],
 ];
 module.exports = Q.map(([lvl, q, a, w]) => ["Sciences", q, a, w, null, { lvl }]);
