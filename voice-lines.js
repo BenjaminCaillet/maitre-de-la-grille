@@ -5,7 +5,7 @@ const LINES = {
   welcome: [
     "Entrez, entrez ! Les gradins sont chauds, les projecteurs aussi. Installez-vous, ça va bientôt commencer !",
     "Ah, de la visite ! Choisissez votre fauteuil, essuyez vos lunettes et réveillez vos neurones !",
-    "Bienvenue au Roi du Gradin, l’émission où les fauteuils sont orange et les questions piquantes !",
+    "Bienvenue au Roi du Gradin, l’émission où les fauteuils sont moelleux et les questions piquantes !",
   ],
   countdown: [
     "Plus que vingt secondes ! Ceux qui hésitent encore, c’est maintenant ou jamais !",

@@ -19,7 +19,7 @@ COMMENT ENREGISTRER
 ▸ ACCUEIL — Quand des candidats arrivent dans la salle d’attente. Ton accueillant, détendu.
   [welcome-1]  Entrez, entrez ! Les gradins sont chauds, les projecteurs aussi. Installez-vous, ça va bientôt commencer !
   [welcome-2]  Ah, de la visite ! Choisissez votre fauteuil, essuyez vos lunettes et réveillez vos neurones !
-  [welcome-3]  Bienvenue au Roi du Gradin, l’émission où les fauteuils sont orange et les questions piquantes !
+  [welcome-3]  Bienvenue au Roi du Gradin, l’émission où les fauteuils sont moelleux et les questions piquantes !
 
 ▸ COMPTE À REBOURS — Quand assez de joueurs sont installés : l’émission démarre dans 20 secondes. Ton pressant, enjoué.
   [countdown-1]  Plus que vingt secondes ! Ceux qui hésitent encore, c’est maintenant ou jamais !

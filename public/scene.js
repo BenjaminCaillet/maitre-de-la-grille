@@ -2,25 +2,31 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildAvatar, toon, tint, mood } from "./avatar.js";
+import { backTex, floorTex as setFloorTex, buildSet } from "./decors.js";
 
 const C = { cream: "#f2e3c6", brown: "#3b2416", dark: "#1a0f08", orange: "#e2611f", mustard: "#e7a72a", teal: "#2f7d74", red: "#c8372d", green: "#7fae3c" };
 // 5 décors au choix (Paramètres) : fond, rayons, arcs, projecteurs, moquette, scène et ampoules
 export const DECORS = {
   seventies: { name: "Années 70", bg: "#1a0f08", back: "#3b2416", rays: ["#e2611f", "#e7a72a", "#8c3b2a", "#f2e3c6"], disc: ["#e2611f", "#e7a72a", "#8c3b2a", "#f2e3c6", "#2f7d74", "#e7a72a"], core: ["#e7a72a", "#e2611f"],
     arch: ["#e2611f", "#e7a72a", "#2f7d74", "#f2e3c6", "#8c3b2a"], beams: ["#e7a72a", "#ff8f6a", "#7fe0d0", "#e7a72a"], floor: ["#24160e", "#3a1f10", "#24160e", "#5a2a12", "#24160e", "#6b4a14"],
-    stage: "#2f7d74", rim: "#e7a72a", wall: ["#fff3c4", "#ffb347", "#ff6a3c", "#7fe0d0"], dim: "#3a2410" },
+    stage: "#2f7d74", rim: "#e7a72a", wall: ["#fff3c4", "#ffb347", "#ff6a3c", "#7fe0d0"], dim: "#3a2410",
+    seat: "#e7a72a", seatBack: "#e2611f", tiers: ["#5a3520", "#6b3f24"], riser: "#c4541c" },
   disco: { name: "Disco", bg: "#120818", back: "#2a0f3a", rays: ["#c2378f", "#7b2fbf", "#2fb5c8", "#f0d9ff"], disc: ["#ff4fa3", "#7b2fbf", "#3fd6e8", "#f0d9ff", "#b45cff", "#2a0f3a"], core: ["#f0d9ff", "#ff4fa3"],
     arch: ["#ff4fa3", "#b45cff", "#3fd6e8", "#f5e6ff", "#7b2fbf"], beams: ["#ff4fa3", "#b45cff", "#3fd6e8", "#ff4fa3"], floor: ["#160a1e", "#2a0f3a", "#160a1e", "#4a1a5a", "#160a1e", "#1f3a5a"],
-    stage: "#7b2fbf", rim: "#ff4fa3", wall: ["#ffd9f5", "#ff4fa3", "#b45cff", "#3fd6e8"], dim: "#20102a" },
+    stage: "#7b2fbf", rim: "#ff4fa3", wall: ["#ffd9f5", "#ff4fa3", "#b45cff", "#3fd6e8"], dim: "#20102a",
+    seat: "#ff4fa3", seatBack: "#b45cff", tiers: ["#2a1438", "#341a46"], riser: "#7b2fbf" },
   alpin: { name: "Chalet alpin", bg: "#0d1a2a", back: "#1d3550", rays: ["#c8372d", "#f2f2f2", "#4f86c6", "#9fc4e8"], disc: ["#c8372d", "#f2f2f2", "#4f86c6", "#9fc4e8", "#2f5d3a", "#f2f2f2"], core: ["#ffffff", "#c8372d"],
     arch: ["#c8372d", "#f2f2f2", "#4f86c6", "#9fc4e8", "#2f5d3a"], beams: ["#fff6e0", "#9fc4e8", "#9fc4e8", "#fff6e0"], floor: ["#1a120c", "#3a2616", "#1a120c", "#5a3a20", "#1a120c", "#2f5d3a"],
-    stage: "#c8372d", rim: "#f2f2f2", wall: ["#fff6e0", "#ffffff", "#9fc4e8", "#ff6a5a"], dim: "#182434" },
+    stage: "#c8372d", rim: "#f2f2f2", wall: ["#fff6e0", "#ffffff", "#9fc4e8", "#ff6a5a"], dim: "#182434",
+    seat: "#c8372d", seatBack: "#f2f2f2", tiers: ["#4a2f1a", "#5a3a20"], riser: "#2f5d3a" },
   neon: { name: "Néon 80", bg: "#05050c", back: "#0b0b1e", rays: ["#ff2bd6", "#00e5ff", "#1a1a3a", "#ffe14d"], disc: ["#ff2bd6", "#00e5ff", "#1a1a3a", "#ffe14d", "#8a4dff", "#1a1a3a"], core: ["#ffe14d", "#ff2bd6"],
     arch: ["#ff2bd6", "#00e5ff", "#ffe14d", "#7cff4d", "#8a4dff"], beams: ["#ff2bd6", "#00e5ff", "#00e5ff", "#ff2bd6"], floor: ["#05050c", "#101030", "#05050c", "#2a0a3a", "#05050c", "#0a2a3a"],
-    stage: "#101030", rim: "#00e5ff", wall: ["#ff2bd6", "#00e5ff", "#ffe14d", "#7cff4d"], dim: "#10101e" },
+    stage: "#101030", rim: "#00e5ff", wall: ["#ff2bd6", "#00e5ff", "#ffe14d", "#7cff4d"], dim: "#10101e",
+    seat: "#00e5ff", seatBack: "#ff2bd6", tiers: ["#101030", "#16163e"], riser: "#2a0a3a" },
   gala: { name: "Grand gala", bg: "#0c0606", back: "#2a0a0e", rays: ["#8a1020", "#d4af37", "#3a0a10", "#f5e6c0"], disc: ["#8a1020", "#d4af37", "#3a0a10", "#f5e6c0", "#b8862b", "#5a0a14"], core: ["#f5e6c0", "#d4af37"],
     arch: ["#d4af37", "#8a1020", "#f5e6c0", "#b8862b", "#5a0a14"], beams: ["#ffe7a8", "#ffd27a", "#ffd27a", "#ffe7a8"], floor: ["#120606", "#3a0a10", "#120606", "#5a0a14", "#120606", "#4a3a14"],
-    stage: "#8a1020", rim: "#d4af37", wall: ["#fff3c4", "#ffd27a", "#d4af37", "#ffe7a8"], dim: "#2a1408" },
+    stage: "#8a1020", rim: "#d4af37", wall: ["#fff3c4", "#ffd27a", "#d4af37", "#ffe7a8"], dim: "#2a1408",
+    seat: "#8a1020", seatBack: "#d4af37", tiers: ["#2a0a0e", "#3a0a10"], riser: "#5a0a14" },
 };
 let D = DECORS.seventies;
 const shade = a => { const n = parseInt(D.bg.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -113,7 +119,7 @@ function sector(rIn, rOut, a, depth) {
 }
 
 export function createStage(parent, rows, h, quality = {}) {
-  const low = !!quality.low; D = DECORS[quality.decor] || DECORS.seventies;
+  const low = !!quality.low, decorId = DECORS[quality.decor] ? quality.decor : "seventies", is70 = decorId === "seventies"; D = DECORS[decorId];
   const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: low ? "low-power" : "high-performance" });
   renderer.setPixelRatio(low ? 1 : Math.min(Math.max(devicePixelRatio, 1.5), 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   parent.appendChild(renderer.domElement);
@@ -131,12 +137,14 @@ export function createStage(parent, rows, h, quality = {}) {
   const warm = new THREE.Color("#ffe7c2"), redC = new THREE.Color("#ff5a3c"), keyWarm = new THREE.Color("#fff1d6");
 
   // sol, fond en rayons de soleil, scène ronde avec ampoules
-  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshToonMaterial({ map: floorTex(), gradientMap: toon("#000").gradientMap })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -27); scene.add(back);
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshToonMaterial({ map: is70 ? floorTex() : setFloorTex(decorId, D), gradientMap: toon("#000").gradientMap })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ map: is70 ? sunburst() : backTex(decorId, D), fog: false })); back.position.set(0, 9, -27); scene.add(back);
   // décor du fond : soleil qui tourne, arcs-en-ciel seventies avec ampoules, faisceaux de projecteurs qui balayent la salle
-  const sun = new THREE.Mesh(new THREE.CircleGeometry(30, 72), new THREE.MeshBasicMaterial({ map: raysDisc(), fog: false })); sun.position.set(0, 6, -25.5); scene.add(sun);
-  const ARCH_COL = D.arch, archBulbPos = [];
-  for (const side of [-1, 1]) {
+  // les autres décors ont leur propre plateau (public/decors.js) : boule à facettes, chalets, néons, colonnes et lustres
+  const decorSet = is70 ? null : buildSet(decorId, D, scene, toon);
+  const sun = is70 ? new THREE.Mesh(new THREE.CircleGeometry(30, 72), new THREE.MeshBasicMaterial({ map: raysDisc(), fog: false })) : null; if (sun) { sun.position.set(0, 6, -25.5); scene.add(sun); }
+  const ARCH_COL = D.arch, archBulbPos = decorSet ? decorSet.bulbPos : [];
+  if (is70) for (const side of [-1, 1]) {
     const arch = new THREE.Group(); arch.position.set(side * 13, 0, -19.5); arch.rotation.y = -side * 0.4; scene.add(arch);
     ARCH_COL.forEach((col, i) => { const r = 6.4 - i * 0.85; const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.38, 10, 48, Math.PI), toon(col)); arch.add(m); });
     for (let k = 0; k <= 22; k++) { const a = (k / 22) * Math.PI, v = new THREE.Vector3(Math.cos(a) * 6.95, Math.sin(a) * 6.95, 0.25); arch.updateMatrixWorld(); archBulbPos.push({ p: v.applyMatrix4(arch.matrixWorld), k, side }); }
@@ -272,14 +280,14 @@ export function createStage(parent, rows, h, quality = {}) {
   }
 
   // gradins + chaises
-  const legM = toon("#3b2416"), seats = [], chairM = toon(C.mustard), chairBackM = toon(C.orange), pickM = toon(C.mustard, { emissive: new THREE.Color(C.mustard), emissiveIntensity: 0.3 });
+  const legM = toon("#3b2416"), seats = [], chairM = toon(D.seat), chairBackM = toon(D.seatBack), pickM = toon(C.mustard, { emissive: new THREE.Color(C.mustard), emissiveIntensity: 0.3 });
   const burntM = toon("#3a2a20"), burntBackM = toon("#2c1d14"), closedM = toon("#4a3526");
   const chairSeatG = new RoundedBoxGeometry(0.72, 0.12, 0.56, 3, 0.05), chairBackG = new RoundedBoxGeometry(0.72, 0.6, 0.1, 3, 0.045), legG = new THREE.CylinderGeometry(0.035, 0.035, 0.27, 8);
   // figurants : silhouettes simples et grisées, pour que la salle ne paraisse pas vide
   const extraM = toon("#6b5546"), extraBodyG = new THREE.CapsuleGeometry(0.26, 0.4, 3, 8), extraHeadG = new THREE.SphereGeometry(0.24, 10, 8), extraHandG = new THREE.SphereGeometry(0.08, 8, 6);
   const teamBackM = new Map(); const teamM = col => { if (!teamBackM.has(col)) teamBackM.set(col, toon(col)); return teamBackM.get(col); };
   let cheerAt = -9, cheerLen = 0; // figurants debout qui applaudissent aux moments forts
-  const riserM = toon("#c4541c");
+  const riserM = toon(D.riser);
   let k = 0;
   rows.forEach((n, ri) => {
     const R = R0 + ri * RGAP, y = ri * RISE + 0.05, step = SPACING / R, half = ((n - 1) / 2) * step;
@@ -287,7 +295,7 @@ export function createStage(parent, rows, h, quality = {}) {
     const shift = (ri % 2 ? 0.25 : -0.25) * step;
     // marche : dessus brun, côtés (contremarche) orange. Elle déborde de 15 cm devant la marche précédente :
     // les parois ne sont jamais au même endroit, donc plus de scintillement entre deux rangées.
-    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 1.15, y), [toon(ri % 2 ? "#5a3520" : "#6b3f24"), riserM]); tier.receiveShadow = true; scene.add(tier);
+    const tier = new THREE.Mesh(sector(R - 0.92, R + 0.78, half + step * 1.15, y), [toon(D.tiers[ri % 2]), riserM]); tier.receiveShadow = true; scene.add(tier);
     for (let c = 0; c < n; c++, k++) {
       const a = -half + c * step + shift, g = new THREE.Group();
       g.position.set(R * Math.sin(a), y, -R * Math.cos(a)); g.rotation.y = -a;
@@ -502,7 +510,8 @@ export function createStage(parent, rows, h, quality = {}) {
       wall.setColorAt(i, tmpC);
     });
     wall.instanceColor.needsUpdate = true;
-    sun.rotation.z = -t * 0.03;
+    if (sun) sun.rotation.z = -t * 0.03;
+    if (decorSet) decorSet.update(t);
     BEAMS.forEach(({ b, i, x }) => {
       b.rotation.z = Math.sin(t * 0.5 + i * 1.7) * 0.45 + (x < 0 ? -0.2 : 0.2); b.rotation.x = 0.3 + Math.sin(t * 0.37 + i) * 0.2;
       b.material.opacity = black ? 0 : red ? 0.05 + 0.1 * ((Math.floor(t * 10) + i) % 2) : 0.06 + (1 - beatF) * (beatN % 2 === i % 2 ? 0.1 : 0.03);
