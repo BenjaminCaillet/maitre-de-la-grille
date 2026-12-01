@@ -292,3 +292,23 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 
 /* blind test : bouton pour réécouter, centré, à la largeur de son texte, détaché des réponses */
 .btn.replay { display: block; width: auto; margin: 4px auto 16px; padding-left: 18px; padding-right: 18px; }
+
+/* paris des éliminés : un panneau à part, bien détaché de la question */
+.bank{margin:18px auto 4px;max-width:640px;padding:12px 14px 14px;border:2px dashed rgba(231,167,42,.55);border-radius:16px;background:rgba(15,30,27,.55);text-align:center;color:#cfe3dc}
+.bank p{margin:6px 0 0}
+.bank-head b{color:var(--mustard);font-size:1.1em}
+.bank-win{color:#9fe08a;font-weight:700}
+.bank-lose{color:#ff9a8a;font-weight:700}
+.bank-stakes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:10px}
+.bank-bets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.bank-bets .vt{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:5px 12px}
+.vt.ej{border-style:dashed}
+/* finale, classement, départage, récapitulatif */
+.finale-tag{background:var(--red);color:var(--cream);border-radius:99px;padding:1px 10px;letter-spacing:.08em}
+.rank-help{margin:6px 0 8px;text-align:center;color:#cfe3dc;font-size:.95em}
+.rank-ctl{display:flex;gap:10px;justify-content:center;margin-top:10px}
+.est-in{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:12px}
+.est-in input{font:inherit;font-size:1.3em;width:9em;text-align:center;padding:6px 10px;border-radius:12px;border:3px solid var(--brown)}
+.est-ans{margin-top:10px;color:var(--mustard);font-weight:700}
+.recap{margin:12px auto 0;max-width:640px;text-align:left;color:#cfe3dc;font-size:.92em}
+.bank-stakes .seg{flex:0 0 auto;width:auto;min-width:56px;padding:4px 12px}

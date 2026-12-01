@@ -21,6 +21,9 @@ async function setup(n, opts) {
   const host = client("h" + Math.random(), "Hote"); await host.open;
   host.send({ t: "create" }); const s0 = await host.until(s => s.code);
   if (opts) host.send({ t: "opts", opts });
+  // les questions de classement se répondent par un ordre, pas par un choix : on les écarte des tests génériques
+  const cats = s0.allCats.map(c => c.name).filter(c => c !== "Classement");
+  host.send({ t: "cats", cats }); await host.until(s => s.cats.length === cats.length);
   const players = [];
   for (let i = 0; i < n; i++) { const p = client("p" + i + Math.random(), "Joueur" + i); await p.open; p.send({ t: "join", code: s0.code }); p.send({ t: "sit", seat: i }); players.push(p); }
   await host.until(s => s.count === n);
@@ -387,14 +390,25 @@ test("finale, départage par estimation, paris d'un éliminé et récapitulatif"
   close([host, a, b, c]);
 });
 
-test("buzzer : seul le plus rapide à trouver marque, première réponse définitive", async () => {
-  const { host, players: [a, b], room } = await setup(2, { marathon: true, buzzer: true });
+
+test("pari « éjecté » : un éliminé parie que le candidat à une vie va tomber", async () => {
+  const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
-  await round(host, 1);
-  const wrong = (room.correct + 1) % 4;
-  b.send({ t: "answer", i: wrong }); await new Promise(r => setTimeout(r, 80)); b.send({ t: "answer", i: room.correct }); // changement refusé
-  await new Promise(r => setTimeout(r, 80)); a.send({ t: "answer", i: room.correct });
-  const s = await host.until(s => s.phase === "rev");
-  assert.equal(s.seats[0].score, 1); assert.equal(s.seats[1].score, 0);
-  close([host, a, b]);
+  const wrong = () => (room.correct + 1) % room.opts4.length;
+  for (let i = 1; i <= 3; i++) { // C se trompe 3 fois (éjecté), B 2 fois (il lui reste une vie)
+    await round(host, i);
+    a.send({ t: "answer", i: room.correct }); c.send({ t: "answer", i: wrong() }); b.send({ t: "answer", i: i < 3 ? wrong() : room.correct });
+    await host.until(s => s.phase === "rev");
+  }
+  await round(host, 4); await c.until(s => s.bank && s.bank.players);
+  assert.equal(c.state.bank.bal, 1000, "C est devenu parieur avec 1000 bucks");
+  const ch = c.state.bank.players;
+  assert.ok(ch.length <= 13, "au plus 15 paris en tout avec la majorité");
+  const ej = ch.find(p => p.kind === "eject");
+  assert.ok(ej && ej.name === "Joueur1", "seul B (une vie) peut être parié éjecté");
+  c.send({ t: "bet", kind: "eject", seat: ej.seat, stake: 100 }); await c.until(s => s.bank && s.bank.bet);
+  a.send({ t: "answer", i: room.correct }); b.send({ t: "answer", i: wrong() });
+  const s = await c.until(s => s.phase === "rev" || s.phase === "end");
+  assert.ok(s.phase === "end" || (s.bank.last && s.bank.last.win), "pari gagné");
+  close([host, a, b, c]);
 });

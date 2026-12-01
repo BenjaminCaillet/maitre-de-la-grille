@@ -120,7 +120,7 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : 1;
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, buzzer: false };
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false };
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
@@ -164,13 +164,23 @@ function ranking(r) { // gagnants d'abord, puis du dernier éliminé au premier
   return [...r.winners.map(w => ({ ...w, round: null })), ...r.elim.slice().reverse()];
 }
 // paris des éliminés : solde, mise en cours, cotes proposées
-function oddsFor(r, s) { const p = Math.min(0.9, Math.max(0.15, ((s.okq || 0) + 1) / ((s.nq || 0) + 2))); return Math.min(6, Math.max(1.1, Math.round(9.5 / p) / 10)); }
+const formOf = s => Math.min(0.9, Math.max(0.15, ((s.okq || 0) + 1) / ((s.nq || 0) + 2))); // forme du soir : chance de bien répondre
+const cote = p => Math.min(6, Math.max(1.1, Math.round(9.5 / p) / 10));
+function oddsFor(r, s) { return cote(formOf(s)); }
+function ejectOdds(r, s) { return cote(1 - formOf(s)); } // pari « éjecté » : le candidat à une vie se trompe
+// au plus 15 paris proposés : la majorité (oui / non), puis jusqu'à 5 « éjecté » sur les candidats à une vie, puis « trouve »
+function betChoices(r) {
+  const alive = seated(r).filter(s => s.h > 0), ej = alive.filter(s => s.h === 1).slice(0, 5);
+  const out = ej.map(s => ({ kind: "eject", seat: r.seats.indexOf(s), name: s.name, odds: ejectOdds(r, s) }));
+  for (const s of alive) { if (out.length >= 13) break; out.push({ kind: "player", seat: r.seats.indexOf(s), name: s.name, odds: oddsFor(r, s) }); }
+  return out;
+}
 function majOdds(r) { const p = [0.7, 0.55, 0.4][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 0.55; return { yes: Math.round(9.5 / p) / 10, no: Math.round(9.5 / (1 - p)) / 10 }; }
 function bankView(r, id) {
   const b = r.bank.get(id); if (!b || r.opts.marathon || !["ann", "q", "rev", "est", "wait"].includes(r.phase)) return b && r.phase === "end" ? { bal: b.bal } : null;
   const open = (r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) && !(b.bet && b.bet.round === r.round);
   return { bal: b.bal, rescue: b.rescue, bet: b.bet && b.bet.round === r.round ? b.bet : null, last: r.phase === "rev" && b.bet && b.bet.round === r.round ? b.last : null, open,
-    players: open ? seated(r).filter(s => s.h > 0).map(s => ({ seat: r.seats.indexOf(s), name: s.name, odds: oddsFor(r, s) })) : null, maj: open ? majOdds(r) : null };
+    players: open ? betChoices(r) : null, maj: open ? majOdds(r) : null };
 }
 function view(r, id) {
   const mine = r.seats.findIndex(s => s && s.id === id), me = r.seats[mine], showQ = r.phase === "q" || r.phase === "rev", rev = r.phase === "rev";
@@ -360,7 +370,7 @@ function botsAnswer(r) {
       if (r.phase !== "q" || r.round !== round || s.h <= 0) return;
       if (r.kind === "rank") { s.order = right ? r.rankOrder.slice() : shuffle([0, 1, 2, 3]); s.choice = 0; }
       else s.choice = right ? r.correct : wrong[crypto.randomInt(wrong.length)];
-      s.at = Date.now() - r.qStart; broadcast(r);
+      s.at = Math.max(1, Date.now() - r.qStart); broadcast(r);
     }, (800 + Math.random() * 0.8 * think / MS) * MS);
   }
 }
@@ -389,7 +399,7 @@ function reveal(r) {
     }
     s.run = right ? (s.run || 0) + 1 : 0; if (s.st) s.st.best = Math.max(s.st.best, s.run);
     if (M) { // marathon : 10 points par bonne réponse + jusqu'à 5 points de vitesse, pas de cœur perdu
-      s.gain = r.opts.buzzer ? 0 : right ? 10 + Math.round(5 * Math.max(0, 1 - s.at / span)) : 0; s.score = (s.score || 0) + s.gain;
+      s.gain = right ? 10 + Math.round(5 * Math.max(0, 1 - s.at / span)) : 0; s.score = (s.score || 0) + s.gain;
       return;
     }
     if (s.lost) { s.h--; s.streak = 0; s.hurt = true; } else s.streak = (s.streak || 0) + 1;
@@ -399,13 +409,12 @@ function reveal(r) {
   // prime de vitesse : le plus rapide à bien répondre est mis en avant (projecteur)
   const quick = before.filter(s => !s.skip && isRight(r, s) && s.at > 0).sort((a, b) => a.at - b.at)[0];
   if (quick) { r.fastest = { seat: r.seats.indexOf(quick), name: quick.name, ms: Math.round(quick.at / MS) }; if (quick.st) quick.st.fast++; }
-  if (M && r.opts.buzzer && quick) { quick.gain = 1; quick.score = (quick.score || 0) + 1; } // buzzer : seul le plus rapide à trouver marque
   // paris des éliminés : on règle les mises de cette question
   { const voters = before.filter(s => !s.skip), okN = voters.filter(s => isRight(r, s)).length, found = okN * 2 > voters.length;
     for (const b of r.bank.values()) {
       const bet = b.bet; if (!bet || bet.round !== r.round) continue;
       let win;
-      if (bet.kind === "player") { const t = seated(r).find(x => x.id === bet.target); if (!t || t.skip) { b.bal += bet.stake; b.last = { refund: true }; continue; } win = isRight(r, t); }
+      if (bet.kind === "player" || bet.kind === "eject") { const t = seated(r).find(x => x.id === bet.target); if (!t || t.skip) { b.bal += bet.stake; b.last = { refund: true }; continue; } win = bet.kind === "eject" ? !isRight(r, t) : isRight(r, t); }
       else win = bet.side === found;
       const gain = win ? Math.round(bet.stake * bet.odds) : 0; b.bal += gain; b.last = { win, gain, stake: bet.stake };
     } }
@@ -535,7 +544,7 @@ function hostAction(r, t, m) {
     if ([10, 15, 20].includes(o.think)) R.think = o.think;
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     if (["off", "host", "vote", "random"].includes(o.pickMode)) R.pickMode = o.pickMode;
-    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "buzzer"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if ([0, 2, 3, 4].includes(o.teams) && o.teams !== R.teams) { R.teams = o.teams; fixTeams(r); }
     if (r.autoHost) { R.auto = true; if (R.pickMode === "host") R.pickMode = "vote"; } // sans présentateur humain : vote ou candidat au hasard
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
@@ -608,7 +617,7 @@ wss.on("connection", ws => {
     const host = r.host.id === u.id;
     if (host) { hostAction(r, m.t, m); return broadcast(r); }
     // partie automatique : le créateur règle thèmes et options, retire un joueur ou lance tout de suite
-    if (r.autoHost && u.id === r.owner && ["cats", "levels", "opts", "kick", "start", "bots", "pause"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
+    if (r.autoHost && u.id === r.owner && ["cats", "levels", "opts", "kick", "start", "bots", "pause", "again"].includes(m.t)) { hostAction(r, m.t, m); autoStartCheck(r); return broadcast(r); }
     if (m.t === "sit" && r.phase === "lobby" && !r.out.has(u.id)) {
       if (r.kicked.has(u.id)) return send(ws, { err: "Le présentateur t’a retiré de ce plateau." });
       const i = +m.seat;
@@ -643,7 +652,7 @@ wss.on("connection", ws => {
     if (m.t === "bet") { // pari d'un éliminé : sur un candidat ou sur la majorité
       const b = r.bank.get(u.id), stake = Math.floor(+m.stake);
       if (!b || r.opts.marathon || !(r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) || (b.bet && b.bet.round === r.round) || !(stake > 0 && stake <= b.bal)) return;
-      if (m.kind === "player") { const t = r.seats[+m.seat]; if (!t || t.h <= 0) return; b.bet = { round: r.round, kind: "player", target: t.id, name: t.name, stake, odds: oddsFor(r, t) }; }
+      if (m.kind === "player" || m.kind === "eject") { const t = r.seats[+m.seat]; if (!t || t.h <= 0 || (m.kind === "eject" && t.h !== 1)) return; b.bet = { round: r.round, kind: m.kind, target: t.id, name: t.name, stake, odds: m.kind === "eject" ? ejectOdds(r, t) : oddsFor(r, t) }; }
       else if (m.kind === "maj" && typeof m.side === "boolean") { const o = majOdds(r); b.bet = { round: r.round, kind: "maj", side: m.side, stake, odds: m.side ? o.yes : o.no }; }
       else return;
       b.bal -= stake; return send(ws, { state: view(r, u.id) });
@@ -653,12 +662,12 @@ wss.on("connection", ws => {
     }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline && r.kind === "rank" && Array.isArray(m.order)) { // classement : l'ordre complet
       const s = r.seats.find(x => x && x.id === u.id), o = m.order.map(Number);
-      if (s && s.h > 0 && !s.skip && o.length === 4 && [0, 1, 2, 3].every(k => o.includes(k)) && !(r.opts.buzzer && s.order)) { s.order = o; s.choice = 0; s.at = Date.now() - r.qStart; broadcast(r); }
+      if (s && s.h > 0 && !s.skip && o.length === 4 && [0, 1, 2, 3].every(k => o.includes(k))) { s.order = o; s.choice = 0; s.at = Math.max(1, Date.now() - r.qStart); broadcast(r); }
       return;
     }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline) {
       const s = r.seats.find(x => x && x.id === u.id), i = +m.i;
-      if (s && s.h > 0 && !s.skip && Number.isInteger(i) && i >= 0 && i < r.opts4.length && !(r.opts.buzzer && s.choice >= 0)) { s.choice = i; s.at = Date.now() - r.qStart; broadcast(r); } // buzzer : première réponse définitive
+      if (s && s.h > 0 && !s.skip && Number.isInteger(i) && i >= 0 && i < r.opts4.length) { s.choice = i; s.at = Math.max(1, Date.now() - r.qStart); broadcast(r); }
     }
   });
   ws.on("close", () => leave(ws));
