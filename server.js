@@ -228,7 +228,7 @@ function view(r, id) {
     finale: !!r.finale && ["ann", "q", "rev", "est"].includes(r.phase),
     est: r.phase === "est" ? { text: r.est.q[0], unit: r.est.q[2], deadline: r.est.deadline, mine: r.estFor.includes(id), my: r.est.answers.get(id) ?? null, count: r.est.answers.size, result: r.est.result, fact: r.est.result ? r.est.q[3] || null : null } : null,
     history: r.phase === "end" ? r.history : null,
-    bettors: !r.opts.marathon && ["wait", "ann", "q", "rev", "est"].includes(r.phase) && r.bank.size ? [...r.bank.entries()].slice(0, 8).map(([k, b]) => ({ id: k, name: b.name, skin: b.skin, bet: !!(b.bet && b.bet.round === r.round) })) : null,
+    bettors: !r.opts.marathon && ["wait", "ann", "q", "rev", "est"].includes(r.phase) && r.bank.size ? [...r.bank.entries()].map(([k, b]) => ({ id: k, name: b.name, skin: b.skin, bet: !!(b.bet && b.bet.round === r.round) })) : null,
     bank: bankView(r, id), gamblers: r.phase === "end" && r.bank.size ? [...r.bank.entries()].map(([k, b]) => ({ name: b.name, bal: b.bal })).sort((a, b) => b.bal - a.bal).slice(0, 5) : null,
     repeche: r.phase === "ann" ? r.repeche : null, repechage: REPECHAGE,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.wheel } : null,
