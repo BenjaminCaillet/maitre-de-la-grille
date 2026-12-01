@@ -1,8 +1,8 @@
-// Blind test « Jeux vidéo » et « Animé » : extraits officiels de 30 s fournis par Deezer (voir scripts/deezer.js).
+// Blind test « Jeux vidéo », « Animé » et extraits classiques du thème « Blind test » : extraits officiels de 30 s fournis par Deezer (voir scripts/deezer.js).
 // Le jeu ne stocke aucun son : il demande à Deezer un lien d'écoute frais au moment de la question (/api/extrait/:id).
 const DATA = require("./extraits-data");
-const CAT = { jv: "Blind test Jeux vidéo", an: "Blind test Animé" };
-const ASK = { jv: "De quel jeu vient cette musique ?", an: "De quel animé vient cette musique ?" };
+const CAT = { jv: "Blind test Jeux vidéo", an: "Blind test Animé", cl: "Blind test" }; // cl : enregistrements de musique classique
+const ASK = { jv: "De quel jeu vient cette musique ?", an: "De quel animé vient cette musique ?", cl: "Quel est ce morceau ?" };
 // une même série ne doit jamais fournir à la fois la bonne et une mauvaise réponse (« Zelda » contre « Zelda (Gerudo Valley) »)
 const SERIES = ["mario", "zelda", "pokémon", "sonic", "final fantasy", "kingdom hearts", "halo", "minecraft", "kirby", "donkey kong", "street fighter", "elder scrolls", "skyrim",
   "animal crossing", "metroid", "smash bros", "splatoon", "persona", "undertale", "celeste", "hollow knight", "stardew", "chrono", "league of legends", "arcane", "overwatch", "mass effect",
@@ -16,7 +16,9 @@ const SERIES = ["mario", "zelda", "pokémon", "sonic", "final fantasy", "kingdom
   "plants vs", "clash", "xenoblade", "dragon quest", "nier", "call of duty", "battlefield", "half-life", "cyberpunk", "hades", "deltarune", "elden ring", "life is strange",
   "clair obscur", "rayman", "fire emblem", "earthbound", "mother 3", "gundam", "olive et tom", "captain tsubasa", "cat's eye", "ghost in the shell", "vinland", "haruhi",
   "darling in the franxx", "re:zero", "fire force", "promised neverland", "kiki", "suzume", "enfants du temps", "kuroko", "yuri!!!", "gurren", "kill la kill", "angel beats",
-  "clannad", "violet evergarden", "porco rosso", "overlord", "noragami", "erased", "akame", "kenshin", "initial d", "berserk", "slam dunk", "fate/"];
+  "clannad", "violet evergarden", "porco rosso", "overlord", "noragami", "erased", "akame", "kenshin", "initial d", "berserk", "slam dunk", "fate/",
+  // classique : œuvres dont plusieurs extraits existent
+  "casse-noisette", "quatre saisons", "carmen", "les planètes", "lac des cygnes", "carnaval des animaux"];
 // noms différents d'une même série (titre japonais et titre français…)
 const SAME = { "saint seiya": "chevaliers du zodiaque", "city hunter": "nicky larson", "detective conan": "détective conan", "skyrim": "elder scrolls", "mother 3": "earthbound", "captain tsubasa": "olive et tom" };
 const series = t => { const l = t.toLowerCase(), k = SERIES.find(s => l.includes(s)) || l; return SAME[k] || k; };
