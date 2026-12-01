@@ -412,3 +412,20 @@ test("pari « éjecté » : un éliminé parie que le candidat à une vie va tom
   assert.ok(s.phase === "end" || (s.bank.last && s.bank.last.win), "pari gagné");
   close([host, a, b, c]);
 });
+
+test("repêchage : le parieur qui atteint 5000 bucks remonte sur scène avec un cœur", async () => {
+  const { host, players: [a, b, c, d], room } = await setup(4, { tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  const wrong = () => (room.correct + 1) % room.opts4.length;
+  for (let i = 1; i <= 3; i++) { await round(host, i); [a, b, c].forEach(p => p.send({ t: "answer", i: room.correct })); d.send({ t: "answer", i: wrong() }); await host.until(s => s.phase === "rev"); }
+  await round(host, 4); await d.until(s => s.bank && s.bank.players);
+  assert.ok(d.state.mine < 0, "D est éjecté");
+  room.bank.get(d.state.me || [...room.bank.keys()][0]).bal = 5500; // il a fait fortune
+  [a, b, c].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev");
+  await round(host, 5);
+  const s = await d.until(s => s.mine >= 0);
+  assert.equal(s.seats[s.mine].h, 1, "un seul cœur"); assert.equal(s.bank, null);
+  [a, b, c, d].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev");
+  await round(host, 6); assert.ok(!room.repeche, "une seule fois par émission");
+  close([host, a, b, c, d]);
+});

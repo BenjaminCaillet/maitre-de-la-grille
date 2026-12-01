@@ -122,6 +122,7 @@ const MS = process.env.TEST_FAST ? 0.02 : 1;
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
 const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false };
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
+const REPECHAGE = 5000; // bucks à atteindre pour être repêché (on part de 1000)
 const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
 const QUICK_N = 8; // messages rapides (textes dans public/app.js)
@@ -200,6 +201,7 @@ function view(r, id) {
     est: r.phase === "est" ? { text: r.est.q[0], unit: r.est.q[2], deadline: r.est.deadline, mine: r.estFor.includes(id), my: r.est.answers.get(id) ?? null, count: r.est.answers.size, result: r.est.result, fact: r.est.result ? r.est.q[3] || null : null } : null,
     history: r.phase === "end" ? r.history : null,
     bank: bankView(r, id), gamblers: r.phase === "end" && r.bank.size ? [...r.bank.entries()].map(([k, b]) => ({ name: b.name, bal: b.bal })).sort((a, b) => b.bal - a.bal).slice(0, 5) : null,
+    repeche: r.phase === "ann" ? r.repeche : null, repechage: REPECHAGE,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.opts.pickMode === "off" ? r.wheel : null } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed,
@@ -301,9 +303,22 @@ function nextQuestion(r, cat, want, tf) {
   const i = fresh[crypto.randomInt(fresh.length)]; r.seen.add(i); return i;
 }
 const isRight = (r, s) => r.kind === "rank" ? !!(s.order && s.order.join() === r.rankOrder.join()) : s.choice === r.correct;
+// repêchage : une fois par émission, le meilleur parieur qui a atteint REPECHAGE bucks remonte sur scène avec un cœur
+function repechage(r) {
+  r.repeche = null;
+  if (r.repecheDone || r.opts.marathon || seated(r).filter(s => s.h > 0).length < 3) return;
+  const online = new Set([...r.clients].map(c => c.user && c.user.id));
+  const best = [...r.bank.entries()].filter(([id, b]) => b.bal >= REPECHAGE && online.has(id) && !r.seats[b.seat]).sort((a, b) => b[1].bal - a[1].bal)[0];
+  if (!best) return;
+  const [id, b] = best;
+  r.seats[b.seat] = { id, name: b.name, skin: b.skin, sign: b.sign || "", h: 1, choice: -1, lost: false, team: b.team, st: b.st };
+  r.out.delete(id); r.burnt.delete(b.seat); r.bank.delete(id);
+  r.repecheDone = true; r.repeche = { name: b.name, bal: b.bal };
+}
 function challenge(r, cat) {
   if (!(r.phase === "wait" || r.phase === "rev") || r.over) return;
-  r.seats.forEach((s, i) => { if (s && s.h <= 0) { r.out.add(s.id); r.burnt.add(i); r.seats[i] = null; if (!s.bot && !r.bank.has(s.id)) r.bank.set(s.id, { name: s.name, bal: BANK0, bet: null }); } }); // éjectés du plateau (ils deviennent parieurs)
+  r.seats.forEach((s, i) => { if (s && s.h <= 0) { r.out.add(s.id); r.burnt.add(i); r.seats[i] = null; if (!s.bot && !r.bank.has(s.id)) r.bank.set(s.id, { name: s.name, bal: BANK0, bet: null, seat: i, skin: s.skin, sign: s.sign, team: s.team, st: s.st }); } }); // éjectés du plateau (ils deviennent parieurs)
+  repechage(r);
   if (!cat && r.catChoices && (r.opts.pickMode !== "host" || auto(r))) cat = decideCat(r);
   r.catChoices = null; r.votes = new Map(); r.picker = null; r.pickedCat = null; r.tie = false;
   r.round++;
@@ -560,7 +575,7 @@ function hostAction(r, t, m) {
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
-    r.winTeam = -1; r.kind = "qcm"; r.paused = false; r.history = []; r.bank = new Map(); r.finale = false; r.finaleAnnounced = false; r.est = null; r.estFor = []; r.voteTurn = -1;
+    r.winTeam = -1; r.kind = "qcm"; r.paused = false; r.history = []; r.bank = new Map(); r.repecheDone = false; r.repeche = null; r.finale = false; r.finaleAnnounced = false; r.est = null; r.estFor = []; r.voteTurn = -1;
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
     r.catChoices = null; if (picking(r)) openChoice(r);
     if (auto(r)) schedule(r, 6000 * MS, () => challenge(r)); // laisse passer le générique d'ouverture
@@ -568,7 +583,7 @@ function hostAction(r, t, m) {
     const cat = r.opts.pickMode === "host" && typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : null; // sinon : vote, candidat désigné ou hasard
     challenge(r, cat);
   } else if (t === "again" && r.phase === "end") {
-    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.finale = false; r.est = null;
+    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheDone = false; r.repeche = null; r.finale = false; r.est = null;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
   }
