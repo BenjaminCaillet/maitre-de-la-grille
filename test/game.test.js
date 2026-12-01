@@ -514,3 +514,12 @@ test("équipes aux points : la bonne réponse votée rapporte à toute l'équipe
   assert.ok(s.seats.every(x => !x || x.h === 3), "personne ne perd de vie");
   close([host, ...players]);
 });
+
+test("tirage juste : chaque thème passe avant qu'un autre revienne, jamais deux fois d'affilée", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, marathon: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 20; i++) { await round(host, i); [a, b].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev" || s.phase === "end"); }
+  const h = room.catHist;
+  assert.equal(new Set(h).size, h.length, "20 thèmes différents sur 20 questions : " + h.join(", "));
+  close([host, a, b]);
+});

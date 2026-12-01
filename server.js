@@ -271,9 +271,19 @@ function attach(ws, r) {
 function schedule(r, ms, fn) { clearTimeout(r.timer); r.timer = setTimeout(() => { fn(); broadcast(r); }, ms); }
 
 const picking = r => r.opts.pickMode !== "off";
-function pickCategories(r) { // 3 thèmes au choix pour la prochaine question (option « thème au choix »)
-  const avail = r.cats.filter(c => QS.some((q, i) => q[0] === c));
-  return shuffle(avail).slice(0, 3);
+// thèmes jouables (qui ont des questions, en images si l'option est active), du moins joué au plus joué dans l'émission, au hasard à égalité
+function fairCats(r, want) { // want : niveau exigé (finale, difficulté progressive) — seuls les thèmes qui en ont
+  const base = r.opts.images ? IMG_Q : ALL_Q, lv = new Set(want ? [want] : r.levels);
+  let has = new Set(base.filter(i => lv.has(QLVL[i])).map(i => QS[i][0])); if (!has.size) has = new Set(base.map(i => QS[i][0]));
+  let avail = r.cats.filter(c => has.has(c)); if (!avail.length) avail = r.cats.slice();
+  const hist = r.catHist || [], recent = new Set(hist.slice(-2)), fresh = avail.filter(c => !recent.has(c));
+  if (fresh.length) avail = fresh; // pas le même thème que les deux derniers
+  const n = c => hist.filter(x => x === c).length;
+  return shuffle(avail).sort((a, b) => n(a) - n(b));
+}
+function fairCat(r, want) { const c = fairCats(r, want), n = x => (r.catHist || []).filter(y => y === x).length, low = c.filter(x => n(x) === n(c[0])); return low[crypto.randomInt(low.length)]; }
+function pickCategories(r) { // 3 thèmes au choix pour la prochaine question (option « thème au choix ») : les moins joués d'abord
+  return fairCats(r).slice(0, 3);
 }
 // prépare le choix du prochain thème ; en mode « vote », les bots votent ; en mode « au hasard », un candidat (humain de préférence) est désigné
 function openChoice(r) {
@@ -363,13 +373,16 @@ function challenge(r, cat) {
   r.seats.forEach((s, i) => { if (s && s.h <= 0) { r.out.add(s.id); r.burnt.add(i); r.seats[i] = null; if (!s.bot && !r.bank.has(s.id)) r.bank.set(s.id, { name: s.name, bal: BANK0, bet: null, seat: i, skin: s.skin, sign: s.sign, team: s.team, st: s.st }); } }); // éjectés du plateau (ils deviennent parieurs)
   repechage(r);
   if (!cat && r.catChoices && (r.opts.pickMode !== "host" || auto(r))) cat = decideCat(r);
+
   r.catChoices = null; r.votes = new Map(); r.picker = null; r.pickedCat = null; r.tie = false;
   r.round++;
   // finale : il reste deux candidats après au moins une éjection → questions difficiles et chrono plus court
   const aliveNow = seated(r).filter(s => s.h > 0).length;
   r.finale = !r.opts.marathon && aliveNow === 2 && r.burnt.size > 0;
   if (r.finale && !r.finaleAnnounced) r.finaleAnnounced = true;
-  { const tf = r.opts.tf && r.round % 4 === 0; r.qi = nextQuestion(r, cat, r.finale ? r.levels.slice().sort((a, b) => b - a)[0] : r.opts.progressive ? progLevel(r) : 0, tf); r.cur = QS[r.qi]; r.kind = tf ? "tf" : "qcm"; }
+  { const tf = r.opts.tf && r.round % 4 === 0, want = r.finale ? r.levels.slice().sort((a, b) => b - a)[0] : r.opts.progressive ? progLevel(r) : 0;
+    if (!cat && r.cats.length > 1) cat = fairCat(r, want); // tirage au sort du thème d'abord (chacun son tour), puis de la question
+    r.qi = nextQuestion(r, cat, want, tf); r.cur = QS[r.qi]; (r.catHist = r.catHist || []).push(r.cur[0]); r.kind = tf ? "tf" : "qcm"; }
   if (r.kind === "tf") { // vrai ou faux : on propose la bonne réponse ou une mauvaise, une fois sur deux
     const right = crypto.randomInt(2) === 0; r.prop = right ? r.cur[2] : r.cur[3][crypto.randomInt(3)];
     r.opts4 = ["Vrai", "Faux"]; r.correct = right ? 0 : 1;
@@ -621,6 +634,7 @@ function hostAction(r, t, m) {
   } else if (t === "start" && r.phase === "lobby" && seated(r).length >= MIN) {
     clearTimeout(r.startTimer); r.startAt = 0;
     r.lineup = r.seats.slice(); // composition du plateau au départ, pour la remettre en place à l'émission suivante
+    r.catHist = [];
     r.tscore = [];
     resetSeats(r);
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
@@ -637,7 +651,7 @@ function hostAction(r, t, m) {
     // les éliminés reviennent à leur place : bots, et humains toujours là (sinon leur siège reste libre)
     if (r.lineup) { const online = new Set([...r.clients].map(c => c.user && c.user.id));
       r.lineup.forEach((p, i) => { if (!p || r.seats[i] || r.kicked.has(p.id) || (!p.bot && !online.has(p.id)) || seated(r).some(x => x.id === p.id)) return; r.seats[i] = p; }); }
-    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.tscore = []; r.finale = false; r.est = null;
+    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.tscore = []; r.catHist = []; r.finale = false; r.est = null;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
   }
