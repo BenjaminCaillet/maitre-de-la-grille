@@ -333,7 +333,8 @@ export function createStage(parent, rows, h, quality = {}) {
   // parieurs : sur un banc au fond, à côté des gradins, billets en main, ils s'agitent comme des fous
   // deux bancs au sol, tout au fond, de chaque côté des gradins (un peu à l'extérieur)
   const benches = [[-10.8, 0.45], [10.8, -0.45]].map(([x, ry]) => { const g = new THREE.Group(); g.position.set(x, 0, -12.5); g.rotation.y = ry; g.visible = false; g.userData.rows = []; scene.add(g); return g; });
-  const BENCH_N = 8, BENCH_UP = 0.5, BENCH_BACK = 0.85, benchWood = toon("#6b3f22");
+  const BENCH_N = 8, BENCH_UP = 0.5, BENCH_BACK = 0.85, benchWood = toon("#2e1b10");
+  const shade = (o, k = 0.25) => o.traverse(m => { if (!m.isMesh || !m.material || !m.material.color || m.userData.shaded) return; m.material = m.material.clone(); m.material.color.multiplyScalar(k); m.userData.shaded = true; }); // parieurs dans l'ombre
   const benchRow = (bench, r) => { // un rang de banc : assise, dossier et pieds jusqu'au sol
     const g = new THREE.Group(), y = r * BENCH_UP; g.position.set(0, 0, -r * BENCH_BACK);
     const top = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 0.62), benchWood); top.position.y = 0.33 + y; top.castShadow = top.receiveShadow = true; g.add(top);
@@ -425,6 +426,7 @@ export function createStage(parent, rows, h, quality = {}) {
       if (!av) {
         av = buildAvatar(b.skin); av.userData.ph = Math.random() * 6;
         for (const [k, rz] of [[0, 0], [1, 0.35], [2, -0.3]]) { const bill = new THREE.Mesh(billG, billM); bill.position.set(0.03 * k, -0.5, 0.06); bill.rotation.z = rz; av.userData.parts.armR.add(bill); } // une liasse de billets
+        shade(av);
         bettors.set(b.id, av);
       }
       if (av.parent !== benches[side]) benches[side].add(av);
