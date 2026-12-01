@@ -23,7 +23,7 @@ Tout est poussé sur GitHub (dernier commit 79f9674) :
 ## Mode « Anime & JV » avec images
 
 - Mode renommé « Anime & JV » dans `public/app.js` (entrée `blindjv`) : thèmes Anime, Jeux vidéo et les deux blind tests.
-- 37 photos libres ajoutées dans `scripts/images.js` et téléchargées dans `public/img/q/` : 15 lieux réels liés à un animé (catégorie Anime) et 14 consoles d’Evan-Amos et 8 personnages en cosplay ou statue (Mario, Link, Pac-Man, Pikachu en Jeux vidéo ; Naruto, Sailor Moon, Gundam, Totoro en Anime). Crédits dans CREDITS.md. 30 tests OK.
+- 35 photos libres ajoutées dans `scripts/images.js` et téléchargées dans `public/img/q/` : 15 lieux réels liés à un animé (catégorie Anime) et 14 consoles d’Evan-Amos et 6 personnages en cosplay (Mario, Link, Pac-Man, Pikachu en Jeux vidéo ; Naruto, Sailor Moon en Anime ; statues Gundam et Totoro retirées : pas de liberté de panorama au Japon). Crédits dans CREDITS.md. 30 tests OK.
 - Vérifié à l’écran (consoles et lieux d’animés s’affichent). PlayStation 1 et 2 ajoutées.
 
 ## En pause, à ne pas relancer sans demande

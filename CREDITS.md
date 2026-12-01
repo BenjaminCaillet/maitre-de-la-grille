@@ -193,8 +193,6 @@ Questions en images des thèmes Art, Monuments, Anime (lieux réels devenus cél
 | perso-pikachu.jpg | Pikachu | Super Festivals (CC BY 2.0) |
 | perso-naruto.jpg | Naruto | Super Festivals (CC BY 2.0) |
 | perso-sailormoon.jpg | Sailor Moon | ActuaLitté (CC BY-SA 2.0) |
-| perso-gundam.jpg | Mobile Suit Gundam | Pelpinosas R. Justin James (CC0) |
-| perso-totoro.jpg | Totoro | lumoplank (CC0) |
 
 Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : l’auteur de chaque photo est cité dans le tableau ci-dessus), CC0 ou domaine public.
 Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.
