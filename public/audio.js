@@ -1,10 +1,12 @@
 // Musique et bruitages synthétisés en direct (Web Audio) : aucun fichier, aucun droit d'auteur.
-let ctx = null, master, musicBus, sfxBus, timer = 0, mode = "off", step = 0, nextT = 0;
+let ctx = null, master, musicBus, sfxBus, blindBus, timer = 0, mode = "off", step = 0, nextT = 0;
 const store = (() => { try { return localStorage; } catch { return null; } })();
 let muted = store ? store.getItem("muted") === "1" : false;
 let musicVol = store && store.getItem("musicVol") ? +store.getItem("musicVol") : 0.5;
 let sfxVol = store && store.getItem("sfxVol") ? +store.getItem("sfxVol") : 0.8;
-let masterVol = store && store.getItem("masterVol") != null ? +store.getItem("masterVol") : 1; // volume général (curseur en haut à droite)
+let blindVol = store && store.getItem("blindVol") != null ? +store.getItem("blindVol") : 1; // extraits et mélodies du blind test, réglés à part des effets
+let sfxOff = store ? store.getItem("sfxOff") === "1" : false; // effets coupés (applaudissements, jingles…), le blind test reste audible
+let masterVol = store && store.getItem("masterVol") != null ? +store.getItem("masterVol") : 0.5; // volume général (curseur en haut à droite)
 
 export function unlock() {
   if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
@@ -18,7 +20,8 @@ export function unlock() {
   verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.22; verb.connect(wet); wet.connect(master);
   duckNode = ctx.createGain(); duckNode.connect(master);
   musicBus = ctx.createGain(); musicBus.gain.value = musicVol * 0.5; musicBus.connect(duckNode);
-  sfxBus = ctx.createGain(); sfxBus.gain.value = sfxVol; sfxBus.connect(master);
+  sfxBus = ctx.createGain(); sfxBus.gain.value = sfxOff ? 0 : sfxVol; sfxBus.connect(master);
+  blindBus = ctx.createGain(); blindBus.gain.value = blindVol; blindBus.connect(master);
   const mSend = ctx.createGain(); mSend.gain.value = 0.25; musicBus.connect(mSend); mSend.connect(verb);
   const sSend = ctx.createGain(); sSend.gain.value = 0.45; sfxBus.connect(sSend); sSend.connect(verb);
   if (mode !== "off") start(mode);
@@ -89,12 +92,15 @@ export const masterVolume = () => masterVol;
 export function setMaster(v) {
   masterVol = Math.max(0, Math.min(1, v)); store && store.setItem("masterVol", masterVol);
   if (master && !muted) master.gain.setTargetAtTime(masterVol, ctx.currentTime, 0.03);
-  if (clipEl) clipEl.volume = Math.min(1, sfxVol * masterVol);
+  if (clipEl) clipEl.volume = Math.min(1, blindVol * masterVol);
 }
-export const volumes = () => ({ music: musicVol, sfx: sfxVol });
+export const volumes = () => ({ music: musicVol, sfx: sfxVol, blind: blindVol, sfxOff });
+export function setSfxOff(off) { sfxOff = off; store && store.setItem("sfxOff", off ? "1" : "0"); if (sfxBus) sfxBus.gain.value = off ? 0 : sfxVol; }
 export function setVolume(kind, v) {
-  if (kind === "music") { musicVol = v; if (musicBus) musicBus.gain.value = v * 0.5; } else { sfxVol = v; if (sfxBus) sfxBus.gain.value = v; }
-  store && store.setItem(kind === "music" ? "musicVol" : "sfxVol", v);
+  if (kind === "music") { musicVol = v; if (musicBus) musicBus.gain.value = v * 0.5; }
+  else if (kind === "blind") { blindVol = v; if (blindBus) blindBus.gain.value = v; if (clipEl) clipEl.volume = Math.min(1, v * masterVol); }
+  else { sfxVol = v; if (sfxBus) sfxBus.gain.value = sfxOff ? 0 : v; }
+  store && store.setItem(kind === "music" ? "musicVol" : kind === "blind" ? "blindVol" : "sfxVol", v);
 }
 
 // ---------- briques sonores ----------
@@ -298,7 +304,7 @@ function midi(n) { const m = n.match(/^([A-G])([#b]?)(-?\d)$/); if (!m) return n
 let clipEl = null;
 export function playClip(url) {
   stopClip(); if (muted) return;
-  clipEl = new Audio(url); clipEl.volume = Math.min(1, sfxVol * masterVol); duck(true);
+  clipEl = new Audio(url); clipEl.volume = Math.min(1, blindVol * masterVol); duck(true);
   clipEl.onended = () => duck(false); clipEl.play().catch(() => duck(false));
 }
 export function stopClip() { if (clipEl) { clipEl.pause(); clipEl = null; duck(false); } }
@@ -311,8 +317,8 @@ export function tune(str) {
     const [n, d] = tok.split(":"), dur = (+d || 1) * beat;
     if (tuneStop !== my) break;
     if (n !== "R") { const m = midi(n); if (m != null) {
-      tone(t, m, dur * 0.95, { bus: sfxBus, type: "triangle", vol: 0.22, attack: 0.01 });
-      tone(t, m + 12, dur * 0.6, { bus: sfxBus, type: "sine", vol: 0.05, attack: 0.01 }); } }
+      tone(t, m, dur * 0.95, { bus: blindBus, type: "triangle", vol: 0.22, attack: 0.01 });
+      tone(t, m + 12, dur * 0.6, { bus: blindBus, type: "sine", vol: 0.05, attack: 0.01 }); } }
     t += dur;
   }
   duck(true); setTimeout(() => duck(false), (t - ctx.currentTime) * 1000);

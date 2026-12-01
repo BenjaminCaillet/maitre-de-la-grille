@@ -702,7 +702,8 @@ function panelHTML(hostLobby, seated) {
     return `<div class="sheet small-sheet" role="dialog" aria-label="Paramètres"><div class="th-head"><b>Paramètres</b></div>
       ${canFull ? `<button class="btn ghost small" id="tvm">${document.fullscreenElement || document.webkitFullscreenElement ? "Quitter le plein écran" : "Plein écran"}</button> ` : ""}<button class="btn ghost small" id="mute">${A.isMuted() ? "Activer le son" : "Couper le son"}</button>
       <label class="lab" for="vm">Musique${A.nowPlaying() ? ` <small>· ♪ ${esc(A.nowPlaying())}</small>` : ""}</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
-      <label class="lab" for="vs">Effets</label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}">
+      <label class="lab" for="vs">Effets <button class="vt small-vt" id="sfxoff" type="button">${v.sfxOff ? "Remettre les effets" : "Couper les effets"}</button></label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}"${v.sfxOff ? " disabled" : ""}>
+      <label class="lab" for="vb">Blind test (extraits et mélodies)</label><input type="range" id="vb" min="0" max="1" step="0.05" value="${v.blind}">
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
       ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div><p class="lab">Décor</p><div class="segs">${Object.entries(DECORS).map(([k, d]) => `<button class="seg${decor === k ? " on" : ""}" data-decor="${k}">${d.name}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
@@ -735,6 +736,8 @@ function bindPanel() {
   if ($("#mute")) $("#mute").onclick = () => { A.setMuted(!A.isMuted()); room(); };
   if ($("#vm")) $("#vm").oninput = e => A.setVolume("music", +e.target.value);
   if ($("#vs")) $("#vs").oninput = e => A.setVolume("sfx", +e.target.value);
+  if ($("#vb")) $("#vb").oninput = e => A.setVolume("blind", +e.target.value);
+  if ($("#sfxoff")) $("#sfxoff").onclick = () => { A.setSfxOff(!A.volumes().sfxOff); room(); };
   app.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { textSize = +b.dataset.ts; pref.set("textSize", textSize); document.documentElement.dataset.text = textSize; room(); });
   app.querySelectorAll("[data-decor]").forEach(b => b.onclick = () => { decor = b.dataset.decor; pref.set("decor", decor); if (stage) { stage.destroy(); stage = null; stageEl.hidden = true; } room(); });
   app.querySelectorAll("[data-qu]").forEach(b => b.onclick = () => { quality = b.dataset.qu; pref.set("quality", quality); if (stage) { stage.destroy(); stage = null; stageEl.hidden = true; } room(); });
