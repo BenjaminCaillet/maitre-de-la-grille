@@ -345,3 +345,8 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .bank-sub b{color:var(--orange)}
 .bank-ans{display:flex;gap:8px;justify-content:center;margin-top:6px}
 .bank-ans .vt{min-width:52px;font-size:1.1em}
+/* sous-menus : jamais de défilement horizontal (les rangées de boutons passent à la ligne) */
+.sheet{overflow-x:hidden}
+.sheet *{min-width:0;max-width:100%}
+.segs{flex-wrap:wrap}
+.segs .seg{flex:1 1 auto;overflow-wrap:anywhere}
