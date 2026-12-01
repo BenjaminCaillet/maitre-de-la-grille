@@ -300,7 +300,7 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .bank-win{color:#9fe08a;font-weight:700}
 .bank-lose{color:#ff9a8a;font-weight:700}
 .bank-stakes{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;margin-top:10px}
-.bank-bets{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin-top:10px}
+.bank-bets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .bank-bets .vt{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:5px 12px}
 .vt.ej{border-style:dashed}
 /* finale, classement, départage, récapitulatif */

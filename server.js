@@ -168,11 +168,11 @@ const formOf = s => Math.min(0.9, Math.max(0.15, ((s.okq || 0) + 1) / ((s.nq || 
 const cote = p => Math.min(6, Math.max(1.1, Math.round(9.5 / p) / 10));
 function oddsFor(r, s) { return cote(formOf(s)); }
 function ejectOdds(r, s) { return cote(1 - formOf(s)); } // pari « éjecté » : le candidat à une vie se trompe
-// au plus 15 paris proposés : la majorité (oui / non), puis jusqu'à 5 « éjecté » sur les candidats à une vie, puis « trouve »
+// au plus 10 paris proposés : la majorité (oui / non), puis jusqu'à 4 « éjecté » sur les candidats à une vie, puis « trouve »
 function betChoices(r) {
-  const alive = seated(r).filter(s => s.h > 0), ej = alive.filter(s => s.h === 1).slice(0, 5);
+  const alive = seated(r).filter(s => s.h > 0), ej = alive.filter(s => s.h === 1).slice(0, 4);
   const out = ej.map(s => ({ kind: "eject", seat: r.seats.indexOf(s), name: s.name, odds: ejectOdds(r, s) }));
-  for (const s of alive) { if (out.length >= 13) break; out.push({ kind: "player", seat: r.seats.indexOf(s), name: s.name, odds: oddsFor(r, s) }); }
+  for (const s of alive) { if (out.length >= 8) break; out.push({ kind: "player", seat: r.seats.indexOf(s), name: s.name, odds: oddsFor(r, s) }); }
   return out;
 }
 function majOdds(r) { const p = [0.7, 0.55, 0.4][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 0.55; return { yes: Math.round(9.5 / p) / 10, no: Math.round(9.5 / (1 - p)) / 10 }; }

@@ -403,7 +403,7 @@ test("pari « éjecté » : un éliminé parie que le candidat à une vie va tom
   await round(host, 4); await c.until(s => s.bank && s.bank.players);
   assert.equal(c.state.bank.bal, 1000, "C est devenu parieur avec 1000 bucks");
   const ch = c.state.bank.players;
-  assert.ok(ch.length <= 13, "au plus 15 paris en tout avec la majorité");
+  assert.ok(ch.length <= 8, "au plus 10 paris en tout avec la majorité");
   const ej = ch.find(p => p.kind === "eject");
   assert.ok(ej && ej.name === "Joueur1", "seul B (une vie) peut être parié éjecté");
   c.send({ t: "bet", kind: "eject", seat: ej.seat, stake: 100 }); await c.until(s => s.bank && s.bank.bet);
