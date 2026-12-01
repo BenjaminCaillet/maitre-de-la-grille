@@ -193,8 +193,11 @@ const formOf = s => Math.min(0.9, Math.max(0.15, ((s.okq || 0) + 1) / ((s.nq || 
 const cote = p => Math.min(6, Math.max(1.1, Math.round(9.5 / p) / 10));
 // pari sur la réponse : possible pendant la question (sauf classement), cote selon la difficulté
 function ansOdds(r) { if (r.kind === "rank" || !r.opts4) return null; return r.kind === "tf" ? 1.5 : [1.6, 1.8, 2][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 1.8; } // au plus ×2
-function oddsFor(r, s) { return cote(formOf(s)); }
-function ejectOdds(r, s) { return cote(1 - formOf(s)); } // pari « éjecté » : le candidat à une vie se trompe
+// chance de trouver : la forme du soir, plus basse quand la question est difficile
+const pFind = (r, s) => formOf(s) * ([1, 0.85, 0.7][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 0.85);
+function oddsFor(r, s) { return cote(pFind(r, s)); }
+// pari « éjecté » : le candidat à une vie se trompe ; c'est le pari spectacle, il paie bien (×2,5 à ×8)
+function ejectOdds(r, s) { return Math.min(8, Math.max(2.5, Math.round(18 / (1 - pFind(r, s))) / 10)); }
 // au plus 8 paris proposés : la majorité (oui / non), puis jusqu’à 3 « éjecté » sur les candidats à une vie, puis « trouve »
 function betChoices(r) {
   const alive = seated(r).filter(s => s.h > 0), ej = alive.filter(s => s.h === 1).slice(0, 2);

@@ -480,7 +480,6 @@ function room() {
   const canPause = (S.isOwner || S.isHost) && (O.auto || S.autoHost) && ["wait", "ann", "q", "rev"].includes(S.phase) && !S.winners.length;
   const left = [
     canPause && `<button class="chip${S.paused ? " on" : ""}" data-a="pause">${S.paused ? "Reprendre" : "Pause"}</button>`,
-    hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
   ].filter(Boolean).join("");
@@ -489,6 +488,7 @@ function room() {
     `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Paramètres</button>`,
     '<button class="chip" id="quit">Quitter</button>',
   ].filter(Boolean).join("");
+  if (hostLobby) h += `<button class="chip themes-top${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`; // en haut à gauche, en face du son
   h += `<div class="dock"><div class="side left">${left}</div>${ctl || ""}<div class="side right">${right}</div></div>`;
   h += panelHTML(hostLobby, seated);
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
@@ -667,7 +667,7 @@ function credits() {
 function panelHTML(hostLobby, seated) {
   if (panel === "themes" && hostLobby) {
     const sel = new Set(S.cats), nq = S.poolSize != null ? S.poolSize : S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0), lv = new Set(S.levels || [1, 2, 3]);
-    return `<div class="sheet left" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
+    return `<div class="sheet left top" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
       <p class="lab">Questions</p><div class="segs"><button class="seg${S.opts.images ? "" : " on"}" data-img="0">Toutes</button><button class="seg${S.opts.images ? " on" : ""}" data-img="1">En images seulement</button></div>
       <p class="lab">Source</p><div class="segs"><button class="seg${S.opts.noOq ? "" : " on"}" data-oq="0">Toutes les questions</button><button class="seg${S.opts.noOq ? " on" : ""}" data-oq="1">Sans OpenQuizzDB</button></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
