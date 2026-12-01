@@ -1,4 +1,8 @@
-# Crédits des images
+# Crédits et sources
+
+Le jeu n’affiche pas les sources pendant les questions : elles sont toutes citées dans ce fichier (images, questions reprises, extraits musicaux).
+
+## Images
 
 Questions en images des thèmes Art et Monuments. Fichiers dans public/img/q/, téléchargés depuis Wikimedia Commons (version 960 px).
 
@@ -155,12 +159,12 @@ Questions en images des thèmes Art et Monuments. Fichiers dans public/img/q/, t
 | lalibela.jpg | L’Éthiopie | Radosław Botev (CC BY 3.0) |
 | monument-valley.jpg | Monument Valley | Mgimelfarb (domaine public, CC0) |
 
-Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : le nom du photographe s’affiche à la révélation), CC0 ou domaine public.
+Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : l’auteur de chaque photo est cité dans le tableau ci-dessus), CC0 ou domaine public.
 Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.
 
 ## Questions OpenQuizzDB
 
-Environ 2 300 questions (avec leurs anecdotes) viennent d'OpenQuizzDB (https://www.openquizzdb.org), fournisseur de contenu libre, sous licence Creative Commons BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Le nom du rédacteur s'affiche sous chaque question à la révélation. Conversion : scripts/openquizzdb.js (fichier questions/openquizzdb.js, sous la même licence).
+Environ 2 300 questions (avec leurs anecdotes) viennent d'OpenQuizzDB (https://www.openquizzdb.org), fournisseur de contenu libre, sous licence Creative Commons BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Rédacteurs des questions reprises : Philippe Bresoux (2 311 questions), Corentin Declercq (8), Catherine De Smeytere (4), François Vandergucht (4) et Gérard Le Bras (4). Conversion : scripts/openquizzdb.js (fichier questions/openquizzdb.js, sous la même licence).
 
 ## Blind test Jeux vidéo et Animé
 
