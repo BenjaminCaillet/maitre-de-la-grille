@@ -9,9 +9,9 @@
 - Fichiers principaux : `server.js` (règles, salles, paris, finale), `public/app.js` (interface), `public/scene.js` + `public/decors.js` (3D, 5 décors), `public/audio.js` (musiques et sons synthétisés), `questions.js` + `questions/*.js` (questions), `test/game.test.js` (30 tests, `npm test`).
 - Partie accélérée pour vérifier en local : configuration « quiz-rapide » dans `.claude/launch.json` (variable `SPEED=0.25`, port 3001).
 
-## Ce qui n’est pas encore en ligne
+## Dernières nouveautés (en ligne depuis le 1er décembre 2026)
 
-5 commits locaux, pas encore poussés sur GitHub (donc pas sur le site) :
+Tout est poussé sur GitHub (dernier commit 79f9674) :
 
 1. `3713208` Voix de Gégé : scripts de génération locale (en pause, voir plus bas).
 2. `0e768de` Mode équipes : la réponse la plus votée de l’équipe compte pour tous ses membres, noms des coéquipiers sous chaque réponse. Paris : miser sur la bonne réponse (×2 / ×2,5 / ×3 selon la difficulté, ×1,6 en vrai/faux). Sources retirées de l’écran de jeu.
@@ -19,7 +19,6 @@
 4. `159764c` Finalistes : enseigne lumineuse « Finaliste » avec leur nom, et marche depuis leur siège jusqu’à la scène.
 5. `6d12ae3` Nouvelle émission : les éliminés (bots et humains encore connectés) retrouvent automatiquement leur siège (corrige « un bot reste seul dans les gradins après le match »).
 
-Pour les mettre en ligne : `git push origin main`.
 
 ## Travail en cours : mode « Anime & JV » avec images
 
