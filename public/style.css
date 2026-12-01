@@ -382,6 +382,6 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 @media (max-width:560px){.bank-more .bank-bets{grid-template-columns:1fr}}
 
 /* bouton des thèmes : en haut à gauche, en miroir du volume */
-.chip.themes-top{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top,0px));left:12px}
-@media (max-width:560px){.chip.themes-top{top:calc(8px + env(safe-area-inset-top,0px));left:8px}}
+.chip.decor-top{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top,0px));left:12px}
+@media (max-width:560px){.chip.decor-top{top:calc(8px + env(safe-area-inset-top,0px));left:8px}}
 .sheet.top{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto}

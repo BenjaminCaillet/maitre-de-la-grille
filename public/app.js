@@ -480,6 +480,7 @@ function room() {
   const canPause = (S.isOwner || S.isHost) && (O.auto || S.autoHost) && ["wait", "ann", "q", "rev"].includes(S.phase) && !S.winners.length;
   const left = [
     canPause && `<button class="chip${S.paused ? " on" : ""}" data-a="pause">${S.paused ? "Reprendre" : "Pause"}</button>`,
+    hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
   ].filter(Boolean).join("");
@@ -488,7 +489,7 @@ function room() {
     `<button class="chip${panel === "settings" ? " on" : ""}" data-p="settings">Paramètres</button>`,
     '<button class="chip" id="quit">Quitter</button>',
   ].filter(Boolean).join("");
-  if (hostLobby) h += `<button class="chip themes-top${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`; // en haut à gauche, en face du son
+  if (GL) h += `<button class="chip decor-top${panel === "decor" ? " on" : ""}" data-p="decor">Décor</button>`; // en haut à gauche, en face du son
   h += `<div class="dock"><div class="side left">${left}</div>${ctl || ""}<div class="side right">${right}</div></div>`;
   h += panelHTML(hostLobby, seated);
   if (S.hostAway && !S.isHost) h += '<div class="pill">Pilote automatique</div>';
@@ -667,7 +668,7 @@ function credits() {
 function panelHTML(hostLobby, seated) {
   if (panel === "themes" && hostLobby) {
     const sel = new Set(S.cats), nq = S.poolSize != null ? S.poolSize : S.allCats.filter(c => sel.has(c.name)).reduce((a, c) => a + c.n, 0), lv = new Set(S.levels || [1, 2, 3]);
-    return `<div class="sheet left top" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
+    return `<div class="sheet left" role="dialog" aria-label="Thèmes de l’émission"><div class="th-head"><b>Thèmes de l’émission</b><span>${nq} questions</span></div>
       <p class="lab">Questions</p><div class="segs"><button class="seg${S.opts.images ? "" : " on"}" data-img="0">Toutes</button><button class="seg${S.opts.images ? " on" : ""}" data-img="1">En images seulement</button></div>
       <p class="lab">Source</p><div class="segs"><button class="seg${S.opts.noOq ? "" : " on"}" data-oq="0">Toutes les questions</button><button class="seg${S.opts.noOq ? " on" : ""}" data-oq="1">Sans OpenQuizzDB</button></div>
       <p class="lab">Difficulté</p><div class="segs">${LEVELS.map(([v, l]) => `<button class="seg${lv.has(v) ? " on" : ""}" data-lv="${v}" aria-pressed="${lv.has(v)}">${l}</button>`).join("")}</div>
@@ -707,6 +708,7 @@ function panelHTML(hostLobby, seated) {
     return `<div class="sheet small-sheet" role="dialog" aria-label="Réactions"><div class="emos">${EMOTE_LIST.map(([e, l], i) => `<button class="chip" data-e="${e}">${l}${i < 9 ? ` <kbd>${i + 1}</kbd>` : ""}</button>`).join("")}</div>
       <p class="lab">Messages rapides</p><div class="emos quickmsg">${QUICK.map((t, i) => `<button class="chip" data-qm="${i}">${esc(t)}</button>`).join("")}</div></div>`;
   }
+  if (panel === "decor" && GL) return `<div class="sheet left top small-sheet" role="dialog" aria-label="Décor"><div class="th-head"><b>Décor du plateau</b><span></span></div><div class="segs">${Object.entries(DECORS).map(([k, d]) => `<button class="seg${decor === k ? " on" : ""}" data-decor="${k}">${d.name}</button>`).join("")}</div></div>`;
   if (panel === "settings") {
     const v = A.volumes();
     return `<div class="sheet small-sheet" role="dialog" aria-label="Paramètres"><div class="th-head"><b>Paramètres</b></div>
@@ -715,7 +717,7 @@ function panelHTML(hostLobby, seated) {
       <label class="lab" for="vs">Effets <button class="vt small-vt" id="sfxoff" type="button">${v.sfxOff ? "Remettre les effets" : "Couper les effets"}</button></label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}"${v.sfxOff ? " disabled" : ""}>
       <label class="lab" for="vb">Blind test (extraits et mélodies)</label><input type="range" id="vb" min="0" max="1" step="0.05" value="${v.blind}">
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
-      ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div><p class="lab">Décor</p><div class="segs">${Object.entries(DECORS).map(([k, d]) => `<button class="seg${decor === k ? " on" : ""}" data-decor="${k}">${d.name}</button>`).join("")}</div>` : ""}
+      ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
       <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div></div>`;
   }
