@@ -39,7 +39,7 @@ Tout est poussé sur GitHub (dernier commit 79f9674) :
 - Quand tous les candidats encore en jeu ont répondu (ou joué leur joker), le chrono tombe à 5 s (HURRY dans server.js).
 - Difficulté progressive : selon le numéro de la question (facile jusqu’à la 5e, normal jusqu’à la 10e, difficile ensuite ; PROG_EASY / PROG_NORMAL), plus selon le nombre de candidats.
 - Fin d’émission : la réponse de la dernière question (ou du départage) s’affiche sous le nom du gagnant ; le générique défile seul mais se fait défiler à la main.
-- Espace : 401 questions (maison-espace2.js, maison-espace3.js). Thèmes encore sous 400 : Cartes, Monuments, Informatique & web, Blind test, Classement, Mythologie, BD, Loisirs, Histoire, Art, Gastronomie, Télévision, Nature & animaux, Sport, Musique.
+- Espace : 401 questions (maison-espace2.js, maison-espace3.js). Puis Musique 443, Télévision 429, Sport 417, Gastronomie 417, Nature & animaux 414 (fichiers maison-*2.js et *3.js). Thèmes encore sous 400 : Cartes, Monuments, Informatique & web, Blind test, Classement, Mythologie, BD, Loisirs, Histoire, Art.
 - Jamais vérifié à l’écran : l’écran du départage par estimation en finale (couvert par les tests).
 - README.md et AMELIORATIONS.md sont dépassés (modes, fonctionnalités récentes).
 
