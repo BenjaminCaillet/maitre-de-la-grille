@@ -553,7 +553,9 @@ function teamPick() {
   return `<div class="teampick">${mineS ? "<span>Ton équipe :</span>" : "<span>Équipes :</span>"}${S.teams.map((t, k) => `<button class="tm${mineS && mineS.team === k ? " on" : ""}" data-team="${k}" style="--c:${t.col}"${mineS ? "" : " disabled"}>${esc(t.name)} <small>${t.n}</small></button>`).join("")}</div>`;
 }
 // règles du soir, affichées en coulisses avant la première question
+const SHOW_RULES = false; // explications des règles masquées pour garder l’interface simple (mettre true pour les réafficher)
 function rulesHTML() {
+  if (!SHOW_RULES) return "";
   const O = S.opts || {}, li = [];
   li.push(O.marathon ? "Marathon : 20 questions, personne n’est éjecté. 10 points par bonne réponse, jusqu’à 5 de plus pour la vitesse." : "Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.");
   if (!O.marathon) li.push("Finale : à deux, les questions sont plus dures et plus rapides. Si les deux tombent ensemble, une question d’estimation les départage.");

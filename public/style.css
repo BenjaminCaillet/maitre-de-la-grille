@@ -356,3 +356,6 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .bank-more{margin-top:12px}
 .opt.bet-opt{cursor:pointer;box-shadow:inset 0 0 0 3px var(--mustard)}
 .opt.bet-opt small{margin-left:auto;color:var(--orange);font-weight:700}
+/* interface simple : pas d'explications de règles dans les menus ni sous les modes (le survol d'un mode garde sa description) */
+.sheet .note{display:none}
+.mode small{display:none}
