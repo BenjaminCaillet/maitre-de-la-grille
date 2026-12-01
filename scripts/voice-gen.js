@@ -47,7 +47,7 @@ async function synth(j) {
   for (let attempt = 1; attempt <= 6; attempt++) {
     const r = await fetch(`https://${REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
       method: "POST",
-      headers: { "Ocp-Apim-Subscription-Key": KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "le-roi-du-gradin-voice" },
+      headers: { "Ocp-Apim-Subscription-Key": KEY, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3", "User-Agent": "les-paris-sont-ouverts-voice" },
       body: ssml(j.text),
     });
     if (r.ok) { fs.mkdirSync(path.dirname(j.file), { recursive: true }); fs.writeFileSync(j.file, Buffer.from(await r.arrayBuffer())); return; }

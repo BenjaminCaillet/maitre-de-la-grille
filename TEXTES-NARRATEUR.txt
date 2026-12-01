@@ -1,4 +1,4 @@
-﻿LE ROI DU GRADIN — Textes du présentateur (Gégé)
+﻿LES PARIS SONT OUVERTS — Textes du présentateur (Gégé)
 ============================================================
 
 COMMENT ENREGISTRER
@@ -19,7 +19,7 @@ COMMENT ENREGISTRER
 ▸ ACCUEIL — Quand des candidats arrivent dans la salle d’attente. Ton accueillant, détendu.
   [welcome-1]  Entrez, entrez ! Les gradins sont chauds, les projecteurs aussi. Installez-vous, ça va bientôt commencer !
   [welcome-2]  Ah, de la visite ! Choisissez votre fauteuil, essuyez vos lunettes et réveillez vos neurones !
-  [welcome-3]  Bienvenue au Roi du Gradin, l’émission où les fauteuils sont moelleux et les questions piquantes !
+  [welcome-3]  Bienvenue dans Les Paris Sont Ouverts, l’émission où les fauteuils sont moelleux et les questions piquantes !
 
 ▸ COMPTE À REBOURS — Quand assez de joueurs sont installés : l’émission démarre dans 20 secondes. Ton pressant, enjoué.
   [countdown-1]  Plus que vingt secondes ! Ceux qui hésitent encore, c’est maintenant ou jamais !
@@ -27,7 +27,7 @@ COMMENT ENREGISTRER
 
 ▸ OUVERTURE DE L’ÉMISSION — Ouverture de l’émission, sur la musique du générique. LE moment showman : grand sourire, énergie maximale.
   [intro-1]  Mesdames et messieurs, bonsoir ! Trois cœurs chacun, quinze secondes par question, et une seule couronne. Que le spectacle commence !
-  [intro-2]  Bonsoir et bienvenue dans Le Roi du Gradin ! Une erreur, un cœur en moins. Trois erreurs, et c’est le grand saut hors du plateau !
+  [intro-2]  Bonsoir et bienvenue dans Les Paris Sont Ouverts ! Une erreur, un cœur en moins. Trois erreurs, et c’est le grand saut hors du plateau !
   [intro-3]  Lumières, musique, candidats ! Bienvenue dans l’émission où seul le dernier debout repart avec la couronne !
 
 ▸ DÉBUT DE QUESTION — Juste quand la question apparaît. Court, dynamique.
@@ -86,7 +86,7 @@ COMMENT ENREGISTRER
   [tieend-2]  Incroyable, ils tombent tous ensemble ! Ce soir, la couronne a plusieurs propriétaires. Bravo !
 
 ▸ FIN D’ÉMISSION — Après le générique de fin, avant une nouvelle émission. Chaleureux.
-  [outro-1]  C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !
+  [outro-1]  C’était Les Paris Sont Ouverts ! Restez dans les parages, une nouvelle émission arrive tout de suite !
   [outro-2]  Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !
 
 ▸ VRAI OU FAUX — Avant une question vrai ou faux (manche éclair). Rapide, enjoué.

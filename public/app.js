@@ -2,7 +2,7 @@ import { TRAITS, ORDER, count, randomSkin, defaultSkin, recolor, PALETTES, LOCKS
 import { createStage, createPreview, webglOK, DECORS } from "./scene.js";
 import * as A from "./audio.js";
 
-const GAME = "Le Roi du Gradin"; // nom du jeu : à changer ici, dans server.js et dans le <title> d'index.html
+const GAME = "Les Paris Sont Ouverts"; // nom du jeu : à changer ici, dans server.js et dans le <title> d'index.html
 // ?multi dans l'URL : identité propre à l'onglet (pour tester plusieurs joueurs dans un même navigateur)
 const multi = new URLSearchParams(location.search).has("multi");
 const store = (() => { try { return multi ? sessionStorage : localStorage; } catch { return null; } })();
@@ -182,7 +182,7 @@ function showToast(t) { toast = t; clearTimeout(toastTimer); toastTimer = setTim
 // ================= accueil =================
 function home() {
   screen = "home"; leaveStage(); banner(); A.music("lobby");
-  let h = `<h1 class="logo">${GAME}</h1><div class="stripes"></div><p class="tag">Trois cœurs. Quinze secondes. Un seul restera debout.</p>
+  let h = `<h1 class="logo">${GAME}</h1><div class="stripes"></div><p class="tag">Trois cœurs. Quinze secondes. Faites vos jeux.</p>
   <div class="panel me"><span>Tu joues en tant que <b>${esc(me.name)}</b>${me.wins ? ` · ${me.wins} victoire${me.wins > 1 ? "s" : ""}` : ""}</span><span><button class="linkish" id="edit">Modifier mon personnage</button> · <button class="linkish" id="out">Changer de joueur</button></span></div>
   <div class="panel"><h2>Lancer une émission</h2><div class="row2"><button class="btn" id="create">Je présente</button><button class="btn alt" id="createAuto">Partie automatique</button></div></div>
   <div class="panel"><h2>Rejoindre les gradins</h2>`;
@@ -331,7 +331,7 @@ const line = (key, fallback) => { const v = TXT[key]; return v && v.length ? v[M
 
 function speakFor(prev, S) {
   if (prev.phase === "lobby" && S.phase === "lobby" && !prev.startAt && S.startAt) say(line("countdown", "Plus que vingt secondes !"), 0, null, [lineClip("countdown")]);
-  if (prev.phase === "lobby" && S.phase === "wait") say(line("intro", "Bonsoir et bienvenue dans Le Roi du Gradin !"), 600, null, [lineClip("intro")]);
+  if (prev.phase === "lobby" && S.phase === "wait") say(line("intro", "Bonsoir et bienvenue dans Les Paris Sont Ouverts !"), 600, null, [lineClip("intro")]);
   if (prev.phase !== "ann" && S.phase === "ann") {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois

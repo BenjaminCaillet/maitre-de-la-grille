@@ -1,4 +1,4 @@
-# Feuille de route — Le Roi du Gradin
+# Feuille de route — Les Paris Sont Ouverts
 
 Les règles du jeu ne changent pas. Tout ce qui touche au déroulé est une **option du présentateur, désactivée par défaut**.
 

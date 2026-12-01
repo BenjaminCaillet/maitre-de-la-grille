@@ -204,7 +204,7 @@ if (require.main === module && process.argv.includes("--download")) {
   (async () => {
     for (const [slug, url] of LIST) {
       const file = path.join(dir, slug + ".jpg"); if (fs.existsSync(file)) continue;
-      const r = await fetch(url, { headers: { "User-Agent": "LeRoiDuGradin-quiz/1.0 (import d'images libres)" } });
+      const r = await fetch(url, { headers: { "User-Agent": "LesParisSontOuverts-quiz/1.0 (import d'images libres)" } });
       const buf = Buffer.from(await r.arrayBuffer());
       if (!r.ok || buf[0] !== 0xff || buf[1] !== 0xd8) { console.log("ÉCHEC", slug, r.status); continue; } // on ne garde que de vrais JPEG
       fs.writeFileSync(file, buf); console.log(slug, Math.round(buf.length / 1024) + " Ko");

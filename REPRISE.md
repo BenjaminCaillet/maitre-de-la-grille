@@ -1,4 +1,4 @@
-# Reprise de session — Le Roi du Gradin
+# Reprise de session — Les Paris Sont Ouverts
 
 État au 1er décembre 2026. À lire avant de reprendre le travail (par toi ou par Claude dans une nouvelle session).
 

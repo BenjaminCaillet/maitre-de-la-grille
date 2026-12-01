@@ -8,7 +8,7 @@ const VOICE = (() => { try { const m = JSON.parse(require("fs").readFileSync(pat
 const vid = t => crypto.createHash("sha1").update(VOICE.name + "|" + t).digest("hex").slice(0, 12);
 const VQ = QS.map(q => { if (!VOICE) return {}; const a = vid(q[1]), b = vid(revealText(q[2])); return { q: VOICE.has.has(a) ? a : null, r: VOICE.has.has(b) ? b : null }; });
 
-const GAME = "Le Roi du Gradin";
+const GAME = "Les Paris Sont Ouverts";
 const PORT = process.env.PORT || 3000, MIN = +process.env.MIN_PLAYERS || 5;
 // Render fournit RENDER_EXTERNAL_URL automatiquement ; ailleurs, renseigner BASE_URL (URL publique en https)
 const BASE_URL = (process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || "http://localhost:" + PORT).replace(/\/+$/, "");

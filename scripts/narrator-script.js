@@ -39,7 +39,7 @@ const out = [];
 const line = s => out.push(s);
 let total = 0;
 
-line("LE ROI DU GRADIN — Textes du présentateur (Gégé)");
+line("LES PARIS SONT OUVERTS — Textes du présentateur (Gégé)");
 line("=".repeat(60));
 line("");
 line("COMMENT ENREGISTRER");

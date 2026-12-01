@@ -198,12 +198,12 @@ export function createStage(parent, rows, h, quality = {}) {
     g.fillStyle = "#14302c"; g.fillRect(0, 0, W, H);
     for (let y = 0; y < H; y += 4) { g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(0, y, W, 2); } // lignes de balayage, façon vieux tube
     g.textAlign = "center"; g.textBaseline = "middle";
-    const big = (t, y, size, col) => { g.font = `${size}px Shrikhand, "Archivo Narrow", sans-serif`; g.fillStyle = col; g.fillText(t, W / 2, y); };
+    const big = (t, y, size, col) => { g.font = `${size}px Shrikhand, "Archivo Narrow", sans-serif`; g.fillStyle = col; g.fillText(t, W / 2, y, W * 0.92); }; // le titre ne déborde jamais de l’écran
     const txt = (t, x, y, size, col, align = "center") => { g.font = `bold ${size}px "Archivo Narrow", sans-serif`; g.fillStyle = col; g.textAlign = align; g.fillText(t, x, y); g.textAlign = "center"; };
     if (!S || S.phase === "lobby" || S.phase === "wait") {
-      big("Le Roi du Gradin", 200, 92, C.mustard); txt(S ? "Salle " + S.code + " · " + S.count + " candidats" : "", W / 2, 330, 40, C.cream);
+      big("Les Paris Sont Ouverts", 200, 92, C.mustard); txt(S ? "Salle " + S.code + " · " + S.count + " candidats" : "", W / 2, 330, 40, C.cream);
     } else if (S.phase === "ann") {
-      txt("Le Roi du Gradin", W / 2, 140, 44, C.cream); big("Question " + S.round + (S.maxQ ? " / " + S.maxQ : ""), 280, 84, C.mustard);
+      txt("Les Paris Sont Ouverts", W / 2, 140, 44, C.cream); big("Question " + S.round + (S.maxQ ? " / " + S.maxQ : ""), 280, 84, C.mustard);
     } else if (S.phase === "end") {
       const w = S.winners || [], tw = S.winTeam >= 0 && S.teams ? S.teams[S.winTeam] : null;
       txt(tw ? "Victoire de l’équipe" : w.length > 1 ? "Égalité !" : "Roi du gradin", W / 2, 140, 48, C.cream);

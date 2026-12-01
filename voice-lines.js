@@ -5,7 +5,7 @@ const LINES = {
   welcome: [
     "Entrez, entrez ! Les gradins sont chauds, les projecteurs aussi. Installez-vous, ça va bientôt commencer !",
     "Ah, de la visite ! Choisissez votre fauteuil, essuyez vos lunettes et réveillez vos neurones !",
-    "Bienvenue au Roi du Gradin, l’émission où les fauteuils sont moelleux et les questions piquantes !",
+    "Bienvenue dans Les Paris Sont Ouverts, l’émission où les fauteuils sont moelleux et les questions piquantes !",
   ],
   countdown: [
     "Plus que vingt secondes ! Ceux qui hésitent encore, c’est maintenant ou jamais !",
@@ -13,7 +13,7 @@ const LINES = {
   ],
   intro: [
     "Mesdames et messieurs, bonsoir ! Trois cœurs chacun, quinze secondes par question, et une seule couronne. Que le spectacle commence !",
-    "Bonsoir et bienvenue dans Le Roi du Gradin ! Une erreur, un cœur en moins. Trois erreurs, et c’est le grand saut hors du plateau !",
+    "Bonsoir et bienvenue dans Les Paris Sont Ouverts ! Une erreur, un cœur en moins. Trois erreurs, et c’est le grand saut hors du plateau !",
     "Lumières, musique, candidats ! Bienvenue dans l’émission où seul le dernier debout repart avec la couronne !",
   ],
   go: [
@@ -72,7 +72,7 @@ const LINES = {
     "Incroyable, ils tombent tous ensemble ! Ce soir, la couronne a plusieurs propriétaires. Bravo !",
   ],
   outro: [
-    "C’était Le Roi du Gradin ! Restez dans les parages, une nouvelle émission arrive tout de suite !",
+    "C’était Les Paris Sont Ouverts ! Restez dans les parages, une nouvelle émission arrive tout de suite !",
     "Merci, merci ! Gardez vos places au chaud, on remet ça dans un instant !",
   ],
   tf: [
