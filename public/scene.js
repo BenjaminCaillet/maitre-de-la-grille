@@ -331,15 +331,8 @@ export function createStage(parent, rows, h, quality = {}) {
   const duelStoolG = new THREE.CylinderGeometry(0.3, 0.36, 0.42, 20);
 
   // parieurs : sur un banc au fond, à côté des gradins, billets en main, ils s'agitent comme des fous
-  let benchSign = null;
-  const bench = new THREE.Group(); bench.position.set(-7.6, 0, -4.2); bench.rotation.y = 0.5; bench.visible = false; scene.add(bench); // au fond à gauche, à côté des gradins
-  {
-    const c = document.createElement("canvas"); c.width = 512; c.height = 128; const g = c.getContext("2d");
-    g.fillStyle = C.brown; g.beginPath(); g.roundRect(8, 8, 496, 112, 30); g.fill(); g.strokeStyle = C.mustard; g.lineWidth = 8; g.stroke();
-    g.font = "64px Shrikhand, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = C.mustard; g.fillText("Les parieurs", 256, 68);
-    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
-    const sign = benchSign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); sign.scale.set(1.9, 0.48, 1); sign.position.set(0, 2.05, -0.3); bench.add(sign);
-  }
+  const bench = new THREE.Group(); bench.position.set(0, 4.9, -19.6); bench.visible = false; scene.add(bench); // tout au fond, derrière le dernier rang des gradins, sur une estrade
+  { const est = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.9, 9.5), toon("#3a2416")); est.position.set(0, -2.45, -3.9); est.receiveShadow = true; bench.add(est); }
   const BENCH_N = 8, BENCH_UP = 0.5, BENCH_BACK = 0.85, benchRows = [], benchWood = toon("#6b3f22");
   const benchRow = r => { // un rang de banc : assise, dossier et pieds jusqu'au sol
     const g = new THREE.Group(), y = r * BENCH_UP; g.position.set(0, 0, -r * BENCH_BACK);
@@ -424,7 +417,6 @@ export function createStage(parent, rows, h, quality = {}) {
     const nRows = Math.max(1, Math.ceil(BT.length / BENCH_N));
     while (benchRows.length < nRows) benchRows.push(benchRow(benchRows.length));
     benchRows.forEach((g, r) => g.visible = r < nRows);
-    benchSign.position.set(0, 2.05 + (nRows - 1) * BENCH_UP, -0.3 - (nRows - 1) * BENCH_BACK);
     for (const [id, av] of bettors) if (!BT.some(b => b.id === id)) { bench.remove(av); bettors.delete(id); }
     BT.forEach((b, i) => {
       let av = bettors.get(b.id);

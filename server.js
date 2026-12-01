@@ -143,11 +143,11 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 : partie accélérée pour vérifier les écrans en local
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true, tuneLong: false }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage
 const backNeed = (r, id) => REPECHAGE * 2 ** (r.repecheN.get(id) || 0);
-const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, FINALE_TUNE_THINK = 20, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
+const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, FINALE_TUNE_THINK = 20, TUNE_THINK = 30, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
 const QUICK_N = 8; // messages rapides (textes dans public/app.js)
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -398,7 +398,7 @@ function challenge(r, cat) {
   } else if (r.cur[5] && r.cur[5].rank) { // classement : on remet les éléments dans le bon ordre
     r.kind = "rank"; r.prop = null; r.opts4 = shuffle(r.cur[5].rank); r.rankOrder = r.cur[5].rank.map(x => r.opts4.indexOf(x)); r.correct = -1;
   } else { r.prop = null; r.opts4 = shuffle([r.cur[2], ...r.cur[3]]); r.correct = r.opts4.indexOf(r.cur[2]); if (r.cur[5] && (r.cur[5].tune || r.cur[5].audio)) r.kind = "tune"; }
-  r.thinkMs = (r.kind === "tf" ? Math.min(TF_THINK, r.opts.think) : r.kind === "rank" ? Math.max(20, r.opts.think) : r.opts.think) * 1000;
+  r.thinkMs = (r.kind === "tf" ? Math.min(TF_THINK, r.opts.think) : r.kind === "rank" ? Math.max(20, r.opts.think) : r.kind === "tune" && r.opts.tuneLong ? TUNE_THINK : r.opts.think) * 1000; // mode Anime & JV : 30 s pour les blind tests
   if (r.finale) r.thinkMs = Math.min(r.thinkMs, (r.kind === "tune" ? FINALE_TUNE_THINK : FINALE_THINK) * 1000); // blind test : il faut le temps d’écouter
   // paris des éliminés : 100 bucks de secours pour qui est à sec
   for (const b of r.bank.values()) if (b.bal <= 0) { b.bal = 100; b.rescue = true; } else b.rescue = false;
@@ -661,7 +661,7 @@ function hostAction(r, t, m) {
     if ([10, 15, 20, 30].includes(o.think)) R.think = o.think; // 30 s : mode blind test
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     if (["off", "host", "vote", "random"].includes(o.pickMode)) R.pickMode = o.pickMode;
-    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "noOq"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "noOq", "tuneLong"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if ([0, 2, 3, 4].includes(o.teams) && o.teams !== R.teams) { R.teams = o.teams; fixTeams(r); }
     if (r.autoHost) { R.auto = true; if (R.pickMode === "host") R.pickMode = "vote"; } // sans présentateur humain : vote ou candidat au hasard
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {

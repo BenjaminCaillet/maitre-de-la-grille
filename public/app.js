@@ -513,7 +513,10 @@ function room() {
   if ($("#rkGo")) $("#rkGo").onclick = () => { if (rankSel.length === 4) { sfx("pick"); send({ t: "answer", order: rankSel }); } };
   if ($("#replay")) $("#replay").onclick = () => { if (S.q && S.q.tune) A.tune(S.q.tune); if (S.q && S.q.audio) A.playClip("/api/extrait/" + S.q.audio); };
   if ($("#estGo")) { const go = () => { const v = +$("#estv").value; if ($("#estv").value !== "" && Number.isFinite(v)) { sfx("pick"); send({ t: "est", v }); } }; $("#estGo").onclick = go; $("#estv").onkeydown = e => { if (e.key === "Enter") go(); }; }
-  app.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => { betStake = +b.dataset.stake; room(); });
+  app.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => { // changer la mise après avoir choisi : le pari en cours prend la nouvelle somme
+    betStake = +b.dataset.stake; const K = S.bank && S.bank.open && S.bank.bet;
+    if (K && K.stake !== betStake) send({ t: "bet", kind: K.kind, stake: betStake, ...(K.kind === "maj" ? { side: K.side } : K.kind === "ans" ? { i: K.i } : { seat: K.seat }) });
+    room(); });
   const bet = (b, o) => { sfx("pick"); send(b.classList.contains("sel") && S.bank && S.bank.bet && S.bank.bet.stake === betStake ? { t: "unbet" } : { t: "bet", stake: betStake, ...o }); };
   app.querySelectorAll("[data-bet]").forEach(b => b.onclick = () => bet(b, { kind: "maj", side: b.dataset.bet === "maj1" }));
   app.querySelectorAll("[data-beta]").forEach(b => b.onclick = () => bet(b, { kind: "ans", i: +b.dataset.beta }));
@@ -535,13 +538,13 @@ function room() {
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
-const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, pickMode: "off", tiebreak: true };
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, tuneLong: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "Trois vies, le dernier debout gagne.", {}],
   ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
   ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30 }, ["Anime en images", "Jeux vidéo en images", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { tuneLong: true }, ["Anime en images", "Jeux vidéo en images", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
@@ -633,7 +636,6 @@ function bankParts() {
   let h = `<div class="bank bank-top"><div class="bank-head"><b>Tes bucks : ${fmt(B.bal)}</b>${B.rescue ? " <small>(renfloué de 100)</small>" : ""}</div>`;
   if (S.repechage && !S.opts.marathon) h += B.bal >= (B.need || S.repechage) ? "<p class=\"bank-win\">Tu as de quoi être repêché : tu remontes sur le plateau à la prochaine question.</p>" : `<p><small>Atteins ${fmt(B.need || S.repechage)} bucks pour être repêché sur le plateau${B.need > S.repechage ? " (le seuil double à chaque repêchage)" : ""}.</small></p>`;
   if (B.last) h += B.last.refund ? "<p>Mise remboursée (le candidat a joué son joker).</p>" : B.last.win ? `<p class="bank-win">Gagné ! +${fmt(B.last.gain)} bucks</p>` : `<p class="bank-lose">Perdu : -${fmt(B.last.stake)} bucks</p>`;
-  if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "ans" ? "la réponse <b>« " + esc(B.bet.label) + " »</b>" : B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>" + (B.bet.kind === "eject" ? " éjecté" : " trouve")} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
   let bottom = "";
   const avail = B.bal + (B.bet ? B.bet.stake : 0), on = (k, v) => B.bet && B.bet.kind === k && (v === undefined || v) ? " sel" : ""; // le pari en cours reste surligné
   if (B.open && avail > 0) {
