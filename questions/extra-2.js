@@ -265,7 +265,7 @@ module.exports = [
 ["Corps humain","Comment s’appellent les minuscules sacs des poumons où se font les échanges gazeux ?","Les alvéoles",["Les bronchioles","Les villosités","Les néphrons"]],
 ["Corps humain","Quel gaz rejetons-nous en expirant, en plus de l’azote et de l’oxygène restant ?","Le dioxyde de carbone",["L’hydrogène","L’hélium","Le méthane"]],
 ["Corps humain","Combien de respirations fait environ un adulte au repos par minute ?","12 à 20",["2 à 5","40 à 60","100"]],
-["Corps humain","Quelle est la fréquence cardiaque normale d’un adulte au repos ?","60 à 100 battements par minute",["20 à 40","120 à 160","200"]],
+["Corps humain","Quelle est la fréquence cardiaque normale d’un adulte au repos ?","60 à 100 battements par minute",["20 à 40 battements par minute","120 à 160 battements par minute","200 à 240 battements par minute"]],
 ["Corps humain","Quel organe stocke l’urine avant qu’elle soit évacuée ?","La vessie",["Les reins","La rate","Le côlon"]],
 ["Corps humain","Quel organe, situé à gauche sous les côtes, filtre le sang et aide les défenses immunitaires ?","La rate",["Le foie","Le pancréas","L’appendice"]],
 ["Corps humain","Quel petit organe en forme de doigt est attaché au gros intestin ?","L’appendice",["La rate","La vésicule biliaire","Le duodénum"]],

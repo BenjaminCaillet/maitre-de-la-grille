@@ -126,6 +126,17 @@ const CAT_NAMES = new Set(CATS.map(c => c.name));
 const DIFF = (() => { try { return JSON.parse(require("fs").readFileSync(path.join(__dirname, "difficultes.json"), "utf8")); } catch { return {}; } })();
 // questions qui ne se transforment pas bien en vrai ou faux : réponses oui/non, « lequel de ces… » (les choix ne sont pas affichés)
 const TF_OK = QS.map(q => !(q[5] && (q[5].rank || q[5].tune || q[5].audio)) && !(/^(oui|non)\b/i.test(q[2]) || q[3].some(w => /^(oui|non)\b/i.test(w)) || /\b(lequel|laquelle|lesquels|lesquelles)\b/i.test(q[1]) || /\bde ces\b/i.test(q[1]) || /\bou\b[^?]*\?$/.test(q[1].split(":").pop())));
+// questions jumelles : même réponse et presque la même question (venues de sources différentes) — une seule par émission
+const TWINS = (() => {
+  const words = t => String(t).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").split(" ").filter(w => w.length > 3);
+  const byAns = new Map(), tw = QS.map((_, i) => [i]);
+  QS.forEach((q, i) => { if (q[5] && (q[5].img || q[5].photo || q[5].rank || q[5].tune || q[5].audio)) return; const k = String(q[2]).toLowerCase(); if (!byAns.has(k)) byAns.set(k, []); byAns.get(k).push(i); });
+  for (const l of byAns.values()) for (let x = 0; x < l.length; x++) for (let y = x + 1; y < l.length; y++) {
+    const A = new Set(words(QS[l[x]][1])), B = words(QS[l[y]][1]), n = B.filter(w => A.has(w)).length;
+    if (n >= 3 && n / Math.min(A.size, B.length) >= 0.6) { tw[l[x]].push(l[y]); tw[l[y]].push(l[x]); }
+  }
+  return tw;
+})();
 const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").update(q[1]).digest("hex").slice(0, 10)] || 2);
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
@@ -311,7 +322,7 @@ function nextQuestion(r, cat, want, tf) {
   const prev = r.qi >= 0 ? QS[r.qi] : null;
   if (isPic(prev) && !cat) { const other = fresh.filter(i => !isPic(QS[i])); if (other.length) fresh = other; }
   if (!fresh.length) { pool.forEach(i => r.seen.delete(i)); fresh = pool; } // tout a été vu : on recommence ce thème
-  const i = fresh[crypto.randomInt(fresh.length)]; r.seen.add(i); return i;
+  const i = fresh[crypto.randomInt(fresh.length)]; for (const j of TWINS[i]) r.seen.add(j); return i;
 }
 const isRight = (r, s) => r.kind === "rank" ? !!(s.order && s.order.join() === r.rankOrder.join()) : s.choice === r.correct;
 // repêchage : une fois par émission, le meilleur parieur qui a atteint REPECHAGE bucks remonte sur scène avec un cœur
