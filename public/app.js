@@ -556,7 +556,7 @@ function rulesHTML() {
   if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu. Atteins 5 000 bucks et tu remontes sur le plateau avec un cœur (une fois par émission).");
   if (O.joker && !O.marathon) li.push("Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
   if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
-  if (O.teams) li.push(O.marathon ? "Équipes : chacun vote, la réponse la plus votée de l’équipe compte pour tous. Le score d’une équipe est la moyenne de ses membres." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
+  if (O.teams) li.push(O.marathon ? "Équipes : chacun vote, la réponse la plus votée de l’équipe compte pour tous. L’équipe marque une fois par question, avec son choix commun." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
   if (O.tf) li.push("Une question sur quatre est un vrai ou faux éclair.");
   if (O.progressive) li.push("Les questions durcissent au fil de l’émission.");
   li.push("Le plus rapide à trouver chaque question est mis en lumière.");

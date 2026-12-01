@@ -233,7 +233,7 @@ function view(r, id) {
     mine, myChoice: me ? (me.ownChoice !== undefined ? me.ownChoice : me.choice) : -1, teamPick: rev && me && r.opts.teams && me.ownChoice !== undefined ? me.choice : -1,
     // mode équipes : qui, dans mon équipe, a voté pour chaque réponse (visible par mes coéquipiers pendant la question)
     tvotes: showQ && me && r.opts.teams && me.team != null && r.kind !== "rank" ? r.opts4.map((_, i) => seated(r).filter(s => s.team === me.team && !s.skip && (s.ownChoice !== undefined ? s.ownChoice : s.choice) === i).map(s => s.name)) : null, myOrder: me ? me.order || null : null, myJoker: !!(me && r.opts.joker && !r.opts.marathon && !me.jokerUsed),
-    teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: teamScore(m) }; }) : null,
+    teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: teamScore(r, k) }; }) : null,
     paused: !!r.paused,
     nextAt: r.phase === "rev" && !r.over && r.nextAt > Date.now() ? r.nextAt : 0, // pilote automatique : heure de la question suivante
     winTeam: r.winTeam, maxQ: r.opts.marathon ? MARATHON_Q : 0, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
@@ -332,11 +332,13 @@ function nextQuestion(r, cat, want, tf) {
 // mode équipes : chaque membre vote ; la réponse la plus votée de l'équipe (à égalité : la première donnée) compte pour tous ses membres
 const voteKey = (r, s) => r.kind === "rank" ? (s.order ? s.order.join() : null) : (s.choice >= 0 ? String(s.choice) : null);
 function teamVote(r, alive) {
+  r.tpick = [];
   if (!r.opts.teams) return;
   for (let k = 0; k < r.opts.teams; k++) {
     const mem = alive.filter(s => s.team === k && !s.skip), tally = new Map();
     mem.forEach(s => { const v = voteKey(r, s); if (v == null) return; const t = tally.get(v) || { n: 0, at: Infinity }; t.n++; t.at = Math.min(t.at, s.at || Infinity); tally.set(v, t); });
     const best = [...tally.entries()].sort((a, b) => b[1].n - a[1].n || a[1].at - b[1].at)[0];
+    r.tpick[k] = best ? { at: best[1].at } : null;
     mem.forEach(s => { s.ownChoice = s.choice; s.ownOrder = s.order;
       if (best) { if (r.kind === "rank") { s.order = best[0].split(",").map(Number); s.choice = 0; } else s.choice = +best[0]; } });
   }
@@ -456,13 +458,16 @@ function reveal(r) {
     }
     s.run = right ? (s.run || 0) + 1 : 0; if (s.st) s.st.best = Math.max(s.st.best, s.run);
     if (M) { // marathon : 10 points par bonne réponse + jusqu'à 5 points de vitesse, pas de cœur perdu
-      s.gain = right ? 10 + Math.round(5 * Math.max(0, 1 - s.at / span)) : 0; s.score = (s.score || 0) + s.gain;
+      const tp = r.opts.teams && s.team != null ? r.tpick[s.team] : undefined, at = tp ? tp.at : s.at; // en équipes : vitesse du choix commun
+      s.gain = right ? 10 + Math.round(5 * Math.max(0, 1 - at / span)) : 0; s.score = (s.score || 0) + s.gain;
       return;
     }
     if (s.lost) { s.h--; s.streak = 0; s.hurt = true; } else s.streak = (s.streak || 0) + 1;
     // cœur bonus (option) : 3 bonnes réponses d'affilée rendent un cœur, sans dépasser 3
     if (r.opts.bonusHeart && s.streak >= 3 && s.h < 3) { s.h++; s.streak = 0; s.bonus = true; }
   });
+  // score d'équipe : une seule fois par question, le gain du choix commun
+  if (M && r.opts.teams) { r.tscore = r.tscore || []; for (let k = 0; k < r.opts.teams; k++) { const m = before.find(s => s.team === k && !s.skip); if (m) r.tscore[k] = (r.tscore[k] || 0) + (m.gain || 0); } }
   // prime de vitesse : le plus rapide à bien répondre est mis en avant (projecteur)
   const quick = before.filter(s => !s.skip && ownRight(r, s) && s.at > 0).sort((a, b) => a.at - b.at)[0];
   if (quick) { r.fastest = { seat: r.seats.indexOf(quick), name: quick.name, ms: Math.round(quick.at / MS) }; if (quick.st) quick.st.fast++; }
@@ -534,12 +539,12 @@ function endEst(r) {
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin }));
   schedule(r, END_DELAY * 1.6, () => finish(r));
 }
-const teamScore = (members) => members.length ? Math.round(members.reduce((a, s) => a + (s.score || 0), 0) / members.length) : 0; // moyenne : équitable entre équipes de tailles différentes
+const teamScore = (r, k) => (r.tscore && r.tscore[k]) || 0; // points gagnés par le choix commun de l'équipe, une fois par question
 function endMarathon(r, players) { // fin du marathon : le meilleur score gagne (ou la meilleure équipe, à la moyenne de ses membres)
   const sc = s => s.score || 0;
   let win;
   if (r.opts.teams) {
-    const tot = Array.from({ length: r.opts.teams }, (_, k) => teamScore(players.filter(s => s.team === k)));
+    const tot = Array.from({ length: r.opts.teams }, (_, k) => teamScore(r, k));
     r.winTeam = tot.indexOf(Math.max(...tot)); win = players.filter(s => s.team === r.winTeam);
   } else { const top = Math.max(...players.map(sc)); win = players.filter(s => sc(s) === top); }
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin, score: sc(s) }));
@@ -616,6 +621,7 @@ function hostAction(r, t, m) {
   } else if (t === "start" && r.phase === "lobby" && seated(r).length >= MIN) {
     clearTimeout(r.startTimer); r.startAt = 0;
     r.lineup = r.seats.slice(); // composition du plateau au départ, pour la remettre en place à l'émission suivante
+    r.tscore = [];
     resetSeats(r);
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
@@ -631,7 +637,7 @@ function hostAction(r, t, m) {
     // les éliminés reviennent à leur place : bots, et humains toujours là (sinon leur siège reste libre)
     if (r.lineup) { const online = new Set([...r.clients].map(c => c.user && c.user.id));
       r.lineup.forEach((p, i) => { if (!p || r.seats[i] || r.kicked.has(p.id) || (!p.bot && !online.has(p.id)) || seated(r).some(x => x.id === p.id)) return; r.seats[i] = p; }); }
-    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.finale = false; r.est = null;
+    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.tscore = []; r.finale = false; r.est = null;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
   }
