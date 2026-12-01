@@ -610,13 +610,13 @@ export function createStage(parent, rows, h, quality = {}) {
       w.stool.scale.setScalar(Math.max(0.01, arrive)); w.tag.material.opacity = arrive;
       if (arrive >= 1) { g.position.copy(w.to); g.rotation.y = w.ry; delete g.userData.walk; }
     }
-    for (const [, av] of bettors) { // parieurs survoltés : ils sautillent, agitent leurs billets, secouent la tête (encore plus quand ils ont misé)
-      const p = av.userData.parts, ph = av.userData.ph, k = av.userData.bet ? 1 : 0.55;
-      p.body.position.set(0, Math.abs(Math.sin(t * 9 + ph)) * 0.13 * k, 0); p.body.rotation.set(0, 0, Math.sin(t * 5 + ph) * 0.12 * k);
-      p.armR.rotation.set(-0.3, 0, 2.4 + Math.sin(t * 15 + ph) * 0.45);
-      p.armL.rotation.set(-0.4, 0, -1.3 - Math.sin(t * 11 + ph) * 0.9 * k);
-      p.head.rotation.set(Math.sin(t * 7 + ph) * 0.12, Math.sin(t * 13 + ph) * 0.4 * k, 0);
-      mood(av, S && S.phase === "q" && av.userData.bet ? "panic" : "base");
+    for (const [, av] of bettors) { // parieurs : ils se balancent tranquillement, billets en main, un peu plus nerveux quand ils ont misé
+      const p = av.userData.parts, ph = av.userData.ph, k = av.userData.bet ? 1 : 0.5;
+      p.body.position.set(0, Math.abs(Math.sin(t * 2.2 + ph)) * 0.03 * k, 0); p.body.rotation.set(0, 0, Math.sin(t * 1.3 + ph) * 0.04);
+      p.armR.rotation.set(-0.9, 0, 0.5 + Math.sin(t * 2.5 + ph) * 0.12 * k);
+      p.armL.rotation.set(0, 0, -0.12);
+      p.head.rotation.set(0, Math.sin(t * 0.8 + ph) * 0.2, 0);
+      mood(av, "base");
     }
     for (const [id, g] of duel) { // finaliste éjecté : il tremble, rougit, puis s'envole depuis la scène
       const o = g.userData.out; if (o == null) continue;
