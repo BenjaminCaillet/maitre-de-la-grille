@@ -523,7 +523,7 @@ function room() {
   app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => bet(b, { kind: b.dataset.kind || "player", seat: +b.dataset.betp }));
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
-  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); send({ t: "levels", levels: [1, 2, 3] }); // difficulté progressive dans tous les modes : les trois niveaux
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); send({ t: "levels", levels: m[0] === "blindjv" ? [2, 3] : [1, 2, 3] }); // difficulté progressive : les trois niveaux, sauf Anime & JV (pas de questions faciles par défaut)
     if (m[4]) send({ t: "cats", cats: m[4] }); else if (blindOnly()) send({ t: "cats", cats: S.allCats.map(c => c.name) }); });
   app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));

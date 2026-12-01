@@ -321,8 +321,10 @@ function poolFor(r, cat, want, tf) {
   const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels);
   let base = r.opts.images ? IMG_Q : ALL_Q;
   if (r.opts.imgAnime) base = base.filter(i => !IMG_ONLY.has(QS[i][0]) || isPic(QS[i])); // mode Anime & JV : photos seulement pour ces deux thèmes
-  let pool = base.filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
-  if (!pool.length && want) pool = base.filter(i => keep.has(QS[i][0]) && r.levels.includes(QLVL[i]));
+  // mode Anime & JV : pas de questions faciles, sauf les blind tests (un extrait facile compte comme « normal »)
+  const lvOf = i => r.opts.imgAnime && QLVL[i] === 1 && QS[i][5] && (QS[i][5].audio || QS[i][5].tune) ? 2 : QLVL[i];
+  let pool = base.filter(i => keep.has(QS[i][0]) && lv.has(lvOf(i)));
+  if (!pool.length && want) pool = base.filter(i => keep.has(QS[i][0]) && r.levels.includes(lvOf(i)));
   if (!pool.length) pool = base.filter(i => keep.has(QS[i][0]));
   if (!pool.length) pool = base;
   if (tf) { const ok = pool.filter(i => TF_OK[i]); if (ok.length) pool = ok; }
