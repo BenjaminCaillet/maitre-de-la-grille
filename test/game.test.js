@@ -546,6 +546,7 @@ test("repêchage répété : après une nouvelle éjection on repart de 1000 buc
   dBank().bal = 11000; i++; await round(host, i);
   const s2 = await d.until(s => s.mine >= 0);
   assert.equal(s2.seats[s2.mine].h, 1, "deuxième repêchage, avec un cœur");
+  assert.equal(room.seats[s2.mine].jokerUsed, true, "repêché : pas de joker");
   close([host, a, b, c, d]);
 });
 
@@ -569,5 +570,19 @@ test("astuce parieur : dans le salon, un joueur peut partir parieur dès le déb
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   assert.equal(room.bank.size, 1); assert.equal([...room.bank.values()][0].bal, 1000);
   assert.ok(!room.seats.some(s => s && s.name === "Joueur2"), "pas sur le plateau");
+  close([host, a, b, c]);
+});
+
+test("paris : on peut changer d'avis (l'ancienne mise est rendue) ou annuler tant que c'est ouvert", async () => {
+  const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 3; i++) { await round(host, i); answerAll([a, b], room); await host.until(s => s.phase === "rev"); } // C ne répond pas : éjecté
+  await round(host, 4); await c.until(s => s.bank && s.bank.open && s.phase === "q");
+  c.send({ t: "bet", kind: "maj", side: true, stake: 200 }); await c.until(s => s.bank.bet && s.bank.bal === 800);
+  c.send({ t: "bet", kind: "ans", i: room.correct, stake: 300 });
+  const s2 = await c.until(s => s.bank.bet && s.bank.bet.kind === "ans");
+  assert.equal(s2.bank.bal, 700, "la première mise est rendue, la nouvelle est prise"); assert.ok(s2.bank.open, "toujours modifiable");
+  c.send({ t: "unbet" }); const s3 = await c.until(s => !s.bank.bet);
+  assert.equal(s3.bank.bal, 1000, "pari annulé : tout est rendu");
   close([host, a, b, c]);
 });

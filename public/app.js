@@ -24,7 +24,7 @@ if (inviteCode) { ss.set("code", inviteCode.toUpperCase()); history.replaceState
 // reconnexion express : la dernière salle est retenue 3 heures, même après avoir fermé l'onglet
 const lastRoom = (() => { try { const o = JSON.parse(get("lastRoom")); return o && Date.now() - o.t < 3 * 36e5 ? o.code : null; } catch { return null; } })();
 let token = get("token"), me = null, ws = null, S = null, rooms = [], msg = "", want = ss.get("code") || lastRoom, down = false, screen = "";
-let favTried = "", pending = null, revAt = 0, rankSel = [], rankRound = -1, betStake = 100; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
+let favTried = "", pending = null, revAt = 0, rankSel = [], rankRound = -1, betStake = 100, betRound = -1; // pending : réponse cliquée, affichée tout de suite sans attendre le serveur // siège favori : on essaie de s'y rasseoir une fois par salle
 let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("skin")) || {}); } catch { return defaultSkin(); } })();
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], openUntil = 0, prevPhase = "";
@@ -431,7 +431,7 @@ function room() {
     const picks = q.opts.map(() => 0); if (rev) S.seats.forEach(s => { if (s && s.pick >= 0) picks[s.pick]++; });
     const total = picks.reduce((a, b) => a + b, 0), tf = q.kind === "tf", L = tf ? "VF" : "ABCD";
     const myC = S.myChoice >= 0 ? S.myChoice : !rev && pending && pending.round === S.round ? pending.i : -1;
-    const bp = spect && S.bank ? bankParts() : null, BK = S.bank, betAns = !!(bp && !rev && BK.open && BK.ans && !BK.bet && BK.bal > 0);
+    const bp = spect && S.bank ? bankParts() : null, BK = S.bank, betAns = !!(bp && !rev && BK.open && BK.ans && BK.bal + (BK.bet ? BK.bet.stake : 0) > 0);
     if (bp) h += bp.top;
     h += `<span class="cat">${esc(q.cat)}</span>${tf ? '<span class="cat tf">Vrai ou faux</span>' : ""}${q.lvl ? `<span class="lvl" title="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}" aria-label="Difficulté : ${LEVELS[q.lvl - 1][1].toLowerCase()}">${"★".repeat(q.lvl)}${"☆".repeat(3 - q.lvl)}</span>` : ""}`;
     h += `<div class="qtext">${esc(q.text)}</div>`;
@@ -514,9 +514,10 @@ function room() {
   if ($("#replay")) $("#replay").onclick = () => { if (S.q && S.q.tune) A.tune(S.q.tune); if (S.q && S.q.audio) A.playClip("/api/extrait/" + S.q.audio); };
   if ($("#estGo")) { const go = () => { const v = +$("#estv").value; if ($("#estv").value !== "" && Number.isFinite(v)) { sfx("pick"); send({ t: "est", v }); } }; $("#estGo").onclick = go; $("#estv").onkeydown = e => { if (e.key === "Enter") go(); }; }
   app.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => { betStake = +b.dataset.stake; room(); });
-  app.querySelectorAll("[data-bet]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "maj", side: b.dataset.bet === "maj1", stake: betStake }); });
-  app.querySelectorAll("[data-beta]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "ans", i: +b.dataset.beta, stake: betStake }); });
-  app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: b.dataset.kind || "player", seat: +b.dataset.betp, stake: betStake }); });
+  const bet = (b, o) => { sfx("pick"); send(b.classList.contains("sel") && S.bank && S.bank.bet && S.bank.bet.stake === betStake ? { t: "unbet" } : { t: "bet", stake: betStake, ...o }); };
+  app.querySelectorAll("[data-bet]").forEach(b => b.onclick = () => bet(b, { kind: "maj", side: b.dataset.bet === "maj1" }));
+  app.querySelectorAll("[data-beta]").forEach(b => b.onclick = () => bet(b, { kind: "ans", i: +b.dataset.beta }));
+  app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => bet(b, { kind: b.dataset.kind || "player", seat: +b.dataset.betp }));
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
   app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); send({ t: "levels", levels: MODE_LEVELS[m[0]] || [2, 3] });
@@ -541,7 +542,7 @@ const MODES = [
   ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
   ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30, imgAnime: true }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30, imgAnime: true, progressive: true }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
@@ -635,13 +636,14 @@ function bankParts() {
   if (B.last) h += B.last.refund ? "<p>Mise remboursée (le candidat a joué son joker).</p>" : B.last.win ? `<p class="bank-win">Gagné ! +${fmt(B.last.gain)} bucks</p>` : `<p class="bank-lose">Perdu : -${fmt(B.last.stake)} bucks</p>`;
   if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "ans" ? "la réponse <b>« " + esc(B.bet.label) + " »</b>" : B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>" + (B.bet.kind === "eject" ? " éjecté" : " trouve")} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
   let bottom = "";
-  if (!B.bet && B.open && B.bal > 0) {
-    const stakes = [50, 100, 250, 500].filter(x => x <= B.bal); if (!stakes.includes(betStake) && betStake !== B.bal) betStake = stakes[0] || B.bal;
-    h += `<div class="bank-stakes">Mise : ${stakes.map(x => `<button class="seg${betStake === x ? " on" : ""}" data-stake="${x}">${x}</button>`).join("")}<button class="seg${betStake === B.bal ? " on" : ""}" data-stake="${B.bal}">Tapis</button></div>`;
+  const avail = B.bal + (B.bet ? B.bet.stake : 0), on = (k, v) => B.bet && B.bet.kind === k && (v === undefined || v) ? " sel" : ""; // le pari en cours reste surligné
+  if (B.open && avail > 0) {
+    const stakes = [50, 100, 250, 500].filter(x => x <= avail); if (B.bet && betRound !== S.round) { betStake = B.bet.stake; betRound = S.round; } if (!stakes.includes(betStake) && betStake !== avail) betStake = stakes[0] || avail;
+    h += `<div class="bank-stakes">Mise : ${stakes.map(x => `<button class="seg${betStake === x ? " on" : ""}" data-stake="${x}">${x}</button>`).join("")}<button class="seg${betStake === avail ? " on" : ""}" data-stake="${avail}">Tapis</button></div>`;
     const x = n => `<small>×${String(n).replace(".", ",")}</small>`;
-    bottom += `<div class="opts bank-bets"><button class="opt bet-opt" data-bet="maj1"><span>La majorité trouve</span>${x(B.maj.yes)}</button><button class="opt bet-opt" data-bet="maj0"><span>La majorité se trompe</span>${x(B.maj.no)}</button>`
-      + B.players.map(p => `<button class="opt bet-opt" data-betp="${p.seat}" data-kind="${p.kind}"><span>${esc(p.name)} ${p.kind === "eject" ? "est éjecté" : "trouve"}</span>${x(p.odds)}</button>`).join("") + "</div>";
-  } else if (!B.bet && S.phase !== "rev") h += "<p>Les paris rouvrent à la prochaine question.</p>";
+    bottom += `<div class="opts bank-bets"><button class="opt bet-opt${on("maj", B.bet && B.bet.side)}" data-bet="maj1"><span>La majorité trouve</span>${x(B.maj.yes)}</button><button class="opt bet-opt${on("maj", B.bet && !B.bet.side)}" data-bet="maj0"><span>La majorité se trompe</span>${x(B.maj.no)}</button>`
+      + B.players.map(p => `<button class="opt bet-opt${on(p.kind, B.bet && B.bet.seat === p.seat)}" data-betp="${p.seat}" data-kind="${p.kind}"><span>${esc(p.name)} ${p.kind === "eject" ? "est éjecté" : "trouve"}</span>${x(p.odds)}</button>`).join("") + "</div>";
+  } else if (!B.open && !B.bet && S.phase !== "rev") h += "<p>Les paris rouvrent à la prochaine question.</p>";
   return { top: h + "</div>", bottom: bottom ? `<div class="bank bank-more">${bottom}</div>` : "" };
 }
 function challengeButtons() { // option « thème au choix » : 3 boutons de thème au lieu d'un seul

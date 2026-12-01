@@ -208,7 +208,7 @@ function betChoices(r) {
 function majOdds(r) { const p = [0.7, 0.55, 0.4][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 0.55; return { yes: Math.round(9.5 / p) / 10, no: Math.round(9.5 / (1 - p)) / 10 }; }
 function bankView(r, id) {
   const b = r.bank.get(id); if (!b || r.opts.marathon || !["ann", "q", "rev", "est", "wait"].includes(r.phase)) return b && r.phase === "end" ? { bal: b.bal } : null;
-  const open = (r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) && !(b.bet && b.bet.round === r.round);
+  const open = r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline); // on peut changer d'avis jusqu'à la fin du chrono
   return { bal: b.bal, rescue: b.rescue, need: backNeed(r, id), bet: b.bet && b.bet.round === r.round ? b.bet : null, last: r.phase === "rev" && b.bet && b.bet.round === r.round ? b.last : null, open,
     players: open ? betChoices(r) : null, maj: open ? majOdds(r) : null, ans: open && r.phase === "q" ? ansOdds(r) : null };
 }
@@ -372,7 +372,7 @@ function repechage(r) {
   if (!back.length) return;
   r.repeche = back.map(([id, b]) => {
     if (b.seat < 0) { const i = free(); if (i < 0) return null; b.seat = i; } // plus de place libre : il attend la prochaine fois
-    r.seats[b.seat] = { id, name: b.name, skin: b.skin, sign: b.sign || "", h: 1, choice: -1, lost: false, team: b.team, st: b.st };
+    r.seats[b.seat] = { id, name: b.name, skin: b.skin, sign: b.sign || "", h: 1, choice: -1, lost: false, team: b.team, st: b.st, jokerUsed: true }; // repêché : pas de joker
     r.out.delete(id); r.burnt.delete(b.seat); r.bank.delete(id); r.repecheN.set(id, (r.repecheN.get(id) || 0) + 1); // s'il retombe, il repart de 1000 bucks
     return { name: b.name, bal: b.bal };
   }).filter(Boolean);
@@ -780,14 +780,16 @@ wss.on("connection", ws => {
       if (s && s.h > 0 && !s.jokerUsed) { s.jokerUsed = true; s.skip = true; s.choice = -1; if (s.st) s.st.jok++; broadcast(r); } // possible même après avoir répondu : la réponse est annulée
       return;
     }
-    if (m.t === "bet") { // pari d'un éliminé : sur un candidat ou sur la majorité
-      const b = r.bank.get(u.id), stake = Math.floor(+m.stake);
-      if (!b || r.opts.marathon || !(r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) || (b.bet && b.bet.round === r.round) || !(stake > 0 && stake <= b.bal)) return;
-      if (m.kind === "player" || m.kind === "eject") { const t = r.seats[+m.seat]; if (!t || t.h <= 0 || (m.kind === "eject" && t.h !== 1)) return; b.bet = { round: r.round, kind: m.kind, target: t.id, name: t.name, stake, odds: m.kind === "eject" ? ejectOdds(r, t) : oddsFor(r, t) }; }
+    if ((m.t === "bet" || m.t === "unbet") && r.bank.has(u.id)) { // pari d'un éliminé : sur un candidat, la majorité ou une réponse ; modifiable tant que c'est ouvert
+      const b = r.bank.get(u.id), stake = Math.floor(+m.stake), old = b.bet && b.bet.round === r.round ? b.bet : null, avail = b.bal + (old ? old.stake : 0);
+      if (r.opts.marathon || !(r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline))) return;
+      if (m.t === "unbet") { if (old) { b.bal = avail; b.bet = null; } return send(ws, { state: view(r, u.id) }); }
+      if (!(stake > 0 && stake <= avail)) return;
+      if (m.kind === "player" || m.kind === "eject") { const t = r.seats[+m.seat]; if (!t || t.h <= 0 || (m.kind === "eject" && t.h !== 1)) return; b.bet = { round: r.round, kind: m.kind, target: t.id, seat: +m.seat, name: t.name, stake, odds: m.kind === "eject" ? ejectOdds(r, t) : oddsFor(r, t) }; }
       else if (m.kind === "ans" && r.phase === "q" && ansOdds(r) && Number.isInteger(m.i) && m.i >= 0 && m.i < r.opts4.length) b.bet = { round: r.round, kind: "ans", i: m.i, label: r.opts4[m.i], stake, odds: ansOdds(r) };
       else if (m.kind === "maj" && typeof m.side === "boolean") { const o = majOdds(r); b.bet = { round: r.round, kind: "maj", side: m.side, stake, odds: m.side ? o.yes : o.no }; }
       else return;
-      b.bal -= stake; return send(ws, { state: view(r, u.id) });
+      b.bal = avail - stake; return send(ws, { state: view(r, u.id) });
     }
     if (m.t === "est" && r.phase === "est" && r.est && !r.est.result && r.estFor.includes(u.id) && Date.now() <= r.est.deadline && Number.isFinite(+m.v)) {
       r.est.answers.set(u.id, Math.round(+m.v)); return broadcast(r);

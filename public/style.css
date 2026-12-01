@@ -271,7 +271,7 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .nogl{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:min(460px,calc(100% - 32px));background:var(--cream);color:var(--brown);border:3px solid var(--brown);border-radius:18px;box-shadow:6px 6px 0 var(--brown);padding:14px 16px;text-align:center}
 .nogl p{margin:0 0 10px;font-size:16px}
 .nogl .btn{width:auto}
-@media (prefers-reduced-motion:reduce){.wheel .spin{animation-duration:.01s}}
+/* la roue tourne même avec « moins d’animations » : c’est une rotation courte et douce, au cœur du spectacle */
 .sheet.left{right:auto;left:12px} /* panneaux des boutons de gauche */
 .nx{margin:6px 0 0;font-size:14px;color:#cfe3dc}
 .nx b{color:var(--mustard)}
@@ -385,3 +385,6 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .chip.decor-top{position:fixed;z-index:40;top:calc(10px + env(safe-area-inset-top,0px));left:12px}
 @media (max-width:560px){.chip.decor-top{top:calc(8px + env(safe-area-inset-top,0px));left:8px}}
 .sheet.top{top:calc(58px + env(safe-area-inset-top,0px));bottom:auto}
+/* paris hors réponse : teinte sarcelle claire pour les distinguer des réponses */
+.bank-bets .opt{background:#d3e6df}
+.bank-bets .opt.sel{background:var(--mustard)}
