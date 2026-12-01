@@ -538,13 +538,13 @@ function room() {
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
-const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, tuneLong: false, pickMode: "off", tiebreak: true };
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, tuneLong: false, imgAnime: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "Trois vies, le dernier debout gagne.", {}],
   ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
   ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { tuneLong: true }, ["Anime en images", "Jeux vidéo en images", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { tuneLong: true, imgAnime: true }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
@@ -730,7 +730,7 @@ function bindPanel() {
   const PRESET = {
     ch: ["Suisse", "Montagnes & Alpes", "Gastronomie", "Langue française", "Sport"],
     pop: ["Télévision", "Célébrités", "BD", "Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
-    nerd: ["Jeux vidéo", "Anime", "Jeux vidéo en images", "Anime en images", "Sciences", "Espace", "Maths & logique", "Inventions", "Cinéma & séries", "Mythologie"],
+    nerd: ["Jeux vidéo", "Anime", "Sciences", "Espace", "Maths & logique", "Inventions", "Cinéma & séries", "Mythologie"],
     savoir: ["Drapeaux", "Cartes", "Monuments", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
   };
   const pushCats = c => { if (c.length) { sfx("click"); send({ t: "cats", cats: c }); } else showToast("Garde au moins un thème."); };

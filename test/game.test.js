@@ -481,11 +481,12 @@ test("pari sur la réponse : l'éliminé mise sur la bonne lettre et gagne", asy
 
 test("nouvelle émission : les bots partent, les joueurs éliminés retrouvent leur siège automatiquement", async () => {
   const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
+  host.send({ t: "levels", levels: [3] }); // questions difficiles : les bots tombent vite
   host.send({ t: "bots", n: 2 }); await host.until(s => s.seats.filter(x => x && x.bot).length === 2);
   const seatsBefore = [a, b, c].map(p => p.state.mine);
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   const wrong = () => (room.correct + 1) % room.opts4.length;
-  for (let i = 1; i <= 12; i++) { // B et C se trompent jusqu'à l'éjection, A gagne
+  for (let i = 1; i <= 60; i++) { // B et C se trompent jusqu'à l'éjection, A gagne
     await round(host, i); a.send({ t: "answer", i: room.correct }); b.send({ t: "answer", i: wrong() }); c.send({ t: "answer", i: wrong() });
     await host.until(s => s.phase === "rev");
     if (room.seats.filter(x => x && x.h > 0).length <= 1) break; // plus qu'un candidat : l'émission se termine
@@ -550,9 +551,9 @@ test("repêchage répété : après une nouvelle éjection on repart de 1000 buc
   close([host, a, b, c, d]);
 });
 
-test("Anime & JV : les thèmes « en images » ne posent que des questions en images", async () => {
-  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, marathon: true });
-  host.send({ t: "cats", cats: ["Anime en images", "Jeux vidéo en images"] }); await host.until(s => s.cats.length === 2);
+test("Anime & JV : les thèmes Anime et Jeux vidéo ne posent que des questions en images", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, imgAnime: true, marathon: true });
+  host.send({ t: "cats", cats: ["Anime", "Jeux vidéo"] }); await host.until(s => s.cats.length === 2);
   host.send({ t: "levels", levels: [1, 2, 3] });
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   for (let i = 1; i <= 6; i++) {

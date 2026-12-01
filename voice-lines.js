@@ -109,8 +109,6 @@ const ANN = {
   "Art": ["Pinceaux et chevalets : place à l’art !", "Vernissage surprise : thème art !"],
   "Musique": ["Montez le son : c’est l’heure de la musique !", "Do, ré, mi… thème musique !"],
   "Cinéma & séries": ["Silence, on tourne : thème cinéma et séries !", "Pop-corn en main, voici le cinéma !"],
-  "Jeux vidéo en images": ["Regardez bien l’écran : jeux vidéo en images !", "Consoles et décors de légende : jeux vidéo en images !"],
-  "Anime en images": ["Ouvrez grand les yeux : anime en images !", "Des décors tout droit sortis des animés : anime en images !"],
   "Jeux vidéo": ["Manettes en main : thème jeux vidéo !", "Insérez une pièce : on passe aux jeux vidéo !"],
   "Sport": ["Échauffez-vous bien : voici le sport !", "Coup de sifflet : thème sport !"],
   "Gastronomie": ["Mettez votre tablier : thème gastronomie !", "Ça sent bon sur le plateau : voici la gastronomie !"],

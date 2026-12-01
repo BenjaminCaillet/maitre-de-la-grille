@@ -330,7 +330,7 @@ export function tune(str) {
 const JINGLE = {
   "Sport": "fanfare", "Histoire": "fanfare", "Mythologie": "fanfare",
   "Musique": "disco", "Cinéma & séries": "disco",
-  "Jeux vidéo": "chip", "Jeux vidéo en images": "chip", "Maths & logique": "chip", "Inventions": "chip",
+  "Jeux vidéo": "chip", "Maths & logique": "chip", "Inventions": "chip",
   "Espace": "space", "Sciences": "space", "Corps humain": "space",
   "Nature & animaux": "nature", "Géographie": "nature", "Montagnes & Alpes": "alpine", "Suisse": "alpine",
 };
