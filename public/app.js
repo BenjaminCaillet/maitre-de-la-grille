@@ -377,6 +377,7 @@ function meter(pct) { // applaudimètre à aiguille
   return `<div class="meter" aria-label="Applaudimètre : ${pct} % de bonnes réponses"><svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 62 A50 50 0 0 1 110 62" fill="none" stroke="#c8372d" stroke-width="10"/><path d="M10 62 A50 50 0 0 1 60 12" fill="none" stroke="#e7a72a" stroke-width="10"/><path d="M60 12 A50 50 0 0 1 110 62" fill="none" stroke="#7fae3c" stroke-width="10" stroke-dasharray="0"/><line x1="60" y1="62" x2="60" y2="20" stroke="#f2e3c6" stroke-width="4" stroke-linecap="round" style="transform-origin:60px 62px;transform:rotate(${a}deg);transition:transform 1.2s cubic-bezier(.3,1.6,.5,1)"/><circle cx="60" cy="62" r="6" fill="#f2e3c6"/></svg><b>${pct} %</b></div>`;
 }
 
+let lastTvKey = "";
 function room() {
   screen = "room"; ensureStage(); if (stage) stage.set(S); banner();
   const PH = { lobby: "Plateau ouvert", wait: "En coulisses", ann: "Annonce", q: "Question", rev: "Réponse", end: "Générique", est: "Départage" };
@@ -474,8 +475,13 @@ function room() {
   if (Date.now() < openUntil) h += `<div class="opening" aria-hidden="true"><div><small>Ce soir, en direct</small><h1>${GAME}</h1><p>${S.count} candidats · ${O.marathon ? "marathon de 20 questions" : "3 cœurs"} · ${(O.think || 15)} secondes</p></div></div>`;
   if (S.phase === "end" && S.ranking) h += credits();
   const sheet0 = app.querySelector(".sheet"), keep = sheet0 ? { p: panel, y: sheet0.scrollTop } : null;
+  // l'écran géant garde sa position de défilement, et le panneau des paris n'est pas recréé s'il n'a pas changé (sinon un appui en cours se perd)
+  const tv0 = app.querySelector(".tv"), tvY = tv0 ? tv0.scrollTop : 0, bank0 = app.querySelector(".bank"), bankHTML0 = bank0 && bank0.outerHTML;
   app.innerHTML = h;
   const sheet1 = app.querySelector(".sheet"); if (sheet1 && keep && keep.p === panel) sheet1.scrollTop = keep.y;
+  const bank1 = app.querySelector(".bank"); if (bank0 && bank1 && bank1.outerHTML === bankHTML0) bank1.replaceWith(bank0);
+  const tvKey = S.phase + "|" + S.round; // nouvelle étape de l'émission : on revient en haut de l'écran
+  const tv1 = app.querySelector(".tv"); if (tv1 && tv0 && tvY && tvKey === lastTvKey) tv1.scrollTop = tvY; lastTvKey = tvKey;
   app.querySelectorAll("[data-a]").forEach(b => b.onclick = () => { sfx("click"); send({ t: b.dataset.a, cat: b.dataset.cat }); });
   app.querySelectorAll(".opt:not(:disabled)").forEach(b => b.onpointerdown = e => { if (e.button === 0) answer(+b.dataset.i); });
   if ($("#joker")) $("#joker").onpointerdown = e => { if (e.button === 0) joker(); };
