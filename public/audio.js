@@ -287,6 +287,14 @@ export function music(m) {
 // format : "tempo|C5:1 D5:0.5 R:0.5 …" (note + octave, # pour dièse, b pour bémol, R = silence ; durée en temps)
 const NOTE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 function midi(n) { const m = n.match(/^([A-G])([#b]?)(-?\d)$/); if (!m) return null; return 12 * (+m[3] + 1) + NOTE[m[1]] + (m[2] === "#" ? 1 : m[2] === "b" ? -1 : 0); }
+// extrait officiel (blind test jeux vidéo / animés) : un simple lecteur audio, au volume des effets
+let clipEl = null;
+export function playClip(url) {
+  stopClip(); if (muted) return;
+  clipEl = new Audio(url); clipEl.volume = Math.min(1, sfxVol); duck(true);
+  clipEl.onended = () => duck(false); clipEl.play().catch(() => duck(false));
+}
+export function stopClip() { if (clipEl) { clipEl.pause(); clipEl = null; duck(false); } }
 let tuneStop = 0;
 export function tune(str) {
   if (!ctx || muted) return 0;

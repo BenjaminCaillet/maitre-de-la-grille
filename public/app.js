@@ -344,7 +344,8 @@ function speakFor(prev, S) {
 
 // sons et musique selon les changements d'état
 function react(prev, S) {
-  A.music(S.phase === "q" && S.q && S.q.tune ? "off" : S.phase === "q" || S.phase === "est" ? "think" : S.phase === "end" ? "end" : "lobby"); // blind test : silence pour écouter l'extrait
+  if (S.phase !== "q") A.stopClip();
+  A.music(S.phase === "q" && S.q && (S.q.tune || S.q.audio) ? "off" : S.phase === "q" || S.phase === "est" ? "think" : S.phase === "end" ? "end" : "lobby"); // blind test : silence pour écouter l'extrait
   // (murmure de foule continu retiré : il sonnait comme des vagues)
   if (!prev || prev.code !== S.code) { if (S.autoHost && S.phase === "lobby") say(line("welcome", "Bienvenue sur le plateau !"), 1200, null, [lineClip("welcome")]); return; }
   speakFor(prev, S);
@@ -352,7 +353,7 @@ function react(prev, S) {
   if (S.phase === "lobby" && S.seats.some(s => s && !prevIds.has(s.id))) sfx("sit");
   if (prev.phase === "lobby" && S.phase === "wait") { openUntil = Date.now() + 5000; sfx("win"); setTimeout(() => sfx("applause"), 900); setTimeout(() => S && room(), 5100); }
   if (prev.phase !== "ann" && S.phase === "ann") { A.jingle(S.ann.cat); if (captions) sfx("announce"); }
-  if (prev.phase !== "q" && S.phase === "q") { sfx("start"); if (S.q && S.q.tune) setTimeout(() => S && S.phase === "q" && A.tune(S.q.tune), 700); }
+  if (prev.phase !== "q" && S.phase === "q") { sfx("start"); if (S.q && S.q.tune) setTimeout(() => S && S.phase === "q" && A.tune(S.q.tune), 700); if (S.q && S.q.audio) A.playClip("/api/extrait/" + S.q.audio); }
   if (prev.phase !== "est" && S.phase === "est") { sfx("announce"); say("Égalité parfaite en finale ! Place à la question de départage : le plus proche l’emporte !", 300); }
   if (prev.phase === "q" && S.phase === "rev") {
     revAt = Date.now();
@@ -481,7 +482,7 @@ function room() {
   app.querySelectorAll("[data-rk]").forEach(b => b.onpointerdown = () => { const i = +b.dataset.rk; if (rankSel.includes(i)) return; rankSel.push(i); sfx("click"); room(); });
   if ($("#rkClear")) $("#rkClear").onclick = () => { rankSel = []; room(); };
   if ($("#rkGo")) $("#rkGo").onclick = () => { if (rankSel.length === 4) { sfx("pick"); send({ t: "answer", order: rankSel }); } };
-  if ($("#replay")) $("#replay").onclick = () => { if (S.q && S.q.tune) A.tune(S.q.tune); };
+  if ($("#replay")) $("#replay").onclick = () => { if (S.q && S.q.tune) A.tune(S.q.tune); if (S.q && S.q.audio) A.playClip("/api/extrait/" + S.q.audio); };
   if ($("#estGo")) { const go = () => { const v = +$("#estv").value; if ($("#estv").value !== "" && Number.isFinite(v)) { sfx("pick"); send({ t: "est", v }); } }; $("#estGo").onclick = go; $("#estv").onkeydown = e => { if (e.key === "Enter") go(); }; }
   app.querySelectorAll("[data-stake]").forEach(b => b.onclick = () => { betStake = +b.dataset.stake; room(); });
   app.querySelectorAll("[data-bet]").forEach(b => b.onclick = () => { sfx("pick"); send({ t: "bet", kind: "maj", side: b.dataset.bet === "maj1", stake: betStake }); });
@@ -510,9 +511,11 @@ const MODES = [
   ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
   ["blind", "Blind test", "Que des extraits musicaux à reconnaître.", { think: 20 }, ["Blind test"]],
+  ["blindjv", "Blind test JV & animés", "Les vraies musiques de jeux vidéo et d’animés.", { think: 20 }, ["Blind test Jeux vidéo", "Blind test Animé"]],
 ];
-const blindOnly = () => S && S.cats && S.cats.length === 1 && S.cats[0] === "Blind test";
-const modeOf = O => { for (const [id, , , d, cats] of MODES) { const b = { ...MODE_BASE, ...d }; if (!!cats !== blindOnly()) continue; if (Object.keys(b).every(k => (O[k] ?? MODE_BASE[k]) === b[k])) return id; } return null; };
+const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
+const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
+const modeOf = O => { for (const [id, , , d, cats] of MODES) { const b = { ...MODE_BASE, ...d }; if (cats ? !sameCats(cats) : blindOnly()) continue; if (Object.keys(b).every(k => (O[k] ?? MODE_BASE[k]) === b[k])) return id; } return null; };
 function modePick() {
   if (!S.canSet || S.phase !== "lobby") return "";
   const cur = modeOf(S.opts || {});

@@ -102,6 +102,17 @@ app.get("/api/me", (req, res) => { const s = verify(tokenOf(req)); if (!s) retur
 const STAT = QS.map(() => ({ asked: 0, ok: 0 }));
 // répliques de Gégé (bulles du présentateur automatique) : un seul texte, partagé avec le script d'enregistrement
 app.get("/api/lines", (req, res) => res.json({ ...LINES, ...announceLines([...new Set(QS.map(q => q[0]))]) }));
+// extrait officiel de 30 s (Deezer) : on demande un lien frais (ils expirent) et on y redirige le lecteur du navigateur
+const AUDIO_OK = new Set(QS.filter(q => q[5] && q[5].audio).map(q => String(q[5].audio))), audioCache = new Map();
+app.get("/api/extrait/:id", async (req, res) => {
+  const id = req.params.id; if (!AUDIO_OK.has(id)) return res.status(404).end();
+  const c = audioCache.get(id); if (c && c.until > Date.now()) return res.redirect(302, c.url);
+  try {
+    const j = await (await fetch("https://api.deezer.com/track/" + id, { signal: AbortSignal.timeout(5000) })).json();
+    if (!j.preview) return res.status(404).end();
+    audioCache.set(id, { url: j.preview, until: Date.now() + 10 * 60000 }); res.redirect(302, j.preview);
+  } catch { res.status(502).end(); }
+});
 app.get("/api/stats", (req, res) => {
   const rows = QS.map((q, i) => ({ cat: q[0], q: q[1], ...STAT[i], rate: STAT[i].asked ? Math.round(STAT[i].ok * 100 / STAT[i].asked) : null })).filter(r => r.asked);
   rows.sort((a, b) => a.rate - b.rate);
@@ -114,7 +125,7 @@ const CAT_NAMES = new Set(CATS.map(c => c.name));
 // difficulté de chaque question (1 facile, 2 normal, 3 difficile), rangée par empreinte du texte ; non notée = normal
 const DIFF = (() => { try { return JSON.parse(require("fs").readFileSync(path.join(__dirname, "difficultes.json"), "utf8")); } catch { return {}; } })();
 // questions qui ne se transforment pas bien en vrai ou faux : réponses oui/non, « lequel de ces… » (les choix ne sont pas affichés)
-const TF_OK = QS.map(q => !(q[5] && (q[5].rank || q[5].tune)) && !(/^(oui|non)\b/i.test(q[2]) || q[3].some(w => /^(oui|non)\b/i.test(w)) || /\b(lequel|laquelle|lesquels|lesquelles)\b/i.test(q[1]) || /\bde ces\b/i.test(q[1]) || /\bou\b[^?]*\?$/.test(q[1].split(":").pop())));
+const TF_OK = QS.map(q => !(q[5] && (q[5].rank || q[5].tune || q[5].audio)) && !(/^(oui|non)\b/i.test(q[2]) || q[3].some(w => /^(oui|non)\b/i.test(w)) || /\b(lequel|laquelle|lesquels|lesquelles)\b/i.test(q[1]) || /\bde ces\b/i.test(q[1]) || /\bou\b[^?]*\?$/.test(q[1].split(":").pop())));
 const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").update(q[1]).digest("hex").slice(0, 10)] || 2);
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
@@ -193,7 +204,7 @@ function view(r, id) {
       cat: r.cur[0], lvl: r.qi >= 0 ? QLVL[r.qi] : null, text: r.cur[1], opts: r.opts4, deadline: r.deadline, kind: r.kind, prop: r.prop,
       img: r.cur[5] ? r.cur[5].img || null : null,
       photo: r.cur[5] && r.cur[5].photo ? { src: r.cur[5].photo, focus: r.cur[5].focus, zoom: r.cur[5].zoom, credit: rev ? r.cur[5].credit : null } : null, correct: rev ? r.correct : null, fact: rev ? r.cur[4] || null : null,
-      answer: rev ? r.cur[2] : null, fastest: rev ? r.fastest : null, rankOrder: rev && r.kind === "rank" ? r.rankOrder : null, tune: r.cur[5] && r.cur[5].tune ? r.cur[5].tune : null,
+      answer: rev ? r.cur[2] : null, fastest: rev ? r.fastest : null, rankOrder: rev && r.kind === "rank" ? r.rankOrder : null, tune: r.cur[5] && r.cur[5].tune ? r.cur[5].tune : null, audio: r.cur[5] && r.cur[5].audio ? r.cur[5].audio : null,
       credit: rev && r.cur[5] && r.cur[5].credit && !r.cur[5].photo ? r.cur[5].credit : null, // source des questions reprises (OpenQuizzDB)
       vq: r.qi >= 0 ? VQ[r.qi].q : null, vr: rev && r.qi >= 0 ? VQ[r.qi].r : null,
     } : null,
@@ -332,7 +343,7 @@ function challenge(r, cat) {
     r.opts4 = ["Vrai", "Faux"]; r.correct = right ? 0 : 1;
   } else if (r.cur[5] && r.cur[5].rank) { // classement : on remet les éléments dans le bon ordre
     r.kind = "rank"; r.prop = null; r.opts4 = shuffle(r.cur[5].rank); r.rankOrder = r.cur[5].rank.map(x => r.opts4.indexOf(x)); r.correct = -1;
-  } else { r.prop = null; r.opts4 = shuffle([r.cur[2], ...r.cur[3]]); r.correct = r.opts4.indexOf(r.cur[2]); if (r.cur[5] && r.cur[5].tune) r.kind = "tune"; }
+  } else { r.prop = null; r.opts4 = shuffle([r.cur[2], ...r.cur[3]]); r.correct = r.opts4.indexOf(r.cur[2]); if (r.cur[5] && (r.cur[5].tune || r.cur[5].audio)) r.kind = "tune"; }
   r.thinkMs = (r.kind === "tf" ? Math.min(TF_THINK, r.opts.think) : r.kind === "rank" ? Math.max(20, r.opts.think) : r.opts.think) * 1000;
   if (r.finale) r.thinkMs = Math.min(r.thinkMs, FINALE_THINK * 1000);
   // paris des éliminés : 100 bucks de secours pour qui est à sec

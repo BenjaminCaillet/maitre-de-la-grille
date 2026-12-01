@@ -416,6 +416,7 @@ const ALL = BASE.concat(
   require("./questions/openquizzdb"), // 2 300 questions d'OpenQuizzDB (CC BY-SA 4.0, scripts/openquizzdb.js)
   require("./questions/drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
   require("./questions/formes"), // silhouettes de pays (scripts/formes.js)
+  require("./questions/extraits"), // blind test jeux vidéo et animés : extraits Deezer, 6e élément { audio, lvl }
   require("./questions/blindtest"), // mélodies du domaine public : 6e élément { tune, lvl }
   require("./questions/classement"), // remettre 4 éléments dans l’ordre : 6e élément { rank, lvl }
   require("./questions/images"), // tableaux et monuments en photo (scripts/images.js, public/img/q/)
