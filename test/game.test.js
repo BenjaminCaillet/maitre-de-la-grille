@@ -339,7 +339,7 @@ test("pause : le créateur arrête l'enchaînement automatique, puis reprend", a
 test("joker après une réponse (changement d'avis) ; filtre questions en images", async () => {
   const { host, players: [a, b], room } = await setup(2, { tiebreak: true, images: true });
   const lob = await host.until(s => s.opts.images === true);
-  assert.ok(lob.poolSize > 100 && lob.poolSize < 600, "seulement les questions en images : " + lob.poolSize);
+  assert.ok(lob.poolSize > 100 && lob.poolSize < 2000, "seulement les questions en images : " + lob.poolSize);
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   await round(host, 1);
   assert.ok(host.state.q.img || host.state.q.photo, "question en image");

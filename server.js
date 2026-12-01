@@ -136,6 +136,10 @@ const TWINS = (() => {
     const A = new Set(words(QS[l[x]][1])), B = words(QS[l[y]][1]), n = B.filter(w => A.has(w)).length;
     if (n >= 3 && n / Math.min(A.size, B.length) >= 0.6) { tw[l[x]].push(l[y]); tw[l[y]].push(l[x]); }
   }
+  // même image (un drapeau sert à « quel pays ? » et à « quelle capitale ? ») : jamais deux fois dans une émission
+  const byImg = new Map();
+  QS.forEach((q, i) => { const k = q[5] && q[5].img; if (!k) return; if (!byImg.has(k)) byImg.set(k, []); byImg.get(k).push(i); });
+  for (const l of byImg.values()) for (const x of l) for (const y of l) if (x !== y) tw[x].push(y);
   return tw;
 })();
 const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").update(q[1]).digest("hex").slice(0, 10)] || 2);
