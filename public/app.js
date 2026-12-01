@@ -39,12 +39,17 @@ document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
 // curseur de volume général, toujours en haut à droite (sur petit écran : on touche la note pour l'ouvrir)
 {
   const v = document.createElement("div"); v.className = "vol"; v.id = "vol";
-  v.innerHTML = '<button class="vol-btn" type="button" aria-label="Volume" title="Volume">♪</button><input class="vol-range" type="range" min="0" max="100" step="1" aria-label="Volume général">';
+  v.innerHTML = '<button class="vol-btn" type="button" aria-label="Couper ou remettre le son" title="Couper ou remettre le son">♪</button><input class="vol-range" type="range" min="0" max="100" step="1" aria-label="Volume général">';
   document.body.appendChild(v);
   const r = v.querySelector("input"), b = v.querySelector("button");
   const sync = () => { const m = A.isMuted(); r.value = m ? 0 : Math.round(A.masterVolume() * 100); b.classList.toggle("off", m || A.masterVolume() === 0); };
   r.oninput = () => { const x = +r.value / 100; A.unlock(); if (x === 0) { if (!A.isMuted()) A.setMuted(true); } else { A.setMaster(x); if (A.isMuted()) A.setMuted(false); } sync(); }; // à zéro on coupe le son sans oublier le dernier volume
-  b.onclick = () => v.classList.toggle("open");
+  // la note coupe ou remet le son ; sur petit écran, un appui long dessus ouvre le curseur
+  let held = false, holdT = 0;
+  b.onpointerdown = () => { held = false; clearTimeout(holdT); holdT = setTimeout(() => { held = true; v.classList.add("open"); }, 450); };
+  b.onpointerup = b.onpointerleave = () => clearTimeout(holdT);
+  b.oncontextmenu = e => e.preventDefault();
+  b.onclick = () => { if (held) return; A.unlock(); const m = !A.isMuted(); A.setMuted(m); if (!m && A.masterVolume() === 0) A.setMaster(1); sync(); };
   document.addEventListener("pointerdown", e => { if (!v.contains(e.target)) v.classList.remove("open"); });
   sync(); setInterval(sync, 1000); // suit aussi le bouton « Couper le son » des paramètres
 }
@@ -528,7 +533,6 @@ const MODES = [
   ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
   ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
-  ["blind", "Blind test", "Que des extraits musicaux à reconnaître.", { think: 20 }, ["Blind test"]],
   ["blindjv", "Blind test JV & animés", "Les vraies musiques de jeux vidéo et d’animés.", { think: 20 }, ["Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
