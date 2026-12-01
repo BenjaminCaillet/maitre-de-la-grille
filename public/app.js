@@ -275,9 +275,8 @@ function placeBubbles() {
 // « tts » : voix de synthèse de l appareil (option, on choisit une voix « naturelle » si elle existe) ; « off » : silence.
 let voiceMode = pref.get("voiceMode", null); // null = automatique : la voix de Gégé (ou son babillage) avec le présentateur virtuel, rien avec un humain
 let VM = null; // manifeste des fichiers de voix (public/voice/manifest.json), absent tant qu'ils ne sont pas générés
-// Voix enregistrée mise de côté (les voix de synthèse ne sonnaient pas assez naturel) : Gégé babille.
-// Pour la réactiver un jour avec de vrais enregistrements : générer public/voice/ puis décommenter la ligne suivante.
-// fetch("/voice/manifest.json").then(r => r.ok ? r.json() : null).then(m => { VM = m; }, () => {});
+// Voix enregistrée (scripts/voice-f5.js + voice-f5.py) : si public/voice/manifest.json existe, Gégé parle ; sinon il babille.
+fetch("/voice/manifest.json").then(r => r.ok ? r.json() : null).then(m => { VM = m; }, () => {});
 const hasVoice = () => !!(VM && Object.keys(VM.lines || {}).length);
 const voiceNow = () => { const m = voiceMode || (S && S.autoHost ? "voice" : "off"); return m === "voice" && !hasVoice() ? "babble" : m; };
 const lineClip = key => { const ids = VM && VM.lines[key]; return ids && ids.length ? "/voice/l/" + ids[Math.floor(Math.random() * ids.length)] + ".mp3" : null; };

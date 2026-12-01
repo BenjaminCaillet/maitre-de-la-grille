@@ -2,3 +2,7 @@ node_modules/
 .env
 .claude/
 *.log
+public/voice/jobs.json
+voix-reference.*
+dubs/
+public/voice/
