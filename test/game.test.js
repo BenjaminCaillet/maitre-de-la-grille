@@ -496,3 +496,20 @@ test("nouvelle émission : les joueurs éliminés retrouvent leur siège automat
   assert.deepEqual(seatsBefore.map(i => s.seats[i] && s.seats[i].h), [3, 3, 3], "tout le monde est revenu, avec 3 cœurs");
   close([host, a, b, c]);
 });
+
+test("équipes aux points : la bonne réponse votée rapporte à toute l'équipe, score d'équipe = moyenne", async () => {
+  const { host, players, room } = await setup(4, { tiebreak: true, teams: 2, marathon: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  await round(host, 1);
+  const t0 = players.filter(p => room.seats.find(s => s && s.name === p.state.seats[p.state.mine].name).team === 0);
+  const t1 = players.filter(p => !t0.includes(p));
+  t0[0].send({ t: "answer", i: room.correct }); // un seul membre de l'équipe 0 répond, juste
+  t1.forEach(p => p.send({ t: "answer", i: (room.correct + 1) % room.opts4.length }));
+  const s = await host.until(s => s.phase === "rev");
+  const sc = p => s.seats[p.state.mine].score;
+  assert.ok(sc(t0[1]) > 0, "le coéquipier qui n'a pas répondu marque aussi");
+  assert.equal(t1.map(sc).reduce((a, b) => a + b, 0), 0);
+  assert.equal(s.teams[0].score, Math.round((sc(t0[0]) + sc(t0[1])) / 2));
+  assert.ok(s.seats.every(x => !x || x.h === 3), "personne ne perd de vie");
+  close([host, ...players]);
+});

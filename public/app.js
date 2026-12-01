@@ -531,7 +531,7 @@ const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams:
 const MODES = [
   ["classique", "Classique", "3 cœurs, 15 secondes, un joker.", {}],
   ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
-  ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
+  ["equipes", "Équipes", "2 équipes, 20 questions aux points : la réponse votée par l’équipe rapporte à tous ses membres.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
   ["blindjv", "Anime & JV", "Animés et jeux vidéo : blind tests, photos de lieux et de consoles, 30 secondes.", { think: 30 }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
@@ -556,7 +556,7 @@ function rulesHTML() {
   if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu. Atteins 5 000 bucks et tu remontes sur le plateau avec un cœur (une fois par émission).");
   if (O.joker && !O.marathon) li.push("Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
   if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
-  if (O.teams) li.push(O.marathon ? "Équipes : les points de l’équipe s’additionnent." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
+  if (O.teams) li.push(O.marathon ? "Équipes : chacun vote, la réponse la plus votée de l’équipe compte pour tous. Le score d’une équipe est la moyenne de ses membres." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
   if (O.tf) li.push("Une question sur quatre est un vrai ou faux éclair.");
   if (O.progressive) li.push("Les questions durcissent au fil de l’émission.");
   li.push("Le plus rapide à trouver chaque question est mis en lumière.");

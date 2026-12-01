@@ -233,7 +233,7 @@ function view(r, id) {
     mine, myChoice: me ? (me.ownChoice !== undefined ? me.ownChoice : me.choice) : -1, teamPick: rev && me && r.opts.teams && me.ownChoice !== undefined ? me.choice : -1,
     // mode équipes : qui, dans mon équipe, a voté pour chaque réponse (visible par mes coéquipiers pendant la question)
     tvotes: showQ && me && r.opts.teams && me.team != null && r.kind !== "rank" ? r.opts4.map((_, i) => seated(r).filter(s => s.team === me.team && !s.skip && (s.ownChoice !== undefined ? s.ownChoice : s.choice) === i).map(s => s.name)) : null, myOrder: me ? me.order || null : null, myJoker: !!(me && r.opts.joker && !r.opts.marathon && !me.jokerUsed),
-    teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: m.reduce((a, s) => a + (s.score || 0), 0) }; }) : null,
+    teams: r.opts.teams ? TEAMS.slice(0, r.opts.teams).map((t, k) => { const m = seated(r).filter(s => s.team === k); return { ...t, n: m.length, alive: m.filter(s => s.h > 0).length, score: teamScore(m) }; }) : null,
     paused: !!r.paused,
     nextAt: r.phase === "rev" && !r.over && r.nextAt > Date.now() ? r.nextAt : 0, // pilote automatique : heure de la question suivante
     winTeam: r.winTeam, maxQ: r.opts.marathon ? MARATHON_Q : 0, count: seated(r).length, winners: r.winners, out: r.out.has(id), tie: r.tie,
@@ -534,11 +534,12 @@ function endEst(r) {
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin }));
   schedule(r, END_DELAY * 1.6, () => finish(r));
 }
-function endMarathon(r, players) { // fin du marathon : le meilleur score gagne (ou la meilleure équipe, en additionnant)
+const teamScore = (members) => members.length ? Math.round(members.reduce((a, s) => a + (s.score || 0), 0) / members.length) : 0; // moyenne : équitable entre équipes de tailles différentes
+function endMarathon(r, players) { // fin du marathon : le meilleur score gagne (ou la meilleure équipe, à la moyenne de ses membres)
   const sc = s => s.score || 0;
   let win;
   if (r.opts.teams) {
-    const tot = Array(r.opts.teams).fill(0); players.forEach(s => { if (s.team != null) tot[s.team] += sc(s); });
+    const tot = Array.from({ length: r.opts.teams }, (_, k) => teamScore(players.filter(s => s.team === k)));
     r.winTeam = tot.indexOf(Math.max(...tot)); win = players.filter(s => s.team === r.winTeam);
   } else { const top = Math.max(...players.map(sc)); win = players.filter(s => sc(s) === top); }
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin, score: sc(s) }));
