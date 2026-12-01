@@ -327,7 +327,7 @@ test("pause : le créateur arrête l'enchaînement automatique, puis reprend", a
   host.send({ t: "start" }); await host.until(s => s.phase === "q" && s.round === 1, 6000);
   host.send({ t: "pause" }); await host.until(s => s.paused === true);
   await host.until(s => s.phase === "rev");
-  await new Promise(r => setTimeout(r, 5000 * 0.02 + 200)); // plus que le délai normal entre deux questions
+  await new Promise(r => setTimeout(r, 8000 * 0.02 + 200)); // plus que le délai normal entre deux questions
   assert.equal(room.phase, "rev", "en pause, la question suivante ne part pas");
   a.send({ t: "pause" }); await new Promise(r => setTimeout(r, 100));
   assert.equal(room.paused, true, "un candidat ne peut pas enlever la pause");

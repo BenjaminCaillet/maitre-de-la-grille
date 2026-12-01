@@ -35,7 +35,7 @@ Tout est poussé sur GitHub (dernier commit 79f9674) :
 - 200 questions par thème : atteint partout (décembre 2026) sauf « Blind test » (mélodies écrites note par note, 100). Anime, Jeux vidéo, Blind test JV et Blind test Animé sont à 400 chacun.
 - Prochain palier convenu : 400 questions par thème.
 - Monuments et Drapeaux ont été complétés par des questions texte (sans image) ; pour plus de photos de monuments, il faut télécharger des images (demander d’abord).
-- Délai automatique entre deux questions : 5 s (AUTO_NEXT dans server.js).
+- Délai automatique entre deux questions : 8 s (AUTO_NEXT dans server.js).
 - Jamais vérifié à l’écran : l’écran du départage par estimation en finale (couvert par les tests).
 - README.md et AMELIORATIONS.md sont dépassés (modes, fonctionnalités récentes).
 
