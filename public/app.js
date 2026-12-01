@@ -418,7 +418,7 @@ function room() {
   } else if (S.phase === "est") {
     h += estHTML();
   } else if (S.phase === "ann") {
-    h += wheelHTML() + bankHTML();
+    h += wheelHTML(); // pas de panneau de paris pendant la roue : il apparaît avec la question
   } else if (!S.q) {
     h += spect ? `<div class="mid"><h2>${S.out ? "Tu as été éjecté du plateau" : "Émission en cours"}</h2><p>${S.out ? (S.bank ? "Mais la partie continue : parie tes bucks sur les candidats encore en jeu !" : "Reste pour voir qui sera le roi du gradin.") : "Tu regardes en spectateur. Tu pourras t’installer à la prochaine émission."}</p>${bankHTML()}</div>`
       : `<div class="mid"><h2>L’émission va commencer…</h2>${rulesHTML()}${nextThemeHTML()}</div>`;

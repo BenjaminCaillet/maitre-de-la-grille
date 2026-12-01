@@ -479,8 +479,9 @@ test("pari sur la réponse : l'éliminé mise sur la bonne lettre et gagne", asy
   close([host, a, b, c]);
 });
 
-test("nouvelle émission : les joueurs éliminés retrouvent leur siège automatiquement", async () => {
+test("nouvelle émission : les bots partent, les joueurs éliminés retrouvent leur siège automatiquement", async () => {
   const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
+  host.send({ t: "bots", n: 2 }); await host.until(s => s.seats.filter(x => x && x.bot).length === 2);
   const seatsBefore = [a, b, c].map(p => p.state.mine);
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   const wrong = () => (room.correct + 1) % room.opts4.length;
@@ -494,6 +495,7 @@ test("nouvelle émission : les joueurs éliminés retrouvent leur siège automat
   const s = await host.until(s => s.phase === "lobby");
   assert.deepEqual([a, b, c].map(p => s.seats[p.state.mine] && s.seats[p.state.mine].name), ["Joueur0", "Joueur1", "Joueur2"]);
   assert.deepEqual(seatsBefore.map(i => s.seats[i] && s.seats[i].h), [3, 3, 3], "tout le monde est revenu, avec 3 cœurs");
+  assert.equal(s.seats.filter(x => x && x.bot).length, 0, "plus aucun bot sur le plateau");
   close([host, a, b, c]);
 });
 

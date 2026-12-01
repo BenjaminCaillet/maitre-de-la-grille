@@ -382,7 +382,7 @@ export function createStage(parent, rows, h, quality = {}) {
       g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id };
       // nom du finaliste, devant lui sur la scène
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(s.name), depthTest: false, transparent: true, opacity: 0 }));
-      tag.scale.set(1.75, 0.6, 1); tag.position.set(0, 0.2, 0.75); tag.renderOrder = 6; g.add(tag); // au pied du tabouret : au-dessus de la tête, l écran de la télé le cacherait
+      tag.scale.set(1.5, 0.52, 1); tag.position.set(0, g.userData.height + 0.42, 0); tag.renderOrder = 6; g.add(tag); // au-dessus de la tête du finaliste
       // entrée en scène : le finaliste quitte son siège et descend jusqu'au tabouret (le tabouret et l'enseigne apparaissent à l'arrivée)
       const si = S.seats.findIndex(x => x && x.id === id), from = new THREE.Vector3(), to = g.position.clone();
       if (si >= 0 && seats[si] && seats[si].av) seats[si].av.getWorldPosition(from); else from.copy(to);

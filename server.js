@@ -143,7 +143,7 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 : partie accélérée pour vérifier les écrans en local
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, noOq: false };
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, noOq: true }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour être repêché (on part de 1000)
 const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
@@ -648,9 +648,10 @@ function hostAction(r, t, m) {
     const cat = r.opts.pickMode === "host" && typeof m.cat === "string" && r.catChoices && r.catChoices.includes(m.cat) ? m.cat : null; // sinon : vote, candidat désigné ou hasard
     challenge(r, cat);
   } else if (t === "again" && r.phase === "end") {
-    // les éliminés reviennent à leur place : bots, et humains toujours là (sinon leur siège reste libre)
+    // fin de partie : tous les bots quittent le plateau ; les humains encore là retrouvent leur siège (éliminés compris)
+    r.seats.forEach((s, i) => { if (s && s.bot) r.seats[i] = null; });
     if (r.lineup) { const online = new Set([...r.clients].map(c => c.user && c.user.id));
-      r.lineup.forEach((p, i) => { if (!p || r.seats[i] || r.kicked.has(p.id) || (!p.bot && !online.has(p.id)) || seated(r).some(x => x.id === p.id)) return; r.seats[i] = p; }); }
+      r.lineup.forEach((p, i) => { if (!p || p.bot || r.seats[i] || r.kicked.has(p.id) || !online.has(p.id) || seated(r).some(x => x.id === p.id)) return; r.seats[i] = p; }); }
     clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.tscore = []; r.catHist = []; r.finale = false; r.est = null;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
