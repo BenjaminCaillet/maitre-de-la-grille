@@ -561,3 +561,13 @@ test("Anime & JV : les thèmes Anime et Jeux vidéo ne posent que des questions 
   }
   close([host, a, b]);
 });
+
+test("astuce parieur : dans le salon, un joueur peut partir parieur dès le début de l'émission", async () => {
+  const { host, players: [a, b, c], room } = await setup(3, { tiebreak: true });
+  c.send({ t: "gambler" }); await host.until(s => s.count === 2);
+  assert.ok(c.msgs.some(m => m.toast && /parieur/i.test(m.toast)));
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  assert.equal(room.bank.size, 1); assert.equal([...room.bank.values()][0].bal, 1000);
+  assert.ok(!room.seats.some(s => s && s.name === "Joueur2"), "pas sur le plateau");
+  close([host, a, b, c]);
+});

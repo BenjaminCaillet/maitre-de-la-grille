@@ -49,7 +49,10 @@ document.addEventListener("pointerdown", () => A.unlock(), { capture: true });
   b.onpointerdown = () => { held = false; clearTimeout(holdT); holdT = setTimeout(() => { held = true; v.classList.add("open"); }, 450); };
   b.onpointerup = b.onpointerleave = () => clearTimeout(holdT);
   b.oncontextmenu = e => e.preventDefault();
-  b.onclick = () => { if (held) return; A.unlock(); const m = !A.isMuted(); A.setMuted(m); if (!m && A.masterVolume() === 0) A.setMaster(1); sync(); };
+  let spam = [];
+  b.onclick = () => { if (held) return; A.unlock();
+    if (S && S.phase === "lobby") { const now = Date.now(); spam = spam.filter(t => now - t < 3000).concat(now); if (spam.length >= 8) { spam = []; send({ t: "gambler" }); } } /* astuce cachée : on part parieur */
+    const m = !A.isMuted(); A.setMuted(m); if (!m && A.masterVolume() === 0) A.setMaster(1); sync(); };
   document.addEventListener("pointerdown", e => { if (!v.contains(e.target)) v.classList.remove("open"); });
   sync(); setInterval(sync, 1000); // suit aussi le bouton « Couper le son » des paramètres
 }

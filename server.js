@@ -165,7 +165,7 @@ function newRoom(host, autoHost) {
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
     clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [2, 3], opts: { ...DEFAULT_OPTS },
     seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, votes: new Map(), picker: null, pickedCat: null, tie: false, hostAway: false, hostTimer: null,
-    kind: "qcm", prop: null, thinkMs: 15000, history: [], bank: new Map(), repecheN: new Map(), repeche: null, finale: false, est: null, estFor: [], rankOrder: null, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
+    kind: "qcm", prop: null, thinkMs: 15000, history: [], bank: new Map(), gamblers: new Set(), repecheN: new Map(), repeche: null, finale: false, est: null, estFor: [], rankOrder: null, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
   };
   if (autoHost) r.opts.auto = true;
   rooms.set(code, r); return r;
@@ -364,13 +364,16 @@ function repechage(r) {
   r.repeche = null;
   if (r.opts.marathon || seated(r).filter(s => s.h > 0).length < 3) return; // pas pendant la finale
   const online = new Set([...r.clients].map(c => c.user && c.user.id));
-  const back = [...r.bank.entries()].filter(([id, b]) => b.bal >= backNeed(r, id) && online.has(id) && !r.seats[b.seat]);
+  const free = () => { for (let i = 0; i < openSeats(r); i++) if (!r.seats[i]) return i; return -1; };
+  const back = [...r.bank.entries()].filter(([id, b]) => b.bal >= backNeed(r, id) && online.has(id) && (b.seat >= 0 ? !r.seats[b.seat] : free() >= 0));
   if (!back.length) return;
   r.repeche = back.map(([id, b]) => {
+    if (b.seat < 0) { const i = free(); if (i < 0) return null; b.seat = i; } // plus de place libre : il attend la prochaine fois
     r.seats[b.seat] = { id, name: b.name, skin: b.skin, sign: b.sign || "", h: 1, choice: -1, lost: false, team: b.team, st: b.st };
     r.out.delete(id); r.burnt.delete(b.seat); r.bank.delete(id); r.repecheN.set(id, (r.repecheN.get(id) || 0) + 1); // s'il retombe, il repart de 1000 bucks
     return { name: b.name, bal: b.bal };
-  });
+  }).filter(Boolean);
+  if (!r.repeche.length) r.repeche = null;
 }
 function challenge(r, cat) {
   if (!(r.phase === "wait" || r.phase === "rev") || r.over) return;
@@ -676,6 +679,7 @@ function hostAction(r, t, m) {
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
     r.winTeam = -1; r.kind = "qcm"; r.paused = false; r.history = []; r.bank = new Map(); r.repecheN = new Map(); r.repeche = null; r.finale = false; r.finaleAnnounced = false; r.est = null; r.estFor = []; r.voteTurn = -1;
+    for (const c of r.clients) { const g = c.user; if (g && r.gamblers.has(g.id) && !seated(r).some(s => s.id === g.id) && !r.bank.has(g.id)) r.bank.set(g.id, { name: g.name, bal: BANK0, bet: null, seat: -1, skin: g.skin, sign: g.sign, team: 0, st: g.st }); } // parieurs dès le départ
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
     r.catChoices = null; if (picking(r)) openChoice(r);
     if (auto(r)) schedule(r, 6000 * MS, () => challenge(r)); // laisse passer le générique d'ouverture
@@ -746,7 +750,7 @@ wss.on("connection", ws => {
         const j = r.seats.findIndex(s => s && s.id === u.id);
         const s = j >= 0 ? r.seats[j] : { id: u.id, name: u.name, skin: u.skin, sign: u.sign, h: 3, choice: -1, lost: false, team: smallestTeam(r) };
         if (j >= 0) r.seats[j] = null;
-        r.seats[i] = s;
+        r.seats[i] = s; r.gamblers.delete(u.id);
       }
       autoStartCheck(r); return broadcast(r);
     }
@@ -760,6 +764,11 @@ wss.on("connection", ws => {
       const s = r.seats.find(x => x && x.id === u.id), k = +m.team;
       if (s && Number.isInteger(k) && k >= 0 && k < r.opts.teams) { s.team = k; broadcast(r); }
       return;
+    }
+    if (m.t === "gambler" && r.phase === "lobby") { // astuce cachée : on suit l'émission en parieur dès le départ
+      if (r.gamblers.has(u.id)) { r.gamblers.delete(u.id); send(ws, { toast: "Mode parieur annulé." }); }
+      else { r.gamblers.add(u.id); const j = r.seats.findIndex(s => s && s.id === u.id); if (j >= 0) r.seats[j] = null; send(ws, { toast: "Mode parieur : tu suivras l’émission depuis les gradins avec " + BANK0 + " bucks." }); }
+      autoStartCheck(r); return broadcast(r);
     }
     if (m.t === "stand" && r.phase === "lobby") { const j = r.seats.findIndex(s => s && s.id === u.id); if (j >= 0) r.seats[j] = null; autoStartCheck(r); return broadcast(r); }
     // joker : une fois par émission, passer la question en cours sans perdre de cœur (tant qu'on n'a pas répondu)
