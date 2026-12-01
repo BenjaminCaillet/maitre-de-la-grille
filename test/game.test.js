@@ -426,7 +426,7 @@ test("repêchage : le parieur qui atteint 5000 bucks remonte sur scène avec un 
   const s = await d.until(s => s.mine >= 0);
   assert.equal(s.seats[s.mine].h, 1, "un seul cœur"); assert.equal(s.bank, null);
   [a, b, c, d].forEach(p => p.send({ t: "answer", i: room.correct })); await host.until(s => s.phase === "rev");
-  await round(host, 6); assert.ok(!room.repeche, "pas de second repêchage"); assert.ok(room.repecheIds.size === 1);
+  await round(host, 6); assert.ok(!room.repeche, "pas de nouveau repêchage tant qu'il n'est pas retombé"); assert.equal(room.repecheN.size, 1);
   close([host, a, b, c, d]);
 });
 
@@ -524,4 +524,27 @@ test("tirage juste : chaque thème passe avant qu'un autre revienne, jamais deux
   const h = room.catHist;
   assert.equal(new Set(h).size, h.length, "20 thèmes différents sur 20 questions : " + h.join(", "));
   close([host, a, b]);
+});
+
+test("repêchage répété : après une nouvelle éjection on repart de 1000 bucks et le seuil double", async () => {
+  const { host, players: [a, b, c, d], room } = await setup(4, { tiebreak: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  const wrong = () => (room.correct + 1) % room.opts4.length, dBank = () => [...room.bank.values()][0];
+  let i = 0;
+  // une question : A, B, C répondent juste ; D répond faux (false), juste (true) ou pas du tout (null)
+  const play = async (dAns) => { i++; await round(host, i); [a, b, c].forEach(p => p.send({ t: "answer", i: room.correct })); if (dAns !== null) d.send({ t: "answer", i: dAns ? room.correct : wrong() }); await host.until(s => s.phase === "rev"); };
+  for (let k = 0; k < 3; k++) await play(false);          // D perd ses 3 cœurs
+  await play(null);                                         // éjecté au début de cette question : il devient parieur
+  assert.equal(dBank().bal, 1000); assert.equal(d.state.bank.need, 5000);
+  dBank().bal = 5200;
+  await play(false);                                        // repêché au début de la question (1 cœur)… et il se trompe
+  assert.ok(room.repecheN.get(d.state.seats[d.state.mine] ? d.state.seats[d.state.mine].id : [...room.repecheN.keys()][0]) === 1);
+  await play(null);                                         // éjecté à nouveau
+  assert.equal(dBank().bal, 1000, "il repart avec la mise de départ");
+  await d.until(s => s.bank && s.bank.need === 10000);      // le seuil a doublé
+  dBank().bal = 6000; await play(null); assert.ok(!room.repeche, "6000 ne suffit plus");
+  dBank().bal = 11000; i++; await round(host, i);
+  const s2 = await d.until(s => s.mine >= 0);
+  assert.equal(s2.seats[s2.mine].h, 1, "deuxième repêchage, avec un cœur");
+  close([host, a, b, c, d]);
 });

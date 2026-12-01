@@ -553,7 +553,7 @@ function rulesHTML() {
   const O = S.opts || {}, li = [];
   li.push(O.marathon ? "Marathon : 20 questions, personne n’est éjecté. 10 points par bonne réponse, jusqu’à 5 de plus pour la vitesse." : "Trois cœurs chacun. Une erreur ou un silence coûte un cœur. À zéro, éjection.");
   if (!O.marathon) li.push("Finale : à deux, les questions sont plus dures et plus rapides. Si les deux tombent ensemble, une question d’estimation les départage.");
-  if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu. Atteins 5 000 bucks et tu remontes sur le plateau avec un cœur (une fois par émission).");
+  if (!O.marathon) li.push("Éjecté ? Tu continues de jouer : 1 000 bucks pour parier sur les candidats encore en jeu. Atteins 5 000 bucks et tu remontes sur le plateau avec un cœur ; tu peux être repêché à nouveau, mais il faut chaque fois deux fois plus de bucks.");
   if (O.joker && !O.marathon) li.push("Joker : une fois dans l’émission, tu peux passer une question sans perdre de cœur.");
   if (O.bonusHeart && !O.marathon) li.push("Cœur bonus : trois bonnes réponses d’affilée te rendent un cœur (jamais plus de trois).");
   if (O.teams) li.push(O.marathon ? "Équipes : chacun vote, la réponse la plus votée de l’équipe compte pour tous. L’équipe marque une fois par question, avec son choix commun." : "Équipes : la dernière équipe qui a encore un candidat debout gagne.");
@@ -620,7 +620,7 @@ function bankHTML() {
   const B = S.bank; if (!B || S.isHost) return ""; // jamais sur l'écran du présentateur
   const fmt = n => n.toLocaleString("fr-CH");
   let h = `<div class="bank"><div class="bank-head"><b>Tes bucks : ${fmt(B.bal)}</b>${B.rescue ? " <small>(renfloué de 100)</small>" : ""}</div>`;
-  if (S.repechage && !S.opts.marathon) h += B.usedBack ? "<p><small>Tu as déjà été repêché une fois dans cette émission.</small></p>" : B.bal >= S.repechage ? "<p class=\"bank-win\">Tu as de quoi être repêché : tu remontes sur le plateau à la prochaine question.</p>" : `<p><small>Atteins ${fmt(S.repechage)} bucks pour être repêché sur le plateau (une fois par émission).</small></p>`;
+  if (S.repechage && !S.opts.marathon) h += B.bal >= (B.need || S.repechage) ? "<p class=\"bank-win\">Tu as de quoi être repêché : tu remontes sur le plateau à la prochaine question.</p>" : `<p><small>Atteins ${fmt(B.need || S.repechage)} bucks pour être repêché sur le plateau${B.need > S.repechage ? " (le seuil double à chaque repêchage)" : ""}.</small></p>`;
   if (B.last) h += B.last.refund ? "<p>Mise remboursée (le candidat a joué son joker).</p>" : B.last.win ? `<p class="bank-win">Gagné ! +${fmt(B.last.gain)} bucks</p>` : `<p class="bank-lose">Perdu : -${fmt(B.last.stake)} bucks</p>`;
   if (B.bet) h += `<p>Ta mise : <b>${fmt(B.bet.stake)}</b> sur ${B.bet.kind === "ans" ? "la réponse <b>« " + esc(B.bet.label) + " »</b>" : B.bet.kind === "maj" ? (B.bet.side ? "« la majorité trouve »" : "« la majorité se trompe »") : "<b>" + esc(B.bet.name) + "</b>" + (B.bet.kind === "eject" ? " éjecté" : " trouve")} (cote ${String(B.bet.odds).replace(".", ",")})</p>`;
   else if (B.open && B.bal > 0) {

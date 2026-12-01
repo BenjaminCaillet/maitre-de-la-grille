@@ -145,7 +145,8 @@ const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
 const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, noOq: true }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
-const REPECHAGE = 5000; // bucks à atteindre pour être repêché (on part de 1000)
+const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage
+const backNeed = (r, id) => REPECHAGE * 2 ** (r.repecheN.get(id) || 0);
 const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
 const QUICK_N = 8; // messages rapides (textes dans public/app.js)
@@ -164,7 +165,7 @@ function newRoom(host, autoHost) {
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
     clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [2, 3], opts: { ...DEFAULT_OPTS },
     seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, votes: new Map(), picker: null, pickedCat: null, tie: false, hostAway: false, hostTimer: null,
-    kind: "qcm", prop: null, thinkMs: 15000, history: [], bank: new Map(), repecheIds: new Set(), repeche: null, finale: false, est: null, estFor: [], rankOrder: null, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
+    kind: "qcm", prop: null, thinkMs: 15000, history: [], bank: new Map(), repecheN: new Map(), repeche: null, finale: false, est: null, estFor: [], rankOrder: null, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
   };
   if (autoHost) r.opts.auto = true;
   rooms.set(code, r); return r;
@@ -205,7 +206,7 @@ function majOdds(r) { const p = [0.7, 0.55, 0.4][(r.qi >= 0 ? QLVL[r.qi] : 2) - 
 function bankView(r, id) {
   const b = r.bank.get(id); if (!b || r.opts.marathon || !["ann", "q", "rev", "est", "wait"].includes(r.phase)) return b && r.phase === "end" ? { bal: b.bal } : null;
   const open = (r.phase === "ann" || (r.phase === "q" && Date.now() <= r.deadline)) && !(b.bet && b.bet.round === r.round);
-  return { bal: b.bal, rescue: b.rescue, usedBack: r.repecheIds.has(id), bet: b.bet && b.bet.round === r.round ? b.bet : null, last: r.phase === "rev" && b.bet && b.bet.round === r.round ? b.last : null, open,
+  return { bal: b.bal, rescue: b.rescue, need: backNeed(r, id), bet: b.bet && b.bet.round === r.round ? b.bet : null, last: r.phase === "rev" && b.bet && b.bet.round === r.round ? b.last : null, open,
     players: open ? betChoices(r) : null, maj: open ? majOdds(r) : null, ans: open && r.phase === "q" ? ansOdds(r) : null };
 }
 function view(r, id) {
@@ -355,16 +356,16 @@ function teamVote(r, alive) {
 }
 const ownRight = (r, s) => s.ownChoice === undefined ? isRight(r, s) : r.kind === "rank" ? !!(s.ownOrder && s.ownOrder.join() === r.rankOrder.join()) : s.ownChoice === r.correct;
 const isRight = (r, s) => r.kind === "rank" ? !!(s.order && s.order.join() === r.rankOrder.join()) : s.choice === r.correct;
-// repêchage : tous les parieurs qui ont atteint REPECHAGE bucks remontent sur scène avec un cœur (une fois chacun par émission)
+// repêchage : tous les parieurs qui ont atteint leur seuil remontent sur scène avec un cœur (le seuil double à chaque repêchage)
 function repechage(r) {
   r.repeche = null;
   if (r.opts.marathon || seated(r).filter(s => s.h > 0).length < 3) return; // pas pendant la finale
   const online = new Set([...r.clients].map(c => c.user && c.user.id));
-  const back = [...r.bank.entries()].filter(([id, b]) => b.bal >= REPECHAGE && online.has(id) && !r.repecheIds.has(id) && !r.seats[b.seat]);
+  const back = [...r.bank.entries()].filter(([id, b]) => b.bal >= backNeed(r, id) && online.has(id) && !r.seats[b.seat]);
   if (!back.length) return;
   r.repeche = back.map(([id, b]) => {
     r.seats[b.seat] = { id, name: b.name, skin: b.skin, sign: b.sign || "", h: 1, choice: -1, lost: false, team: b.team, st: b.st };
-    r.out.delete(id); r.burnt.delete(b.seat); r.bank.delete(id); r.repecheIds.add(id);
+    r.out.delete(id); r.burnt.delete(b.seat); r.bank.delete(id); r.repecheN.set(id, (r.repecheN.get(id) || 0) + 1); // s'il retombe, il repart de 1000 bucks
     return { name: b.name, bal: b.bal };
   });
 }
@@ -640,7 +641,7 @@ function hostAction(r, t, m) {
     if (r.opts.teams && new Set(seated(r).map(s => s.team)).size < 2) fixTeams(r, true); // il faut au moins deux équipes
     r.stats = new Map(seated(r).filter(s => !s.bot).map(s => [s.id, s.st]));
     r.cast = seated(r).map(s => ({ id: s.id, name: s.name }));
-    r.winTeam = -1; r.kind = "qcm"; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.finale = false; r.finaleAnnounced = false; r.est = null; r.estFor = []; r.voteTurn = -1;
+    r.winTeam = -1; r.kind = "qcm"; r.paused = false; r.history = []; r.bank = new Map(); r.repecheN = new Map(); r.repeche = null; r.finale = false; r.finaleAnnounced = false; r.est = null; r.estFor = []; r.voteTurn = -1;
     r.round = 0; r.out.clear(); r.winners = []; r.elim = []; r.burnt.clear(); r.over = false; r.tie = false; r.phase = "wait";
     r.catChoices = null; if (picking(r)) openChoice(r);
     if (auto(r)) schedule(r, 6000 * MS, () => challenge(r)); // laisse passer le générique d'ouverture
@@ -652,7 +653,7 @@ function hostAction(r, t, m) {
     r.seats.forEach((s, i) => { if (s && s.bot) r.seats[i] = null; });
     if (r.lineup) { const online = new Set([...r.clients].map(c => c.user && c.user.id));
       r.lineup.forEach((p, i) => { if (!p || p.bot || r.seats[i] || r.kicked.has(p.id) || !online.has(p.id) || seated(r).some(x => x.id === p.id)) return; r.seats[i] = p; }); }
-    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheIds = new Set(); r.repeche = null; r.tscore = []; r.catHist = []; r.finale = false; r.est = null;
+    clearTimeout(r.timer); resetSeats(r); r.winTeam = -1; r.paused = false; r.history = []; r.bank = new Map(); r.repecheN = new Map(); r.repeche = null; r.tscore = []; r.catHist = []; r.finale = false; r.est = null;
     r.out.clear(); r.over = false; r.winners = []; r.elim = []; r.burnt.clear(); r.round = 0; r.catChoices = null; r.phase = "lobby";
     autoStartCheck(r);
   }
