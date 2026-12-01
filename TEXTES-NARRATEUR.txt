@@ -249,10 +249,18 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
   [ann-monuments-1]  Valises prêtes : on part visiter les monuments du monde !
   [ann-monuments-2]  Thème monuments : vous les avez sûrement vus en carte postale !
 
+▸ Anime en images
+  [ann-anime-en-images-1]  Ouvrez grand les yeux : anime en images !
+  [ann-anime-en-images-2]  Des décors tout droit sortis des animés : anime en images !
+
+▸ Jeux vidéo en images
+  [ann-jeux-video-en-images-1]  Regardez bien l’écran : jeux vidéo en images !
+  [ann-jeux-video-en-images-2]  Consoles et décors de légende : jeux vidéo en images !
+
 
 3. FACULTATIF : LES QUESTIONS
 ------------------------------------------------------------
-Il y a 5488 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
+Il y a 6610 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
 d’amis : elles restent simplement affichées à l’écran. Les répliques ci-dessus suffisent pour l’ambiance.
 
-TOTAL : 118 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).
+TOTAL : 122 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).

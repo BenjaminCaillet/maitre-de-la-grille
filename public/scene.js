@@ -330,6 +330,21 @@ export function createStage(parent, rows, h, quality = {}) {
   const DUEL_POS = [{ x: -1.3, ry: 0.5 }, { x: 0.9, ry: -0.5 }];
   const duelStoolG = new THREE.CylinderGeometry(0.3, 0.36, 0.42, 20);
 
+  // parieurs : sur un banc au fond, à côté des gradins, billets en main, ils s'agitent comme des fous
+  const bench = new THREE.Group(); bench.position.set(-7.6, 0, -4.2); bench.rotation.y = 0.5; bench.visible = false; scene.add(bench); // au fond à gauche, à côté des gradins
+  {
+    const wood = toon("#6b3f22"), top = new THREE.Mesh(new THREE.BoxGeometry(4, 0.1, 0.62), wood); top.position.y = 0.33; top.castShadow = top.receiveShadow = true; bench.add(top);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(4, 0.42, 0.08), wood); back.position.set(0, 0.7, -0.3); back.castShadow = true; bench.add(back);
+    for (const x of [-1.85, 1.85]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.33, 0.5), wood); l.position.set(x, 0.16, 0); bench.add(l); }
+    const c = document.createElement("canvas"); c.width = 512; c.height = 128; const g = c.getContext("2d");
+    g.fillStyle = C.brown; g.beginPath(); g.roundRect(8, 8, 496, 112, 30); g.fill(); g.strokeStyle = C.mustard; g.lineWidth = 8; g.stroke();
+    g.font = "64px Shrikhand, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = C.mustard; g.fillText("Les parieurs", 256, 68);
+    const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true })); sign.scale.set(1.9, 0.48, 1); sign.position.set(0, 2.05, -0.3); bench.add(sign);
+  }
+  const bettors = new Map(); // id -> avatar sur le banc
+  const billG = new THREE.BoxGeometry(0.24, 0.13, 0.012), billM = toon("#6fae4a");
+
   // --- état venant du serveur ---
   let S = null, prev = null, raf = 0, endAt = 0, openAt = -1;
   const clock = new THREE.Clock();
@@ -372,14 +387,19 @@ export function createStage(parent, rows, h, quality = {}) {
     const ejected = burnt.size > 0 || S.seats.some(s => s && s.h <= 0);
     const finale = alive.length === 2 && ejected && ["ann", "q", "rev"].includes(S.phase) && !S.winners.length;
     const want = finale ? alive.map(s => s.id) : [];
-    for (const [id, av] of duel) if (!want.includes(id)) { scene.remove(av); duel.delete(id); }
+    for (const [id, g] of duel) if (!want.includes(id)) {
+      if (g.userData.out != null && S.phase !== "lobby") continue; // déjà en train d'être éjecté de la scène
+      const s = S.seats.find(x => x && x.id === id);
+      if (s && s.h <= 0 && S.phase === "rev") { g.userData.out = now; delete g.userData.walk; continue; } // éjecté en finale : il part depuis la scène, pas depuis son siège
+      scene.remove(g); duel.delete(id);
+    }
     want.forEach((id, j) => {
       if (duel.has(id)) return; const s = alive.find(x => x.id === id);
       // finaliste assis sur un tabouret haut, au centre de la scène
       const g = new THREE.Group(); g.position.set(DUEL_POS[j].x, 0.35, STAGE_Z - 0.4); g.rotation.y = DUEL_POS[j].ry; // face à la caméra, légèrement tournés l un vers l autre
       const stool = new THREE.Mesh(duelStoolG, toon(C.mustard)); stool.position.y = 0.21; stool.castShadow = stool.receiveShadow = true; g.add(stool);
       const av = buildAvatar(s.skin, { bot: s.bot }); av.position.y = 0.36; av.scale.setScalar(1.15); g.add(av);
-      g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id };
+      g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id, av };
       // nom du finaliste, devant lui sur la scène
       const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(s.name), depthTest: false, transparent: true, opacity: 0 }));
       tag.scale.set(1.5, 0.52, 1); tag.position.set(0, g.userData.height + 0.42, 0); tag.renderOrder = 6; g.add(tag); // au-dessus de la tête du finaliste
@@ -390,6 +410,19 @@ export function createStage(parent, rows, h, quality = {}) {
       g.userData.walk = { from, to, ry: g.rotation.y, t0: performance.now() / 1000 + j * 0.35, dur: Math.min(3.2, 1.2 + from.distanceTo(to) * 0.18), stool, tag, av };
       g.position.copy(from);
       scene.add(g); duel.set(id, g);
+    });
+    // banc des parieurs
+    const BT = S.bettors || [];
+    bench.visible = BT.length > 0;
+    for (const [id, av] of bettors) if (!BT.some(b => b.id === id)) { bench.remove(av); bettors.delete(id); }
+    BT.forEach((b, i) => {
+      let av = bettors.get(b.id);
+      if (!av) {
+        av = buildAvatar(b.skin); av.userData.ph = Math.random() * 6;
+        for (const [k, rz] of [[0, 0], [1, 0.35], [2, -0.3]]) { const bill = new THREE.Mesh(billG, billM); bill.position.set(0.03 * k, -0.5, 0.06); bill.rotation.z = rz; av.userData.parts.armR.add(bill); } // une liasse de billets
+        bench.add(av); bettors.set(b.id, av);
+      }
+      av.position.set((i - (BT.length - 1) / 2) * Math.min(0.85, 3.6 / BT.length), 0.04, 0.02); av.userData.bet = b.bet;
     });
     // au podium, le gagnant et les suivants ne sont plus aussi dans les gradins (pas de doublon)
     const onPodium = S.phase === "end" && S.ranking ? new Set(S.ranking.slice(0, 3).map(r => r.name)) : null;
@@ -568,7 +601,22 @@ export function createStage(parent, rows, h, quality = {}) {
       w.stool.scale.setScalar(Math.max(0.01, arrive)); w.tag.material.opacity = arrive;
       if (arrive >= 1) { g.position.copy(w.to); g.rotation.y = w.ry; delete g.userData.walk; }
     }
-    for (const [id, av] of duel) { const p = av.userData.parts, s = S && S.seats.find(x => x && x.id === id); p.body.position.y = Math.sin(t * 3) * 0.03; if (s && s.answered) p.armR.rotation.z = 2.5; else p.armR.rotation.z = 0.12; mood(av, rem <= 3 && s && !s.answered ? "panic" : "base"); }
+    for (const [, av] of bettors) { // parieurs survoltés : ils sautillent, agitent leurs billets, secouent la tête (encore plus quand ils ont misé)
+      const p = av.userData.parts, ph = av.userData.ph, k = av.userData.bet ? 1 : 0.55;
+      p.body.position.set(0, Math.abs(Math.sin(t * 9 + ph)) * 0.13 * k, 0); p.body.rotation.set(0, 0, Math.sin(t * 5 + ph) * 0.12 * k);
+      p.armR.rotation.set(-0.3, 0, 2.4 + Math.sin(t * 15 + ph) * 0.45);
+      p.armL.rotation.set(-0.4, 0, -1.3 - Math.sin(t * 11 + ph) * 0.9 * k);
+      p.head.rotation.set(Math.sin(t * 7 + ph) * 0.12, Math.sin(t * 13 + ph) * 0.4 * k, 0);
+      mood(av, S && S.phase === "q" && av.userData.bet ? "panic" : "base");
+    }
+    for (const [id, g] of duel) { // finaliste éjecté : il tremble, rougit, puis s'envole depuis la scène
+      const o = g.userData.out; if (o == null) continue;
+      const e = t - o, p = g.userData.parts, base = g.userData.base || (g.userData.base = g.position.clone());
+      if (e < 1.2) { p.head.rotation.y = Math.sin(e * 22) * 0.4; tint(g.userData.av, C.red, 0.7); mood(g.userData.av, "panic"); }
+      else if (e < 3) { const u = e - 1.2; g.position.set(base.x, base.y + u * 6 - u * u * 2, base.z - u * 5); g.rotation.set(u * 6, g.rotation.y + dt * 3, 0); }
+      else { scene.remove(g); duel.delete(id); }
+    }
+    for (const [id, av] of duel) { if (av.userData.out != null) continue; const p = av.userData.parts, s = S && S.seats.find(x => x && x.id === id); p.body.position.y = Math.sin(t * 3) * 0.03; if (s && s.answered) p.armR.rotation.z = 2.5; else p.armR.rotation.z = 0.12; mood(av, rem <= 3 && s && !s.answered ? "panic" : "base"); }
     seats.forEach((st, i) => {
       if (st.extra.visible) { // figurants : se lèvent et applaudissent aux moments forts
         const ce = t - cheerAt, cheer = ce >= 0 && ce < cheerLen && (i % 4 !== 1), hd = st.extra.userData.hands;

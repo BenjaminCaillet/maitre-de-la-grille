@@ -348,7 +348,7 @@ function speakFor(prev, S) {
     const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === S.q.correct).length;
     const out = S.seats.filter(s => s && s.lost && s.h <= 0).map(s => s.name);
     const comment = S.tie ? "tie" : out.length ? (out.length > 1 ? "ejectMany" : "eject") : !ok ? "nobody" : ok === before.length ? "allGood" : S.q.fastest && (S.maxQ || Math.random() < 0.4) ? "fastest" : S.maxQ ? "" : "mixed"; // en marathon, pas de phrase sur les cœurs
-    const good = S.q.kind === "tf" ? (S.q.correct === 0 ? "Vrai, c’était bien " + S.q.prop : "Faux ! La bonne réponse était " + S.q.answer) : "La bonne réponse était : " + S.q.opts[S.q.correct];
+    const good = S.q.kind === "tf" ? (S.q.correct === 0 ? "Vrai, c’était bien " + S.q.prop : "Faux ! La bonne réponse était " + S.q.answer) : S.q.kind === "rank" ? "Voici le bon ordre !" : "La bonne réponse était : " + S.q.opts[S.q.correct]; // classement : pas de réponse unique
     let t = good + ". " + line(comment, "");
     if (out.length && !S.tie) t += " (" + nameList(out.slice(0, 4)) + (out.length > 4 ? "…" : "") + ")"; // les pseudos s'affichent, ils ne sont pas prononcés
     say(t, 500, null, [qClip(S.q.vr), lineClip(comment)]);
@@ -520,7 +520,7 @@ function room() {
   app.querySelectorAll("[data-betp]").forEach(b => b.onclick = () => bet(b, { kind: b.dataset.kind || "player", seat: +b.dataset.betp }));
   app.querySelectorAll("[data-vote]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "vote", cat: b.dataset.vote }); });
   app.querySelectorAll("[data-pickcat]").forEach(b => b.onpointerdown = () => { sfx("pick"); send({ t: "pickcat", cat: b.dataset.pickcat }); });
-  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); send({ t: "levels", levels: MODE_LEVELS[m[0]] || [2, 3] });
+  app.querySelectorAll("[data-mode]").forEach(b => b.onclick = () => { const m = MODES.find(x => x[0] === b.dataset.mode); sfx("click"); send({ t: "opts", opts: { ...MODE_BASE, ...m[3] } }); send({ t: "levels", levels: [1, 2, 3] }); // difficulté progressive dans tous les modes : les trois niveaux
     if (m[4]) send({ t: "cats", cats: m[4] }); else if (blindOnly()) send({ t: "cats", cats: S.allCats.map(c => c.name) }); });
   app.querySelectorAll("[data-team]").forEach(b => b.onclick = () => { sfx("click"); send({ t: "team", team: +b.dataset.team }); });
   app.querySelectorAll("[data-qm]").forEach(b => b.onclick = () => send({ t: "quick", i: +b.dataset.qm }));
@@ -535,14 +535,13 @@ function room() {
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
-const MODE_LEVELS = { images: [1, 2, 3], blindjv: [1, 2, 3] }; // niveaux de difficulté propres à certains modes (sinon normal + difficile)
-const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, imgAnime: false, pickMode: "off", tiebreak: true };
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "Trois vies, le dernier debout gagne.", {}],
   ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
   ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30, imgAnime: true, progressive: true }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30 }, ["Anime en images", "Jeux vidéo en images", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
@@ -729,7 +728,7 @@ function bindPanel() {
   const PRESET = {
     ch: ["Suisse", "Montagnes & Alpes", "Gastronomie", "Langue française", "Sport"],
     pop: ["Télévision", "Célébrités", "BD", "Cinéma & séries", "Musique", "Jeux vidéo", "Sport", "Culture générale", "Gastronomie"],
-    nerd: ["Jeux vidéo", "Anime", "Sciences", "Espace", "Maths & logique", "Inventions", "Cinéma & séries", "Mythologie"],
+    nerd: ["Jeux vidéo", "Anime", "Jeux vidéo en images", "Anime en images", "Sciences", "Espace", "Maths & logique", "Inventions", "Cinéma & séries", "Mythologie"],
     savoir: ["Drapeaux", "Cartes", "Monuments", "Géographie", "Histoire", "Sciences", "Espace", "Nature & animaux", "Corps humain", "Littérature", "Art", "Mythologie", "Maths & logique", "Inventions"],
   };
   const pushCats = c => { if (c.length) { sfx("click"); send({ t: "cats", cats: c }); } else showToast("Garde au moins un thème."); };

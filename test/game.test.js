@@ -146,7 +146,7 @@ test("partie automatique : un autre joueur ne peut rien régler", async () => {
   const ps = await p.until(s => s.code === s0.code);
   assert.equal(ps.canSet, false); assert.equal(ps.allCats, undefined);
   p.send({ t: "cats", cats: ["Sport"] }); p.send({ t: "start" }); await new Promise(r => setTimeout(r, 150));
-  assert.equal(owner.state.cats.length, 34); assert.equal(owner.state.phase, "lobby");
+  assert.equal(owner.state.cats.length, owner.state.catCount); assert.equal(owner.state.phase, "lobby");
   close([owner, p]);
 });
 
@@ -550,9 +550,9 @@ test("repêchage répété : après une nouvelle éjection on repart de 1000 buc
   close([host, a, b, c, d]);
 });
 
-test("Anime & JV : les thèmes Anime et Jeux vidéo ne posent que des questions en images", async () => {
-  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, imgAnime: true, marathon: true });
-  host.send({ t: "cats", cats: ["Anime", "Jeux vidéo"] }); await host.until(s => s.cats.length === 2);
+test("Anime & JV : les thèmes « en images » ne posent que des questions en images", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, marathon: true });
+  host.send({ t: "cats", cats: ["Anime en images", "Jeux vidéo en images"] }); await host.until(s => s.cats.length === 2);
   host.send({ t: "levels", levels: [1, 2, 3] });
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
   for (let i = 1; i <= 6; i++) {

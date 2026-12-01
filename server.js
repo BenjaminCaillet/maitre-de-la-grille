@@ -143,7 +143,7 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 : partie accélérée pour vérifier les écrans en local
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, noOq: true, imgAnime: false }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage
 const backNeed = (r, id) => REPECHAGE * 2 ** (r.repecheN.get(id) || 0);
@@ -163,7 +163,7 @@ function newRoom(host, autoHost) {
     autoHost: !!autoHost, owner: host.id, startAt: 0, startTimer: null,
     code, host: autoHost ? { ...BOT } : { id: host.id, name: host.name, skin: host.skin }, seats: Array(SEATS).fill(null), out: new Set(), kicked: new Set(),
     phase: "lobby", round: 0, qi: -1, cur: null, opts4: [], correct: -1, deadline: 0, annUntil: 0, timer: null, over: false, winners: [],
-    clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [2, 3], opts: { ...DEFAULT_OPTS },
+    clients: new Set(), last: Date.now(), cats: CATS.map(c => c.name), levels: [1, 2, 3], opts: { ...DEFAULT_OPTS },
     seen: new Set(), elim: [], cast: [], burnt: new Set(), tally: new Map(), catChoices: null, votes: new Map(), picker: null, pickedCat: null, tie: false, hostAway: false, hostTimer: null,
     kind: "qcm", prop: null, thinkMs: 15000, history: [], bank: new Map(), gamblers: new Set(), repecheN: new Map(), repeche: null, finale: false, est: null, estFor: [], rankOrder: null, qStart: 0, fastest: null, wheel: [], winTeam: -1, stats: new Map(),
   };
@@ -228,6 +228,7 @@ function view(r, id) {
     finale: !!r.finale && ["ann", "q", "rev", "est"].includes(r.phase),
     est: r.phase === "est" ? { text: r.est.q[0], unit: r.est.q[2], deadline: r.est.deadline, mine: r.estFor.includes(id), my: r.est.answers.get(id) ?? null, count: r.est.answers.size, result: r.est.result, fact: r.est.result ? r.est.q[3] || null : null } : null,
     history: r.phase === "end" ? r.history : null,
+    bettors: !r.opts.marathon && ["wait", "ann", "q", "rev", "est"].includes(r.phase) && r.bank.size ? [...r.bank.entries()].slice(0, 8).map(([k, b]) => ({ id: k, name: b.name, skin: b.skin, bet: !!(b.bet && b.bet.round === r.round) })) : null,
     bank: bankView(r, id), gamblers: r.phase === "end" && r.bank.size ? [...r.bank.entries()].map(([k, b]) => ({ name: b.name, bal: b.bal })).sort((a, b) => b.bal - a.bal).slice(0, 5) : null,
     repeche: r.phase === "ann" ? r.repeche : null, repechage: REPECHAGE,
     ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.wheel } : null,
@@ -313,13 +314,11 @@ function decideCat(r) { // thème retenu : le plus voté (au hasard entre ex æq
 }
 // questions disponibles avec les thèmes et niveaux choisis (si le mélange est vide, on relâche d'abord le niveau, puis le thème)
 const isPic = q => !!(q && q[5] && (q[5].img || q[5].photo)); // question en image (dessin ou photo)
-const IMG_ONLY = new Set(["Anime", "Jeux vidéo"]);
 const ALL_Q = QS.map((_, i) => i), IMG_Q = ALL_Q.filter(i => isPic(QS[i])); // questions en images : drapeaux, cartes, tableaux, monuments
 function poolFor(r, cat, want, tf) {
   if (r.opts.noOq) { const p = poolFor({ ...r, opts: { ...r.opts, noOq: false } }, cat, want, tf), own = p.filter(i => !OQ[i]); if (own.length) return own; return p; } // sans OpenQuizzDB, sauf si le thème n'a rien d'autre
   const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels);
   let base = r.opts.images ? IMG_Q : ALL_Q;
-  if (r.opts.imgAnime) base = base.filter(i => !IMG_ONLY.has(QS[i][0]) || isPic(QS[i])); // mode Anime & JV : photos seulement pour ces deux thèmes
   let pool = base.filter(i => keep.has(QS[i][0]) && lv.has(QLVL[i]));
   if (!pool.length && want) pool = base.filter(i => keep.has(QS[i][0]) && r.levels.includes(QLVL[i]));
   if (!pool.length) pool = base.filter(i => keep.has(QS[i][0]));
@@ -662,7 +661,7 @@ function hostAction(r, t, m) {
     if ([10, 15, 20, 30].includes(o.think)) R.think = o.think; // 30 s : mode blind test
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     if (["off", "host", "vote", "random"].includes(o.pickMode)) R.pickMode = o.pickMode;
-    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "noOq", "imgAnime"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "noOq"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if ([0, 2, 3, 4].includes(o.teams) && o.teams !== R.teams) { R.teams = o.teams; fixTeams(r); }
     if (r.autoHost) { R.auto = true; if (R.pickMode === "host") R.pickMode = "vote"; } // sans présentateur humain : vote ou candidat au hasard
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {
