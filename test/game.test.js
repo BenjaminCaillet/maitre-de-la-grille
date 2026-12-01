@@ -488,7 +488,7 @@ test("nouvelle émission : les bots partent, les joueurs éliminés retrouvent l
   const wrong = () => (room.correct + 1) % room.opts4.length;
   for (let i = 1; i <= 60; i++) { // B et C se trompent jusqu'à l'éjection, A gagne
     await round(host, i); a.send({ t: "answer", i: room.correct }); b.send({ t: "answer", i: wrong() }); c.send({ t: "answer", i: wrong() });
-    await host.until(s => s.phase === "rev");
+    await host.until(s => s.phase === "rev" || s.phase === "end"); if (host.state.phase === "end") break; // victoire : directement le podium
     if (room.seats.filter(x => x && x.h > 0).length <= 1) break; // plus qu'un candidat : l'émission se termine
   }
   await host.until(s => s.phase === "end", 6000);

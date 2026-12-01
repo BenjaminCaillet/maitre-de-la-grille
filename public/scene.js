@@ -331,17 +331,17 @@ export function createStage(parent, rows, h, quality = {}) {
   const duelStoolG = new THREE.CylinderGeometry(0.3, 0.36, 0.42, 20);
 
   // parieurs : sur un banc au fond, à côté des gradins, billets en main, ils s'agitent comme des fous
-  const bench = new THREE.Group(); bench.position.set(0, 4.9, -19.6); bench.visible = false; scene.add(bench); // tout au fond, derrière le dernier rang des gradins, sur une estrade
-  { const est = new THREE.Mesh(new THREE.BoxGeometry(5.6, 4.9, 9.5), toon("#3a2416")); est.position.set(0, -2.45, -3.9); est.receiveShadow = true; bench.add(est); }
-  const BENCH_N = 8, BENCH_UP = 0.5, BENCH_BACK = 0.85, benchRows = [], benchWood = toon("#6b3f22");
-  const benchRow = r => { // un rang de banc : assise, dossier et pieds jusqu'au sol
+  // deux bancs au sol, tout au fond, de chaque côté des gradins (un peu à l'extérieur)
+  const benches = [[-10.8, 0.45], [10.8, -0.45]].map(([x, ry]) => { const g = new THREE.Group(); g.position.set(x, 0, -12.5); g.rotation.y = ry; g.visible = false; g.userData.rows = []; scene.add(g); return g; });
+  const BENCH_N = 8, BENCH_UP = 0.5, BENCH_BACK = 0.85, benchWood = toon("#6b3f22");
+  const benchRow = (bench, r) => { // un rang de banc : assise, dossier et pieds jusqu'au sol
     const g = new THREE.Group(), y = r * BENCH_UP; g.position.set(0, 0, -r * BENCH_BACK);
     const top = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.1, 0.62), benchWood); top.position.y = 0.33 + y; top.castShadow = top.receiveShadow = true; g.add(top);
     const back = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.42, 0.08), benchWood); back.position.set(0, 0.7 + y, -0.3); back.castShadow = true; g.add(back);
     for (const x of [-2.25, 0, 2.25]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.33 + y, 0.5), benchWood); l.position.set(x, (0.33 + y) / 2, 0); g.add(l); }
     bench.add(g); return g;
   };
-  benchRows.push(benchRow(0));
+  benches.forEach(b => b.userData.rows.push(benchRow(b, 0)));
   const bettors = new Map(); // id -> avatar sur le banc
   const billG = new THREE.BoxGeometry(0.24, 0.13, 0.012), billM = toon("#6fae4a");
 
@@ -412,20 +412,23 @@ export function createStage(parent, rows, h, quality = {}) {
       scene.add(g); duel.set(id, g);
     });
     // banc des parieurs
-    const BT = S.bettors || [];
-    bench.visible = BT.length > 0;
-    const nRows = Math.max(1, Math.ceil(BT.length / BENCH_N));
-    while (benchRows.length < nRows) benchRows.push(benchRow(benchRows.length));
-    benchRows.forEach((g, r) => g.visible = r < nRows);
-    for (const [id, av] of bettors) if (!BT.some(b => b.id === id)) { bench.remove(av); bettors.delete(id); }
-    BT.forEach((b, i) => {
+    const BT = S.bettors || [], sides = [BT.filter((_, i) => i % 2 === 0), BT.filter((_, i) => i % 2 === 1)]; // un parieur sur deux de chaque côté
+    benches.forEach((bn, k) => {
+      const n = sides[k].length, nRows = Math.max(1, Math.ceil(n / BENCH_N)); bn.visible = n > 0;
+      while (bn.userData.rows.length < nRows) bn.userData.rows.push(benchRow(bn, bn.userData.rows.length));
+      bn.userData.rows.forEach((g, r) => g.visible = r < nRows);
+    });
+    for (const [id, av] of bettors) if (!BT.some(b => b.id === id)) { if (av.parent) av.parent.remove(av); bettors.delete(id); }
+    BT.forEach((b, i0) => {
+      const side = i0 % 2, i = Math.floor(i0 / 2), n = sides[side].length;
       let av = bettors.get(b.id);
       if (!av) {
         av = buildAvatar(b.skin); av.userData.ph = Math.random() * 6;
         for (const [k, rz] of [[0, 0], [1, 0.35], [2, -0.3]]) { const bill = new THREE.Mesh(billG, billM); bill.position.set(0.03 * k, -0.5, 0.06); bill.rotation.z = rz; av.userData.parts.armR.add(bill); } // une liasse de billets
-        bench.add(av); bettors.set(b.id, av);
+        bettors.set(b.id, av);
       }
-      const r = Math.floor(i / BENCH_N), inRow = Math.min(BENCH_N, BT.length - r * BENCH_N), c = i % BENCH_N;
+      if (av.parent !== benches[side]) benches[side].add(av);
+      const r = Math.floor(i / BENCH_N), inRow = Math.min(BENCH_N, n - r * BENCH_N), c = i % BENCH_N;
       av.position.set((c - (inRow - 1) / 2) * Math.min(0.85, 4.4 / inRow), 0.04 + r * BENCH_UP, 0.02 - r * BENCH_BACK); av.userData.bet = b.bet;
     });
     // au podium, le gagnant et les suivants ne sont plus aussi dans les gradins (pas de doublon)

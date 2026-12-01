@@ -570,7 +570,7 @@ function reveal(r) {
     r.over = true; r.winners = w.map(s => ({ id: s.id, name: s.name, skin: s.skin }));
     r.winTeam = r.opts.teams && new Set(w.map(s => s.team)).size === 1 ? w[0].team : -1;
     r.elim = r.elim.filter(e => !r.winners.some(w => w.id === e.id));
-    schedule(r, END_DELAY, () => finish(r));
+    finish(r); return; // une victoire : directement le podium, sans écran intermédiaire
   } else {
     if (picking(r)) openChoice(r);
     // pilote automatique : seulement si quelqu un regarde encore (sinon une salle vide tournerait à l infini)
@@ -604,7 +604,7 @@ function endMarathon(r, players) { // fin du marathon : le meilleur score gagne 
   } else { const top = Math.max(...players.map(sc)); win = players.filter(s => sc(s) === top); }
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin, score: sc(s) }));
   r.elim = players.filter(s => !win.includes(s)).sort((a, b) => sc(a) - sc(b)).map(s => ({ id: s.id, name: s.name, skin: s.skin, round: null, score: sc(s) }));
-  schedule(r, END_DELAY, () => finish(r));
+  finish(r); // directement le podium
 }
 function finish(r) {
   r.phase = "end";
