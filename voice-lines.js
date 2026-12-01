@@ -54,6 +54,14 @@ const LINES = {
     "Plus que deux candidats… Les projecteurs se braquent sur eux : c’est la grande finale !",
     "Nous y voilà, la finale ! Retenez votre souffle, ça va se jouer à un cheveu !",
   ],
+  departage: [
+    "Égalité parfaite en finale ! Place à la question de départage : le plus proche l’emporte !",
+    "Personne ne tombe seul ? Alors on sort les calculettes : le plus proche du bon chiffre gagne !",
+  ],
+  repechage: [
+    "Coup de théâtre ! Les parieurs ont fait fortune et remontent sur le plateau avec un cœur !",
+    "Incroyable ! Grâce à leurs bucks, des éliminés reviennent dans la course !",
+  ],
   winner: [
     "Mesdames et messieurs, il n’en reste qu’un ! Voici notre roi du gradin !",
     "Confettis, fanfare, et tonnerre d’applaudissements pour notre grand gagnant !",

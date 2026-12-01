@@ -18,6 +18,8 @@ const WHEN = {
   ejectMany: "Plusieurs candidats éjectés d’un coup. Dramatique.",
   tie: "Tout le monde tombe en même temps, on repart avec un cœur. Surpris, relance le suspense.",
   finale: "Il ne reste que deux candidats. Suspense, voix qui monte.",
+  departage: "Les deux finalistes tombent ensemble : question d’estimation, le plus proche gagne. Tendu, malicieux.",
+  repechage: "Des éliminés ont gagné assez de bucks en pariant et remontent sur le plateau. Coup de théâtre, ébahi.",
   winner: "Annonce du gagnant. Explosion de joie, comme à la télé.",
   tieEnd: "Fin de l’émission sur une égalité. Joyeux, étonné.",
   outro: "Après le générique de fin, avant une nouvelle émission. Chaleureux.",
@@ -30,7 +32,7 @@ const WHEN = {
 
 const TITLE = { welcome: "ACCUEIL", countdown: "COMPTE À REBOURS", intro: "OUVERTURE DE L’ÉMISSION", go: "DÉBUT DE QUESTION", allGood: "TOUT LE MONDE A JUSTE",
   nobody: "PERSONNE N’A TROUVÉ", mixed: "RÉPONSES PARTAGÉES", eject: "UNE ÉJECTION", ejectMany: "PLUSIEURS ÉJECTIONS", tie: "DÉPARTAGE",
-  finale: "FINALE", winner: "LE GAGNANT", tieEnd: "ÉGALITÉ FINALE", outro: "FIN D’ÉMISSION", tf: "VRAI OU FAUX", fastest: "LE PLUS RAPIDE", teamWin: "VICTOIRE D’ÉQUIPE", marathonEnd: "FIN DU MARATHON", hello: "PRÉSENTATION" };
+  finale: "FINALE", departage: "DÉPARTAGE DE LA FINALE", repechage: "REPÊCHAGE DES PARIEURS", winner: "LE GAGNANT", tieEnd: "ÉGALITÉ FINALE", outro: "FIN D’ÉMISSION", tf: "VRAI OU FAUX", fastest: "LE PLUS RAPIDE", teamWin: "VICTOIRE D’ÉQUIPE", marathonEnd: "FIN DU MARATHON", hello: "PRÉSENTATION" };
 const cats = [...new Set(QS.map(q => q[0]))];
 const ann = announceLines(cats);
 const out = [];

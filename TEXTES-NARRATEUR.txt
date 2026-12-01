@@ -68,6 +68,14 @@ COMMENT ENREGISTRER
   [finale-1]  Plus que deux candidats… Les projecteurs se braquent sur eux : c’est la grande finale !
   [finale-2]  Nous y voilà, la finale ! Retenez votre souffle, ça va se jouer à un cheveu !
 
+▸ DÉPARTAGE DE LA FINALE — Les deux finalistes tombent ensemble : question d’estimation, le plus proche gagne. Tendu, malicieux.
+  [departage-1]  Égalité parfaite en finale ! Place à la question de départage : le plus proche l’emporte !
+  [departage-2]  Personne ne tombe seul ? Alors on sort les calculettes : le plus proche du bon chiffre gagne !
+
+▸ REPÊCHAGE DES PARIEURS — Des éliminés ont gagné assez de bucks en pariant et remontent sur le plateau. Coup de théâtre, ébahi.
+  [repechage-1]  Coup de théâtre ! Les parieurs ont fait fortune et remontent sur le plateau avec un cœur !
+  [repechage-2]  Incroyable ! Grâce à leurs bucks, des éliminés reviennent dans la course !
+
 ▸ LE GAGNANT — Annonce du gagnant. Explosion de joie, comme à la télé.
   [winner-1]  Mesdames et messieurs, il n’en reste qu’un ! Voici notre roi du gradin !
   [winner-2]  Confettis, fanfare, et tonnerre d’applaudissements pour notre grand gagnant !
@@ -189,14 +197,6 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
   [ann-anime-1]  Bandeau sur le front et cri de guerre : thème anime !
   [ann-anime-2]  Thème anime : que la force du manga soit avec vous !
 
-▸ BD
-  [ann-bd-1]  Bulles et cases : thème bande dessinée !
-  [ann-bd-2]  Sortez vos albums : place à la BD !
-
-▸ Célébrités
-  [ann-celebrites-1]  Tapis rouge et flashs : thème célébrités !
-  [ann-celebrites-2]  Ils font la une des magazines : thème célébrités !
-
 ▸ Informatique & web
   [ann-informatique-et-web-1]  Redémarrez vos neurones : thème informatique et web !
   [ann-informatique-et-web-2]  Connexion établie : thème informatique !
@@ -205,9 +205,17 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
   [ann-loisirs-1]  Jeux, passe-temps et dimanches pluvieux : thème loisirs !
   [ann-loisirs-2]  Thème loisirs : détendez-vous… mais pas trop !
 
+▸ BD
+  [ann-bd-1]  Bulles et cases : thème bande dessinée !
+  [ann-bd-2]  Sortez vos albums : place à la BD !
+
 ▸ Télévision
   [ann-television-1]  Restez devant votre poste : thème télévision !
   [ann-television-2]  Télécommande en main : on parle télé !
+
+▸ Célébrités
+  [ann-celebrites-1]  Tapis rouge et flashs : thème célébrités !
+  [ann-celebrites-2]  Ils font la une des magazines : thème célébrités !
 
 ▸ Vie quotidienne
   [ann-vie-quotidienne-1]  Rien de plus normal… ou presque : thème vie quotidienne !
@@ -221,6 +229,22 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
   [ann-cartes-1]  Sortez l’atlas : à qui appartient cette silhouette ?
   [ann-cartes-2]  Thème cartes : reconnaîtrez-vous le pays à son contour ?
 
+▸ Blind test Jeux vidéo
+  [ann-blind-test-jeux-video-1]  Et maintenant… Blind test Jeux vidéo !
+  [ann-blind-test-jeux-video-2]  Thème suivant : Blind test Jeux vidéo !
+
+▸ Blind test Animé
+  [ann-blind-test-anime-1]  Et maintenant… Blind test Animé !
+  [ann-blind-test-anime-2]  Thème suivant : Blind test Animé !
+
+▸ Blind test
+  [ann-blind-test-1]  Et maintenant… Blind test !
+  [ann-blind-test-2]  Thème suivant : Blind test !
+
+▸ Classement
+  [ann-classement-1]  Et maintenant… Classement !
+  [ann-classement-2]  Thème suivant : Classement !
+
 ▸ Monuments
   [ann-monuments-1]  Valises prêtes : on part visiter les monuments du monde !
   [ann-monuments-2]  Thème monuments : vous les avez sûrement vus en carte postale !
@@ -228,7 +252,7 @@ Ton : présentation enjouée, avec un petit suspense sur « Et maintenant… ».
 
 3. FACULTATIF : LES QUESTIONS
 ------------------------------------------------------------
-Il y a 3420 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
+Il y a 5488 questions (et autant de « La bonne réponse était… »). C’est beaucoup trop pour un enregistrement
 d’amis : elles restent simplement affichées à l’écran. Les répliques ci-dessus suffisent pour l’ambiance.
 
-TOTAL : 106 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).
+TOTAL : 118 répliques à enregistrer (environ 15 à 20 minutes au micro, pauses comprises).

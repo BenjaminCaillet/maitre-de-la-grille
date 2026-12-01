@@ -334,9 +334,9 @@ function speakFor(prev, S) {
     const alive = S.seats.filter(s => s && s.h > 0).length, wasAlive = prev.seats.filter(s => s && s.h > 0).length;
     const finale = alive === 2 && (S.burnt || []).length > 0 && wasAlive !== 2; // annoncée une seule fois
     const ann = line("ann:" + S.ann.cat, `Et maintenant… ${S.ann.cat} !`) + (S.ann.kind === "tf" ? " " + line("tf", "Vrai ou faux ?") : "");
-    const rp = S.repeche || [], rep = !rp.length ? "" : rp.length === 1 ? `Coup de théâtre : ${rp[0].name} a amassé ${rp[0].bal.toLocaleString("fr-CH")} bucks et revient sur le plateau avec un cœur ! ` : `Coup de théâtre : ${rp.map(x => x.name).join(", ")} ont amassé assez de bucks et reviennent sur le plateau avec un cœur ! `;
+    const rp = S.repeche || [], rep = rp.length ? line("repechage", "Coup de théâtre ! Des parieurs reviennent sur le plateau !") + " (" + rp.map(x => x.name).join(", ") + ") " : ""; // les noms s’affichent, la voix enregistrée n’en dit aucun
     if (rp.length) sfx("win");
-    say(rep + (finale ? line("finale", "C’est la finale !") + " " + ann : ann), S.ann.wheel ? 2700 : 300, null, [finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
+    say(rep + (finale ? line("finale", "C’est la finale !") + " " + ann : ann), S.ann.wheel ? 2700 : 300, null, [rp.length ? lineClip("repechage") : null, finale ? lineClip("finale") : null, lineClip("ann:" + S.ann.cat)]); // pendant que la roue ralentit
   }
   if (prev.phase !== "q" && S.phase === "q") {
     if (voiceNow() === "voice" && S.q.vq) say(S.q.text, 0, null, [qClip(S.q.vq)]); // Gégé lit la question (si enregistrée)
@@ -371,7 +371,7 @@ function react(prev, S) {
   if (prev.phase === "lobby" && S.phase === "wait") { openUntil = Date.now() + 5000; sfx("win"); setTimeout(() => sfx("applause"), 900); setTimeout(() => S && room(), 5100); }
   if (prev.phase !== "ann" && S.phase === "ann") { A.jingle(S.ann.cat); if (captions) sfx("announce"); }
   if (prev.phase !== "q" && S.phase === "q") { sfx("start"); if (S.q && S.q.tune) setTimeout(() => S && S.phase === "q" && A.tune(S.q.tune), 700); if (S.q && S.q.audio) A.playClip("/api/extrait/" + S.q.audio); }
-  if (prev.phase !== "est" && S.phase === "est") { sfx("announce"); say("Égalité parfaite en finale ! Place à la question de départage : le plus proche l’emporte !", 300); }
+  if (prev.phase !== "est" && S.phase === "est") { sfx("announce"); say(line("departage", "Égalité parfaite en finale ! Place à la question de départage : le plus proche l’emporte !"), 300, null, [lineClip("departage")]); }
   if (prev.phase === "q" && S.phase === "rev") {
     revAt = Date.now();
     const mine = S.mine >= 0 && S.seats[S.mine];
