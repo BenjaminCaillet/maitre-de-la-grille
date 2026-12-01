@@ -533,7 +533,7 @@ const MODES = [
   ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
   ["equipes", "Équipes", "2 équipes qui choisissent le thème à tour de rôle, cœur bonus.", { teams: 2, pickMode: "vote", bonusHeart: true }],
   ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
-  ["blindjv", "Blind test JV & animés", "Les vraies musiques de jeux vidéo et d’animés, 30 secondes.", { think: 30 }, ["Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Animés et jeux vidéo : blind tests, photos de lieux et de consoles, 30 secondes.", { think: 30 }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif

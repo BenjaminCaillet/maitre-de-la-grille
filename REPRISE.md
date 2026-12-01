@@ -20,20 +20,11 @@ Tout est poussé sur GitHub (dernier commit 79f9674) :
 5. `6d12ae3` Nouvelle émission : les éliminés (bots et humains encore connectés) retrouvent automatiquement leur siège (corrige « un bot reste seul dans les gradins après le match »).
 
 
-## Travail en cours : mode « Anime & JV » avec images
+## Mode « Anime & JV » avec images
 
-Demande : renommer le mode « Blind test JV & animés » en « Anime & JV » et y ajouter des questions en images, avec des images libres de droits.
-
-- Contrainte : les personnages d’animés et de jeux vidéo sont protégés, il n’existe pas d’images libres d’eux sur Wikimedia Commons.
-- Solution retenue :
-  - **Lieux réels devenus célèbres grâce à un animé** (photos libres sur Commons) : passage à niveau de Kamakura-Kōkō-Mae (Slam Dunk), sanctuaire Washinomiya (Lucky Star), gare de Hida-Furukawa (Your Name), Petite Venise de Colmar (Le Château ambulant), remparts de Visby (Kiki la petite sorcière), ancienne école de Toyosato (K-On!), lac Ashi à Hakone (Evangelion), forêt de Shiratani Unsuikyo à Yakushima (Princesse Mononoké), Dōgo Onsen (Le Voyage de Chihiro), Maienfeld (Heidi), etc. Les liens, licences et auteurs de la plupart ont déjà été trouvés (recherche Commons interrompue par la limite de requêtes de l’API : refaire la recherche pour les escaliers du sanctuaire Suga, Shinjuku Gyoen, Chichibu, Akihabara, Takayama et Maienfeld).
-  - **Consoles de jeux** : photos de l’utilisateur Evan-Amos sur Commons, dans le domaine public (NES, Super Nintendo, N64, GameCube, Wii, Switch, PlayStation 1 et 2, Xbox, Game Boy, Mega Drive, Dreamcast…), pour « Quelle est cette console ? ».
-- À faire :
-  1. demander l’accord avant de télécharger les images (une quarantaine, quelques Mo) ;
-  2. les ajouter à `scripts/images.js` (même format que Art et Monuments : fichier, lien 960 px, thème, question, réponse, 3 mauvaises réponses, niveau, zone de zoom, crédit) et lancer `node scripts/images.js --download` ;
-  3. les mettre dans les thèmes « Anime » et « Jeux vidéo » ;
-  4. renommer le mode dans `public/app.js` (tableau `MODES`, entrée `blindjv`) et y inclure les thèmes Anime et Jeux vidéo en plus des deux blind tests ;
-  5. ajouter les crédits des nouvelles photos dans CREDITS.md.
+- Mode renommé « Anime & JV » dans `public/app.js` (entrée `blindjv`) : thèmes Anime, Jeux vidéo et les deux blind tests.
+- 37 photos libres ajoutées dans `scripts/images.js` et téléchargées dans `public/img/q/` : 15 lieux réels liés à un animé (catégorie Anime) et 14 consoles d’Evan-Amos et 8 personnages en cosplay ou statue (Mario, Link, Pac-Man, Pikachu en Jeux vidéo ; Naruto, Sailor Moon, Gundam, Totoro en Anime). Crédits dans CREDITS.md. 30 tests OK.
+- Vérifié à l’écran (consoles et lieux d’animés s’affichent). PlayStation 1 et 2 ajoutées.
 
 ## En pause, à ne pas relancer sans demande
 
