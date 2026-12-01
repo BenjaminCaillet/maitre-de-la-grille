@@ -332,14 +332,12 @@ function poolFor(r, cat, want, tf) {
   if (tf) { const ok = pool.filter(i => TF_OK[i]); if (ok.length) pool = ok; }
   return pool;
 }
-// difficulté progressive (option) : facile au début, difficile quand il reste peu de candidats (ou en fin de marathon)
+// difficulté progressive (option) : selon le numéro de la question, quel que soit le nombre de candidats
+// facile jusqu'à la 5e, normal de la 6e à la 10e, difficile ensuite (marathon : par tiers des 20 questions)
+const PROG_EASY = 5, PROG_NORMAL = 10;
 function progLevel(r) {
-  let want;
-  if (r.opts.marathon) want = 1 + Math.min(2, Math.floor((3 * (r.round - 1)) / MARATHON_Q));
-  else {
-    const alive = seated(r).filter(s => s.h > 0).length, f = alive / Math.max(1, r.cast.length);
-    want = r.round <= 2 || f > 0.66 ? 1 : f > 0.33 && alive > 2 ? 2 : 3;
-  }
+  const want = r.opts.marathon ? 1 + Math.min(2, Math.floor((3 * (r.round - 1)) / MARATHON_Q))
+    : r.round <= PROG_EASY ? 1 : r.round <= PROG_NORMAL ? 2 : 3;
   return r.levels.slice().sort((a, b) => Math.abs(a - want) - Math.abs(b - want))[0]; // le niveau coché le plus proche
 }
 function nextQuestion(r, cat, want, tf) {
@@ -366,6 +364,16 @@ function teamVote(r, alive) {
   }
 }
 const ownRight = (r, s) => s.ownChoice === undefined ? isRight(r, s) : r.kind === "rank" ? !!(s.ownOrder && s.ownOrder.join() === r.rankOrder.join()) : s.ownChoice === r.correct;
+// tout le monde a répondu (joker compris) : il ne reste que 5 s au chrono, le temps de changer d'avis
+const HURRY = 5000;
+function hurry(r) {
+  if (r.phase !== "q") return;
+  const live = seated(r).filter(s => s.h > 0);
+  if (!live.length || live.some(s => !s.skip && s.choice < 0)) return;
+  if (r.deadline - Date.now() <= HURRY * MS) return;
+  r.deadline = Date.now() + HURRY * MS;
+  schedule(r, (HURRY + 300) * MS, () => reveal(r));
+}
 const isRight = (r, s) => r.kind === "rank" ? !!(s.order && s.order.join() === r.rankOrder.join()) : s.choice === r.correct;
 // repêchage : tous les parieurs qui ont atteint leur seuil remontent sur scène avec un cœur (le seuil double à chaque repêchage)
 function repechage(r) {
@@ -487,7 +495,7 @@ function botsAnswer(r) {
       if (r.phase !== "q" || r.round !== round || s.h <= 0) return;
       if (r.kind === "rank") { s.order = right ? r.rankOrder.slice() : shuffle([0, 1, 2, 3]); s.choice = 0; }
       else s.choice = right ? r.correct : wrong[crypto.randomInt(wrong.length)];
-      s.at = Math.max(1, Date.now() - r.qStart); broadcast(r);
+      s.at = Math.max(1, Date.now() - r.qStart); hurry(r); broadcast(r);
     }, (800 + Math.random() * 0.8 * think / MS) * MS);
   }
 }
@@ -594,6 +602,7 @@ function endEst(r) {
   const vals = players.map(s => { const v = r.est.answers.get(s.id); return { s, v: v == null ? null : v, diff: v == null ? Infinity : Math.abs(v - q[1]) }; });
   const best = Math.min(...vals.map(x => x.diff)), win = vals.filter(x => x.diff === best).map(x => x.s);
   r.est.result = { answer: q[1], values: vals.map(x => ({ name: x.s.name, v: x.v })) };
+  r.history.push({ round: r.round, cat: "Départage", text: q[0], answer: q[1].toLocaleString("fr-CH") + (q[2] ? " " + q[2] : ""), ok: win.length, n: players.length, out: [], fastest: null, finale: true, est: true });
   players.filter(s => !win.includes(s)).forEach(s => r.elim.push({ id: s.id, name: s.name, skin: s.skin, round: r.round }));
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin }));
   schedule(r, END_DELAY * 1.6, () => finish(r));
@@ -782,7 +791,7 @@ wss.on("connection", ws => {
     // joker : une fois par émission, passer la question en cours sans perdre de cœur (tant qu'on n'a pas répondu)
     if (m.t === "joker" && r.phase === "q" && Date.now() <= r.deadline && r.opts.joker && !r.opts.marathon) { // pas de joker en marathon
       const s = r.seats.find(x => x && x.id === u.id);
-      if (s && s.h > 0 && !s.jokerUsed) { s.jokerUsed = true; s.skip = true; s.choice = -1; if (s.st) s.st.jok++; broadcast(r); } // possible même après avoir répondu : la réponse est annulée
+      if (s && s.h > 0 && !s.jokerUsed) { s.jokerUsed = true; s.skip = true; s.choice = -1; if (s.st) s.st.jok++; hurry(r); broadcast(r); } // possible même après avoir répondu : la réponse est annulée
       return;
     }
     if ((m.t === "bet" || m.t === "unbet") && r.bank.has(u.id)) { // pari d'un éliminé : sur un candidat, la majorité ou une réponse ; modifiable tant que c'est ouvert
@@ -801,12 +810,12 @@ wss.on("connection", ws => {
     }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline && r.kind === "rank" && Array.isArray(m.order)) { // classement : l'ordre complet
       const s = r.seats.find(x => x && x.id === u.id), o = m.order.map(Number);
-      if (s && s.h > 0 && !s.skip && o.length === 4 && [0, 1, 2, 3].every(k => o.includes(k))) { s.order = o; s.choice = 0; s.at = Math.max(1, Date.now() - r.qStart); broadcast(r); }
+      if (s && s.h > 0 && !s.skip && o.length === 4 && [0, 1, 2, 3].every(k => o.includes(k))) { s.order = o; s.choice = 0; s.at = Math.max(1, Date.now() - r.qStart); hurry(r); broadcast(r); }
       return;
     }
     if (m.t === "answer" && r.phase === "q" && Date.now() <= r.deadline) {
       const s = r.seats.find(x => x && x.id === u.id), i = +m.i;
-      if (s && s.h > 0 && !s.skip && Number.isInteger(i) && i >= 0 && i < r.opts4.length) { s.choice = i; s.at = Math.max(1, Date.now() - r.qStart); broadcast(r); }
+      if (s && s.h > 0 && !s.skip && Number.isInteger(i) && i >= 0 && i < r.opts4.length) { s.choice = i; s.at = Math.max(1, Date.now() - r.qStart); hurry(r); broadcast(r); }
     }
   });
   ws.on("close", () => leave(ws));

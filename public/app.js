@@ -416,7 +416,9 @@ function room() {
     const tw = S.winTeam >= 0 && S.teams ? S.teams[S.winTeam] : null;
     const title = tw ? `L’équipe ${esc(tw.name)} gagne !` : w.length > 1 ? "Égalité !" : esc(w[0] ? w[0].name : "?") + (S.maxQ ? " remporte le marathon !" : " est le roi du gradin !");
     const sub = tw || w.length > 1 ? w.slice(0, 8).map(x => esc(x.name)).join(", ") + (w.length > 8 ? "…" : "") : S.maxQ ? (w[0] && w[0].score) + " points." : "Dernier debout de l’émission.";
-    h += `<div class="mid win"><h2${tw ? ` style="color:${tw.col}"` : ""}>${title}</h2><p>${sub}${S.autoHost ? " Nouveau plateau dans quelques secondes." : ""}</p></div>`;
+    const lq = S.history && S.history[S.history.length - 1]; // la réponse de la dernière question, pour ne pas rester sur sa faim
+    const lastQ = lq ? `<p class="lastq"><small>${lq.est ? "Question de départage" : "Dernière question"} · ${esc(lq.cat)}</small>${esc(lq.text)}<br>Réponse : <b>${esc(lq.answer)}</b></p>` : "";
+    h += `<div class="mid win"><h2${tw ? ` style="color:${tw.col}"` : ""}>${title}</h2><p>${sub}${S.autoHost ? " Nouveau plateau dans quelques secondes." : ""}</p>${lastQ}</div>`;
     if (S.isHost || S.isOwner) ctl = '<button class="btn ctl" data-a="again">' + (S.isOwner ? "Rouvrir la salle maintenant" : "Nouvelle émission") + '</button>';
   } else if (S.phase === "est") {
     h += estHTML();
@@ -499,9 +501,11 @@ function room() {
   if (S.phase === "end" && S.ranking) h += credits();
   const sheet0 = app.querySelector(".sheet"), keep = sheet0 ? { p: panel, y: sheet0.scrollTop } : null;
   // l'écran géant garde sa position de défilement, et le panneau des paris n'est pas recréé s'il n'a pas changé (sinon un appui en cours se perd)
+  const cr0 = app.querySelector(".credits"), crHTML0 = cr0 ? cr0.outerHTML : null; // le générique garde sa position de défilement
   const tv0 = app.querySelector(".tv"), tvY = tv0 ? tv0.scrollTop : 0, bank0 = [...app.querySelectorAll(".bank")], bankHTML0 = bank0.map(e => e.outerHTML);
   app.innerHTML = h;
   const sheet1 = app.querySelector(".sheet"); if (sheet1 && keep && keep.p === panel) sheet1.scrollTop = keep.y;
+  { const cr1 = app.querySelector(".credits"); if (cr1 && cr0 && cr1.outerHTML === crHTML0) cr1.replaceWith(cr0); else if (cr1) rollCredits(cr1); }
   [...app.querySelectorAll(".bank")].forEach((e, k) => { if (bank0[k] && e.outerHTML === bankHTML0[k]) e.replaceWith(bank0[k]); });
   const tvKey = S.phase + "|" + S.round; // nouvelle étape de l'émission : on revient en haut de l'écran
   const tv1 = app.querySelector(".tv"); if (tv1 && tv0 && tvY && tvKey === lastTvKey) tv1.scrollTop = tvY; lastTvKey = tvKey;
@@ -662,12 +666,31 @@ function challengeButtons() { // option « thème au choix » : 3 boutons de th�
   }
   return '<button class="btn ctl" data-a="challenge">Lancer le challenge</button>';
 }
+// le générique défile tout seul ; on peut le faire défiler soi-même (molette, doigt), il reprend 5 s après
+function rollCredits(el) {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let pause = performance.now() + 1500, y = 0, last = 0;
+  const hold = () => { pause = performance.now() + 5000; };
+  for (const t of ["wheel", "touchstart", "pointerdown", "keydown"]) el.addEventListener(t, hold, { passive: true });
+  el.addEventListener("scroll", () => { if (Math.abs(el.scrollTop - y) > 2) { hold(); y = el.scrollTop; } });
+  const step = t => {
+    if (!el.isConnected) return;
+    const dt = last ? Math.min(100, t - last) : 0; last = t;
+    if (t > pause) {
+      y += dt * 0.04;
+      if (y >= el.scrollHeight - el.clientHeight - 1) { y = 0; pause = t + 2500; } // arrivé en bas : on repart du début
+      el.scrollTop = y;
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
 function credits() {
   const nw = S.winners.length;
   const rows = S.ranking.map((r, i) => `<li><b>${i < nw ? 1 : i + 1}</b> ${esc(r.name)} <small>${r.score != null ? r.score + " pts" + (i < nw ? " · vainqueur" : "") : r.round == null ? (nw > 1 ? "co-roi du gradin" : "roi du gradin") : "éjecté à la question " + r.round}</small></li>`).join("");
   const tally = S.tally && S.tally.length > 1 ? `<h3>Classement de la soirée</h3><ol class="tally">${S.tally.map(t => `<li>${esc(t.name)} <small>${t.pts} pt${t.pts > 1 ? "s" : ""} · ${t.wins} victoire${t.wins > 1 ? "s" : ""}</small></li>`).join("")}</ol>` : "";
   const gamb = S.gamblers && S.gamblers.length ? `<h3>Roi du pari</h3><ol class="tally">${S.gamblers.map(g => `<li>${esc(g.name)} <small>${g.bal.toLocaleString("fr-CH")} bucks</small></li>`).join("")}</ol>` : "";
-  const hist = S.history && S.history.length ? `<h3>Les questions de l’émission</h3><ol class="recap">${S.history.map(x => `<li><small>Q${x.round} · ${esc(x.cat)}${x.finale ? " · finale" : ""}</small><br>${esc(x.text)}<br><b>${esc(x.answer)}</b> <small>· ${x.ok}/${x.n} ont trouvé${x.fastest ? " · le plus rapide : " + esc(x.fastest) : ""}${x.out.length ? " · éjecté" + (x.out.length > 1 ? "s" : "") + " : " + x.out.map(esc).join(", ") : ""}</small></li>`).join("")}</ol>` : "";
+  const hist = S.history && S.history.length ? `<h3>Les questions de l’émission</h3><ol class="recap">${S.history.map(x => `<li><small>Q${x.round} · ${esc(x.cat)}${x.finale ? " · finale" : ""}</small><br>${esc(x.text)}<br><b>${esc(x.answer)}</b> <small>· ${x.est ? "départage à l’estimation" : x.ok + "/" + x.n + " ont trouvé"}${x.fastest ? " · le plus rapide : " + esc(x.fastest) : ""}${x.out.length ? " · éjecté" + (x.out.length > 1 ? "s" : "") + " : " + x.out.map(esc).join(", ") : ""}</small></li>`).join("")}</ol>` : "";
   return `<div class="credits"><div class="roll"><h3>Générique</h3><ol>${rows}</ol>${tally}${gamb}${hist}<p class="note">Présenté par ${esc(S.host.name)}</p></div></div>`;
 }
 function panelHTML(hostLobby, seated) {

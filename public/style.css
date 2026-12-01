@@ -190,19 +190,19 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 @keyframes zoomin{from{transform:scale(.2) rotate(-12deg);opacity:0}}
 @keyframes fadeout{0%,80%{opacity:1}100%{opacity:0}}
 /* générique de fin qui défile */
-.credits{position:absolute;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top,0px));bottom:calc(90px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100% - 24px));overflow:hidden;pointer-events:none;
+.credits{position:absolute;left:50%;transform:translateX(-50%);top:calc(150px + env(safe-area-inset-top,0px));bottom:calc(90px + env(safe-area-inset-bottom,0px));width:min(340px,calc(100% - 24px));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;pointer-events:auto;touch-action:pan-y;
   -webkit-mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent);mask-image:linear-gradient(transparent,#000 15%,#000 85%,transparent)}
 @media (min-width:900px){.credits{left:16px;transform:none;width:300px}} /* sur grand écran, le générique défile à gauche du podium */
-.roll{animation:roll 22s linear 1.5s infinite;text-align:center;color:var(--cream);text-shadow:0 2px 0 #000}
+.credits::-webkit-scrollbar{display:none}
+.roll{padding:30vh 0 40vh;text-align:center;color:var(--cream);text-shadow:0 2px 0 #000}
 .roll h3{font-family:var(--display);font-weight:400;color:var(--mustard);font-size:26px;margin:18px 0 8px}
 .roll ol{list-style:none;padding:0;margin:0}
 .roll li{margin:6px 0;font-size:18px;font-weight:700}
 .roll li b{color:var(--mustard);margin-right:6px}
 .roll small{display:block;font-weight:500;opacity:.8;font-size:14px}
 .roll .note{color:var(--cream)}
-@keyframes roll{from{transform:translateY(60%)}to{transform:translateY(-100%)}}
 
-@media (prefers-reduced-motion:reduce){.roll,.opening h1,.flip span,.bubble{animation:none}.opening{animation-duration:.01s;animation-delay:4.9s}}
+@media (prefers-reduced-motion:reduce){.opening h1,.flip span,.bubble{animation:none}.opening{animation-duration:.01s;animation-delay:4.9s}}
 
 
 @media (max-width:560px){
@@ -388,3 +388,7 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 /* paris hors réponse : teinte sarcelle claire pour les distinguer des réponses */
 .bank-bets .opt{background:#d3e6df}
 .bank-bets .opt.sel{background:var(--mustard)}
+/* écran du gagnant : la réponse de la dernière question */
+.win .lastq{margin:10px auto 0;max-width:520px;font-size:.95em;opacity:.95}
+.win .lastq small{display:block;opacity:.75;margin-bottom:2px}
+.win .lastq b{color:var(--mustard)}

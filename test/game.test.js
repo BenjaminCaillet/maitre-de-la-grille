@@ -384,7 +384,7 @@ test("finale, départage par estimation, paris d'un éliminé et récapitulatif"
   a.send({ t: "est", v: room.est.q[1] }); b.send({ t: "est", v: room.est.q[1] + 1000 });
   const end = await host.until(s => s.phase === "end", 8000);
   assert.deepEqual(end.winners.map(w => w.name), ["Joueur0"], "le plus proche gagne");
-  assert.equal(end.history.length, 7); assert.ok(end.history[2].out.includes("Joueur2"), "le récap note l'éjection");
+  assert.equal(end.history.length, 8); assert.ok(end.history[7].est, "le départage entre au récap"); assert.ok(end.history[2].out.includes("Joueur2"), "le récap note l'éjection");
   assert.ok(end.gamblers && end.gamblers[0].name === "Joueur2");
   assert.ok(e.est.text);
   close([host, a, b, c]);
@@ -573,4 +573,26 @@ test("paris : on peut changer d'avis (l'ancienne mise est rendue) ou annuler tan
   c.send({ t: "unbet" }); const s3 = await c.until(s => !s.bank.bet);
   assert.equal(s3.bank.bal, 1000, "pari annulé : tout est rendu");
   close([host, a, b, c]);
+});
+test("chrono : quand tout le monde a répondu, il ne reste que 5 s", async () => {
+  const { host, players: [a, b], room } = await setup(2, { tiebreak: true, think: 30 });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  await round(host, 1);
+  const d0 = room.deadline; a.send({ t: "answer", i: room.correct }); await new Promise(r => setTimeout(r, 40));
+  assert.equal(room.deadline, d0, "un seul a répondu : le chrono continue");
+  b.send({ t: "joker" }); await host.until(s => s.q && s.q.deadline < d0);
+  assert.ok(room.deadline - Date.now() <= 5000 * 0.02 + 5, "plus que 5 s");
+  await host.until(s => s.phase === "rev");
+  close([host, a, b]);
+});
+test("difficulté progressive : selon le numéro de la question, pas le nombre de candidats", async () => {
+  const { host, players, room } = await setup(4, { tiebreak: true, progressive: true });
+  host.send({ t: "start" }); await host.until(s => s.phase === "wait");
+  for (let i = 1; i <= 12; i++) {
+    await round(host, i);
+    const want = i <= 5 ? 1 : i <= 10 ? 2 : 3;
+    assert.equal(host.state.q.lvl, want, "question " + i);
+    answerAll(players, room); await host.until(s => s.phase === "rev");
+  }
+  close([host, ...players]);
 });
