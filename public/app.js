@@ -589,7 +589,7 @@ function estHTML() {
     h += `<p class="est-ans">Réponse : <b>${E.result.answer.toLocaleString("fr-CH")}${E.unit ? " " + esc(E.unit) : ""}</b></p><ul class="rules">${E.result.values.map(v => `<li>${esc(v.name)} : ${v.v == null ? "pas de réponse" : v.v.toLocaleString("fr-CH")}</li>`).join("")}</ul>`;
     if (E.fact) h += `<p class="fact">${esc(E.fact)}</p>`;
   } else if (E.mine && E.my == null) {
-    h += `<div class="qrow"><div class="clock" id="clk">20</div><div class="timer"><i id="tbar"></i></div></div><div class="est-in"><input class="field" id="estv" type="number" inputmode="numeric" placeholder="Ton estimation${E.unit ? " (" + esc(E.unit) + ")" : ""}"><button class="btn small" id="estGo">Valider</button></div>`;
+    h += `<div class="qrow"><div class="clock" id="clk">20</div><div class="timer"><i id="tbar"></i></div></div><div class="est-in"><input class="field" id="estv" type="number" step="any" inputmode="decimal" placeholder="Ton estimation${E.unit ? " (" + esc(E.unit) + ")" : ""}"><button class="btn small" id="estGo">Valider</button></div>`;
   } else h += `<p>${E.mine ? "Estimation envoyée : <b>" + E.my.toLocaleString("fr-CH") + "</b>. Le plus proche gagne la couronne !" : "Les deux finalistes sont tombés ensemble : le plus proche de la bonne réponse gagne !"}</p>`;
   return h + "</div>";
 }
