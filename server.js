@@ -191,7 +191,7 @@ function ranking(r) { // gagnants d'abord, puis du dernier éliminé au premier
 const formOf = s => Math.min(0.9, Math.max(0.15, ((s.okq || 0) + 1) / ((s.nq || 0) + 2))); // forme du soir : chance de bien répondre
 const cote = p => Math.min(6, Math.max(1.1, Math.round(9.5 / p) / 10));
 // pari sur la réponse : possible pendant la question (sauf classement), cote selon la difficulté
-function ansOdds(r) { if (r.kind === "rank" || !r.opts4) return null; return r.kind === "tf" ? 1.6 : [2, 2.5, 3][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 2.5; }
+function ansOdds(r) { if (r.kind === "rank" || !r.opts4) return null; return r.kind === "tf" ? 1.5 : [1.6, 1.8, 2][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 1.8; } // au plus ×2
 function oddsFor(r, s) { return cote(formOf(s)); }
 function ejectOdds(r, s) { return cote(1 - formOf(s)); } // pari « éjecté » : le candidat à une vie se trompe
 // au plus 10 paris proposés : la majorité (oui / non), puis jusqu'à 4 « éjecté » sur les candidats à une vie, puis « trouve »
@@ -400,7 +400,7 @@ function challenge(r, cat) {
   seated(r).forEach(s => { s.choice = -1; s.order = null; s.ownChoice = undefined; s.ownOrder = undefined; s.lost = false; s.skip = false; s.bonus = false; s.at = 0; s.gain = 0; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
   // la roue ne tourne que si le hasard choisit le thème ; si ce sont les joueurs, l'annonce est plus courte
-  r.annDur = r.opts.pickMode === "off" && !oneCat ? ANNOUNCE : ANNOUNCE_SHORT;
+  r.annDur = (r.opts.pickMode === "off" && !oneCat ? ANNOUNCE : ANNOUNCE_SHORT) + (r.repeche ? 4500 * MS : 0); // repêchage : le temps que Gégé annonce les retours
   r.phase = "ann"; r.annUntil = Date.now() + r.annDur;
   schedule(r, r.annDur, () => { r.phase = "q"; r.qStart = Date.now(); r.deadline = r.qStart + r.thinkMs * MS; schedule(r, (r.thinkMs + 300) * MS, () => reveal(r)); botsAnswer(r); });
 }
