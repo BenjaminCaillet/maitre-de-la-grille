@@ -283,12 +283,12 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .jkc{display:inline-block;background:var(--cream);color:var(--red);border:2px solid var(--brown);border-radius:3px;font-weight:800;font-size:11px;line-height:1;padding:1px 3px;margin-left:4px;vertical-align:1px}
 .qphoto img,.qphoto.open img{transform:none;animation:none} /* zoom désactivé : l'image entière dès la question */
 .modes{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-.mode{font:inherit;text-align:left;background:rgba(242,227,198,.08);color:#cfe3dc;border:2px solid rgba(242,227,198,.35);border-radius:10px;padding:5px 7px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
-.mode b{color:var(--cream);font-size:15px}
-.mode small{font-size:11px;line-height:1.2;opacity:.85}
+.mode{font:inherit;text-align:left;background:rgba(242,227,198,.08);color:#cfe3dc;border:2px solid rgba(242,227,198,.35);border-radius:12px;padding:10px 10px 12px;min-height:84px;cursor:pointer;display:flex;flex-direction:column;gap:5px}
+.mode b{color:var(--cream);font-size:17px}
+.mode small{font-size:12.5px;line-height:1.25;opacity:.9}
 .mode.on{background:var(--mustard);border-color:var(--mustard)}
 .mode.on b,.mode.on small{color:var(--brown)}
-@media (max-width:640px){.modes{grid-template-columns:repeat(2,1fr)}.mode small{display:none}}
+@media (max-width:640px){.modes{grid-template-columns:repeat(2,1fr)}.mode{min-height:70px}}
 
 /* blind test : bouton pour réécouter, centré, à la largeur de son texte, détaché des réponses */
 .btn.replay { display: block; width: auto; margin: 4px auto 16px; padding-left: 18px; padding-right: 18px; }
@@ -358,4 +358,3 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .opt.bet-opt small{margin-left:auto;color:var(--orange);font-weight:700}
 /* interface simple : pas d'explications de règles dans les menus ni sous les modes (le survol d'un mode garde sa description) */
 .sheet .note{display:none}
-.mode small{display:none}

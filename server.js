@@ -411,7 +411,38 @@ const BOT_NAMES = ["Fondue", "Raclette", "Rösti", "Edelweiss", "Toblerone", "Ce
   "Tourne", "Platine", "Cassette", "Jukebox", "Flipper", "Polaroid", "Bigoudi", "Brushing", "Choucroute", "Tartine", "Croissant", "Meringue",
   "Caramel", "Praliné", "Bretzel", "Muesli", "Sirop", "Grenadine", "Limonade", "Ovo", "Cenovis", "Biscôme", "Läckerli", "Zwieback"];
 const SKIN_N = SKIN; // nombre d'options par trait (même liste que la loge)
-function botSkin() { const s = {}; for (const k in SKIN_N) s[k] = crypto.randomInt(SKIN_N[k]); for (const [k, v] of LOCKS) if (s[k] === v) s[k] = 0; if (crypto.randomInt(3)) s.held = 0; return s; }
+// tenues assorties des bots (indices des listes de public/avatar.js) :
+// haut 0 orange 1 moutarde 2 sarcelle 3 brique 4 olive 5 violet 6 marine 7 crème · tenue 0 uni 1 rayures 2 grand col 3 col roulé 4 costume 5 robe disco 6 survêtement 7 hawaïenne
+// bas 0 brun 1 marine 2 fauve 3 moutarde 4 crème 5 brique · chapeau 0 aucun 1 casquette 2 haut-de-forme 3 bonnet 4 cowboy 5 bandeau
+// lunettes 0 aucune 1 rondes 2 grandes 3 soleil · accessoire 0 aucun 1 nœud pap 2 boucles 3 collier · objet 1 pom-pom 2 ballon 3 drapeau suisse 9 fanion
+const OUTFITS = [
+  { top: 5, pattern: 5, pants: 4, hat: 0, glasses: 2, extra: 2, held: 1 },  // reine du disco
+  { top: 0, pattern: 5, pants: 3, hat: 5, glasses: 0, extra: 2, held: 1 },  // danseuse
+  { top: 3, pattern: 4, pants: 0, hat: 2, glasses: 0, extra: 1, held: 0 },  // showman
+  { top: 6, pattern: 4, pants: 1, hat: 0, glasses: 0, extra: 1, held: 0 },  // soirée de gala
+  { top: 2, pattern: 6, pants: 1, hat: 5, glasses: 0, extra: 0, held: 2 },  // sportif
+  { top: 0, pattern: 7, pants: 4, hat: 1, glasses: 3, extra: 0, held: 0 },  // touriste
+  { top: 3, pattern: 0, pants: 1, hat: 4, glasses: 0, extra: 3, held: 0 },  // cowboy
+  { top: 6, pattern: 3, pants: 2, hat: 0, glasses: 1, extra: 0, held: 0 },  // intello
+  { top: 3, pattern: 3, pants: 2, hat: 0, glasses: 2, extra: 0, held: 0 },  // velours côtelé
+  { top: 4, pattern: 2, pants: 2, hat: 5, glasses: 1, extra: 3, held: 0 },  // hippie
+  { top: 7, pattern: 1, pants: 5, hat: 3, glasses: 0, extra: 0, held: 3 },  // supporter suisse
+  { top: 4, pattern: 1, pants: 0, hat: 3, glasses: 0, extra: 0, held: 9 },  // montagnard
+  { top: 1, pattern: 2, pants: 0, hat: 0, glasses: 0, extra: 1, held: 0 },  // moutarde chic
+  { top: 2, pattern: 1, pants: 3, hat: 1, glasses: 3, extra: 0, held: 0 },  // néon
+  { top: 7, pattern: 0, pants: 0, hat: 0, glasses: 1, extra: 3, held: 0 },  // sépia
+];
+const pickW = w => { let x = crypto.randomInt(w.reduce((a, b) => a + b, 0)); for (let i = 0; i < w.length; i++) { if ((x -= w[i]) < 0) return i; } return 0; };
+function botSkin() {
+  const o = OUTFITS[crypto.randomInt(OUTFITS.length)], s = { ...o };
+  s.body = crypto.randomInt(SKIN_N.body); s.tone = crypto.randomInt(SKIN_N.tone); s.face = crypto.randomInt(SKIN_N.face);
+  s.hair = crypto.randomInt(SKIN_N.hair);
+  s.hairCol = pickW([5, 5, 4, 3, 2, 2, 2, o.top === 2 ? 2 : 0]); // couleurs naturelles surtout ; sarcelle seulement avec la tenue néon
+  s.beard = pickW([6, 2, 1, 1]);
+  if (crypto.randomInt(3)) s.held = 0; // l'objet de la tenue n'est sorti qu'une fois sur trois
+  for (const [k, v] of LOCKS) if (s[k] === v) s[k] = 0;
+  return s;
+}
 // équipes : chaque joueur choisit la sienne ; par défaut, la moins nombreuse
 function smallestTeam(r) {
   if (!r.opts.teams) return null;

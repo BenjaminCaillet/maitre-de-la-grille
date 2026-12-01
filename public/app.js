@@ -533,11 +533,11 @@ function room() {
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
 const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: false, images: false, pickMode: "off", tiebreak: true };
 const MODES = [
-  ["classique", "Classique", "3 cœurs, 15 secondes, un joker.", {}],
-  ["marathon", "Marathon", "20 questions, personne n’est éjecté, on compte les points.", { marathon: true }],
-  ["equipes", "Équipes", "2 équipes, 20 questions aux points : la réponse votée par l’équipe rapporte à tous ses membres.", { teams: 2, pickMode: "vote", marathon: true }],
-  ["images", "Images", "Que des questions en images, 20 secondes.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Animés et jeux vidéo : blind tests, photos de lieux et de consoles, 30 secondes.", { think: 30 }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["classique", "Classique", "Trois vies, le dernier debout gagne.", {}],
+  ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
+  ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
+  ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
+  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { think: 30 }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif
