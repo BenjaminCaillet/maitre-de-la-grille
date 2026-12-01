@@ -538,13 +538,13 @@ function room() {
 }
 // équipes : choix de l'équipe dans le hall (les spectateurs voient la répartition)
 // modes de jeu : un clic règle tout d'un coup (on peut encore affiner dans Options)
-const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, tuneLong: false, imgAnime: false, pickMode: "off", tiebreak: true };
+const MODE_BASE = { think: 15, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, tuneLong: false, pickMode: "off", tiebreak: true };
 const MODES = [
   ["classique", "Classique", "Trois vies, le dernier debout gagne.", {}],
   ["marathon", "Marathon", "20 questions, le meilleur score gagne.", { marathon: true }],
   ["equipes", "Équipes", "Deux équipes qui votent leurs réponses.", { teams: 2, pickMode: "vote", marathon: true }],
   ["images", "Images", "Que des questions en images.", { images: true, think: 20 }],
-  ["blindjv", "Anime & JV", "Musiques et images d’animés et de jeux.", { tuneLong: true, imgAnime: true }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
+  ["blindjv", "Anime & JV", "Musiques, questions et lieux d’animés et de jeux.", { tuneLong: true, joker: false }, ["Anime", "Jeux vidéo", "Blind test Jeux vidéo", "Blind test Animé"]],
 ];
 const sameCats = c => !!(S && S.cats && S.cats.length === c.length && c.every(x => S.cats.includes(x)));
 const blindOnly = () => MODES.some(m => m[4] && sameCats(m[4])); // un mode à thèmes imposés est actif

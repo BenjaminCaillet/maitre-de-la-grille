@@ -143,7 +143,7 @@ const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.r
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 : partie accélérée pour vérifier les écrans en local
 const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
-const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true, tuneLong: false, imgAnime: false }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
+const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true, tuneLong: false }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage
 const backNeed = (r, id) => REPECHAGE * 2 ** (r.repecheN.get(id) || 0);
@@ -313,16 +313,14 @@ function decideCat(r) { // thème retenu : le plus voté (au hasard entre ex æq
   return C[crypto.randomInt(C.length)];
 }
 // questions disponibles avec les thèmes et niveaux choisis (si le mélange est vide, on relâche d'abord le niveau, puis le thème)
-const IMG_ONLY = new Set(["Anime", "Jeux vidéo"]);
 const isPic = q => !!(q && q[5] && (q[5].img || q[5].photo)); // question en image (dessin ou photo)
 const ALL_Q = QS.map((_, i) => i), IMG_Q = ALL_Q.filter(i => isPic(QS[i])); // questions en images : drapeaux, cartes, tableaux, monuments
 function poolFor(r, cat, want, tf) {
   if (r.opts.noOq) { const p = poolFor({ ...r, opts: { ...r.opts, noOq: false } }, cat, want, tf), own = p.filter(i => !OQ[i]); if (own.length) return own; return p; } // sans OpenQuizzDB, sauf si le thème n'a rien d'autre
   const keep = new Set(cat && r.cats.includes(cat) ? [cat] : r.cats), lv = new Set(want ? [want] : r.levels);
   let base = r.opts.images ? IMG_Q : ALL_Q;
-  if (r.opts.imgAnime) base = base.filter(i => !IMG_ONLY.has(QS[i][0]) || isPic(QS[i])); // mode Anime & JV : photos seulement pour ces deux thèmes
   // mode Anime & JV : pas de questions faciles, sauf les blind tests (un extrait facile compte comme « normal »)
-  const lvOf = i => r.opts.imgAnime && QLVL[i] === 1 && QS[i][5] && (QS[i][5].audio || QS[i][5].tune) ? 2 : QLVL[i];
+  const lvOf = i => r.opts.tuneLong && QLVL[i] === 1 && QS[i][5] && (QS[i][5].audio || QS[i][5].tune) ? 2 : QLVL[i];
   let pool = base.filter(i => keep.has(QS[i][0]) && lv.has(lvOf(i)));
   if (!pool.length && want) pool = base.filter(i => keep.has(QS[i][0]) && r.levels.includes(lvOf(i)));
   if (!pool.length) pool = base.filter(i => keep.has(QS[i][0]));
@@ -665,7 +663,7 @@ function hostAction(r, t, m) {
     if ([10, 15, 20, 30].includes(o.think)) R.think = o.think; // 30 s : mode blind test
     if ([3, 5, 8].includes(o.rows)) { R.rows = o.rows; r.seats.forEach((s, i) => { if (s && i >= openSeats(r)) r.seats[i] = null; }); }
     if (["off", "host", "vote", "random"].includes(o.pickMode)) R.pickMode = o.pickMode;
-    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "noOq", "tuneLong", "imgAnime"]) if (typeof o[k] === "boolean") R[k] = o[k];
+    for (const k of ["auto", "tiebreak", "priv", "joker", "bonusHeart", "tf", "marathon", "progressive", "images", "noOq", "tuneLong"]) if (typeof o[k] === "boolean") R[k] = o[k];
     if ([0, 2, 3, 4].includes(o.teams) && o.teams !== R.teams) { R.teams = o.teams; fixTeams(r); }
     if (r.autoHost) { R.auto = true; if (R.pickMode === "host") R.pickMode = "vote"; } // sans présentateur humain : vote ou candidat au hasard
   } else if (t === "start" && r.phase === "lobby" && r.autoHost && seated(r).length < MIN) {

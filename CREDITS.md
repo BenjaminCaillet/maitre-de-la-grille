@@ -4,7 +4,7 @@ Le jeu n’affiche pas les sources pendant les questions : elles sont toutes cit
 
 ## Images
 
-Questions en images des thèmes Art, Monuments, Anime (lieux réels devenus célèbres grâce à un animé) et Jeux vidéo (consoles photographiées par Evan-Amos, cosplays et statues de personnages). Les personnages restent la propriété de leurs ayants droit ; seules les photos sont sous licence libre. Fichiers dans public/img/q/, téléchargés depuis Wikimedia Commons (version 960 px).
+Questions en images des thèmes Art, Monuments, et Anime (lieux réels devenus célèbres grâce à un animé). Fichiers dans public/img/q/, téléchargés depuis Wikimedia Commons (version 960 px).
 
 | Fichier | Œuvre / sujet | Auteur et licence |
 |---|---|---|
@@ -173,26 +173,6 @@ Questions en images des thèmes Art, Monuments, Anime (lieux réels devenus cél
 | anime-akihabara.jpg | Steins;Gate | Jmho (CC0) |
 | anime-takayama.jpg | Your Name | Raita Futo (CC BY 2.0) |
 | anime-maienfeld.jpg | Heidi | Wilrooij (CC BY-SA 4.0) |
-| jv-nes.jpg | La NES | Evan-Amos (domaine public) |
-| jv-snes.jpg | La Super Nintendo | Evan-Amos (domaine public) |
-| jv-n64.jpg | La Nintendo 64 | Evan-Amos (domaine public) |
-| jv-gamecube.jpg | La GameCube | Evan-Amos (domaine public) |
-| jv-wii.jpg | La Wii | Evan-Amos (domaine public) |
-| jv-switch.jpg | La Switch | Evan-Amos (domaine public) |
-| jv-gameboy.jpg | La Game Boy | Evan-Amos (domaine public) |
-| jv-megadrive.jpg | La Mega Drive | Evan-Amos (domaine public) |
-| jv-dreamcast.jpg | La Dreamcast | Evan-Amos (domaine public) |
-| jv-xbox.jpg | La Xbox | Evan-Amos (domaine public) |
-| jv-xbox360.jpg | La Xbox 360 | Evan-Amos (domaine public) |
-| jv-ps1.jpg | La PlayStation | Evan-Amos (domaine public) |
-| jv-ps2.jpg | La PlayStation 2 | Evan-Amos (domaine public) |
-| jv-ps4.jpg | La PlayStation 4 | Evan-Amos (domaine public) |
-| perso-mario.jpg | Mario | Super Festivals (CC BY 2.0) |
-| perso-link.jpg | Link | Miguel Discart / Kiri Karma (CC BY-SA 2.0) |
-| perso-pacman.jpg | Pac-Man | Super Festivals (CC BY 2.0) |
-| perso-pikachu.jpg | Pikachu | Super Festivals (CC BY 2.0) |
-| perso-naruto.jpg | Naruto | Super Festivals (CC BY 2.0) |
-| perso-sailormoon.jpg | Sailor Moon | ActuaLitté (CC BY-SA 2.0) |
 
 Licences : CC BY / CC BY-SA (Creative Commons, attribution obligatoire : l’auteur de chaque photo est cité dans le tableau ci-dessus), CC0 ou domaine public.
 Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.
