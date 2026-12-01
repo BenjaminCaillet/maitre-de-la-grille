@@ -131,14 +131,21 @@ const TRACKS = {
     { name: "Lounge moustache", bpm: 90, prog: ["Fmaj7", "Em7", "Dm7", "G7"], bass: "bossa", drums: "bossa", comp: "epiano", lead: "soft" },
     { name: "Soul du samedi soir", bpm: 96, prog: ["Bbmaj7", "Am7", "Gm7", "C7"], bass: "groove", drums: "backbeat", comp: "organ", lead: null },
     { name: "Fanfare alpine", bpm: 112, prog: ["C", "F", "G", "C", "Am", "F", "G", "C"], bass: "oompah", drums: "march", comp: "brass", lead: "yodel" },
+    { name: "Jazz du vestiaire", bpm: 120, prog: ["Dm7", "G7", "Cmaj7", "Am7", "Dm7", "G7", "Em7", "A7"], bass: "walk", drums: "swing", comp: "epiano", lead: "soft" },
+    { name: "Synthé de minuit", bpm: 108, prog: ["Am", "F", "C", "G"], bass: "disco", drums: "disco", comp: "strings", lead: "arp" },
+    { name: "Galop des candidats", bpm: 138, prog: ["C", "Am", "F", "G"], bass: "oompah", drums: "gallop", comp: "brass", lead: "melody" },
+    { name: "Reggae des coulisses", bpm: 78, prog: ["Am7", "D7", "Am7", "Em7"], bass: "groove", drums: "onedrop", comp: "skank", lead: "soft" },
   ],
   think: [
     { name: "Pulsation", bpm: 120, think: "pulse" },
     { name: "Horloge", bpm: 100, think: "clock" },
     { name: "Cordes à suspense", bpm: 132, think: "strings" },
+    { name: "Tambours de la jungle", bpm: 116, think: "toms" },
+    { name: "Arpège électrique", bpm: 126, think: "arp" },
   ],
   end: [
     { name: "Générique de fin", bpm: 116, prog: ["C", "F", "G", "C", "Am", "F", "G", "C"], bass: "oompah", drums: "march", comp: "brass", lead: "melody" },
+    { name: "Boule à facettes", bpm: 122, prog: ["Fmaj7", "Em7", "Am7", "D7", "Gm7", "C7", "Fmaj7", "Fmaj7"], bass: "disco", drums: "disco", comp: "strings", lead: "arp" },
   ],
 };
 const BARS_PER_TRACK = 16; // environ 40 s, puis on passe au morceau suivant
@@ -150,6 +157,7 @@ function comp(kind, t, s, ch, spb) {
     case "strings": if (s === 0) ch.forEach(n => tone(t, n - 12, spb * 16, { type: "sawtooth", vol: 0.018, cutoff: 1600, attack: 0.35 })); break;
     case "epiano": if (s === 0 || s === 6 || s === 10) ch.forEach(n => tone(t, n, 0.9, { type: "triangle", vol: 0.03, attack: 0.008 })); break;
     case "organ": if (s === 0 || s === 8) ch.forEach(n => { tone(t, n, spb * 7, { type: "square", vol: 0.012, cutoff: 1300, attack: 0.02 }); tone(t, n + 12, spb * 7, { type: "sine", vol: 0.015, attack: 0.02 }); }); break;
+    case "skank": if (s === 4 || s === 12) ch.forEach(n => tone(t, n, 0.1, { type: "square", vol: 0.02, cutoff: 1800 })); break; // contretemps reggae
     case "brass": if (s === 0 || s === 6 || s === 10) ch.forEach(n => tone(t, n, s === 0 ? 0.35 : 0.18, { type: "sawtooth", vol: 0.022, cutoff: 1900, attack: 0.03 })); break;
   }
 }
@@ -160,6 +168,7 @@ function bass(kind, t, s, r, spb) {
     case "disco": if (s % 2 === 0) B(r + (s % 4 === 2 ? 12 : 0), 0.16, 0.14); break;
     case "bossa": if (s === 0 || s === 6) B(r, 0.5, 0.15); else if (s === 8 || s === 14) B(r + 7, 0.4, 0.13); break;
     case "groove": { const p = [0, null, null, 0, null, null, 7, null, 10, null, 12, null, null, 7, null, 5][s]; if (p !== null) B(r + p, 0.22); break; }
+    case "walk": if (s % 4 === 0) B(r + [0, 4, 7, 10][s / 4], spb * 3.5, 0.14); break; // basse qui marche, façon jazz
     case "oompah": if (s === 0 || s === 8) B(r, 0.25, 0.17); else if (s === 4 || s === 12) B(r + 7, 0.2, 0.13); break;
   }
 }
@@ -171,6 +180,9 @@ function drums(kind, t, s, fill) {
     case "disco": if (s % 4 === 0) kick(t, 0.5); if (s === 4 || s === 12) snare(0.11); if (s % 4 === 2) noise(t, 0.12, { vol: 0.06 }); break; // charleston ouvert sur le contretemps
     case "bossa": if (s === 0 || s === 8) kick(t, 0.32); if ([3, 6, 10, 13].includes(s)) noise(t, 0.03, { vol: 0.07, bp: 3200 }); hat(0.02); break;
     case "backbeat": if (s === 0 || s === 7 || s === 10) kick(t, 0.45); if (s === 4 || s === 12) snare(0.13); if (s % 2 === 0) hat(0.04); break;
+    case "swing": if ([0, 4, 7, 8, 12, 15].includes(s)) noise(t, 0.09, { vol: 0.035, hp: 7000 }); if (s === 4 || s === 12) noise(t, 0.03, { vol: 0.05 }); if (s === 0) kick(t, 0.25); break; // cymbale ride ternaire
+    case "gallop": if (s === 0 || s === 8) kick(t, 0.45); if (s === 4 || s === 12) snare(0.1); if (s % 4 !== 1) hat(0.04); break;
+    case "onedrop": if (s === 8) { kick(t, 0.5); noise(t, 0.05, { vol: 0.09, bp: 2600 }); } if (s % 2 === 0) hat(0.025); break;
     case "march": if (s === 0 || s === 8) kick(t, 0.4); if (s % 4 === 2) snare(0.08); if (s === 14 || s === 15) snare(0.05); break;
   }
 }
@@ -181,6 +193,7 @@ function lead(kind, t, s, bar, ch, id) {
     case "riff": if (bar % 4 === 3 && s >= 12 && s % 2 === 0) tone(t, 74 + (s - 12), 0.12, { type: "square", vol: 0.03, cutoff: 2400 }); break;
     case "melody": if ([0, 3, 6, 8, 11, 14].includes(s) && r < 0.55 && bar % 4 !== 3) tone(t, ch[Math.floor(r * 7) % ch.length] + 12, 0.22, { type: "square", vol: 0.022, cutoff: 2600 }); break;
     case "soft": if ([0, 6, 10].includes(s) && r < 0.4) tone(t, ch[Math.floor(r * 10) % ch.length] + 12, 0.5, { type: "sine", vol: 0.035, attack: 0.02 }); break;
+    case "arp": if (s % 2 === 0 && bar % 4 !== 3) tone(t, ch[(s / 2) % ch.length] + 12, 0.14, { type: "sine", vol: 0.028, attack: 0.005 }); break; // arpège montant
     case "yodel": if (s % 2 === 0 && r < 0.6 && bar % 2 === 1) { const n = 72 + scale[Math.floor(r * 13) % scale.length]; tone(t, n, 0.16, { type: "sine", vol: 0.05, glide: s % 4 === 0 ? 5 : 0 }); } break; // petits sauts d'octave façon tyrolienne
   }
 }
@@ -199,6 +212,18 @@ function thinkPlay(kind, t, s, bar) {
       const r = [40, 40, 41, 41, 43, 43, 44, 44][bar % 8];
       if (s === 0) tone(t, r, 1.6, { type: "sawtooth", vol: 0.08, cutoff: 300, attack: 0.2 });
       if (s % 2 === 0) tone(t, r + 24 + [0, 3, 7, 12][(s / 2) % 4], 0.1, { type: "sine", vol: 0.025 });
+      break;
+    }
+    case "toms": {
+      if (s % 4 === 0 || s === 14) tone(t, [45, 43, 41, 40][(s / 4 | 0) % 4], 0.22, { type: "sine", vol: 0.28, glide: -8 });
+      if (s % 2 === 1) noise(t, 0.02, { vol: 0.03, bp: 4000 });
+      if (s === 0 && bar % 2 === 0) tone(t, 33 + (bar % 8 >= 4 ? 1 : 0), 3, { type: "sawtooth", vol: 0.06, cutoff: 260, attack: 0.4 });
+      break;
+    }
+    case "arp": {
+      const r = [45, 45, 46, 47][bar % 4];
+      tone(t, r + 12 + [0, 3, 7, 12, 15, 12, 7, 3][s % 8], 0.1, { type: "square", vol: 0.02, cutoff: 1200 + (bar % 4) * 250 });
+      if (s % 4 === 0) kick(t, 0.35);
       break;
     }
     case "strings": {

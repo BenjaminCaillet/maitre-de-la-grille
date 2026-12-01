@@ -4,6 +4,26 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { buildAvatar, toon, tint, mood } from "./avatar.js";
 
 const C = { cream: "#f2e3c6", brown: "#3b2416", dark: "#1a0f08", orange: "#e2611f", mustard: "#e7a72a", teal: "#2f7d74", red: "#c8372d", green: "#7fae3c" };
+// 5 décors au choix (Paramètres) : fond, rayons, arcs, projecteurs, moquette, scène et ampoules
+export const DECORS = {
+  seventies: { name: "Années 70", bg: "#1a0f08", back: "#3b2416", rays: ["#e2611f", "#e7a72a", "#8c3b2a", "#f2e3c6"], disc: ["#e2611f", "#e7a72a", "#8c3b2a", "#f2e3c6", "#2f7d74", "#e7a72a"], core: ["#e7a72a", "#e2611f"],
+    arch: ["#e2611f", "#e7a72a", "#2f7d74", "#f2e3c6", "#8c3b2a"], beams: ["#e7a72a", "#ff8f6a", "#7fe0d0", "#e7a72a"], floor: ["#24160e", "#3a1f10", "#24160e", "#5a2a12", "#24160e", "#6b4a14"],
+    stage: "#2f7d74", rim: "#e7a72a", wall: ["#fff3c4", "#ffb347", "#ff6a3c", "#7fe0d0"], dim: "#3a2410" },
+  disco: { name: "Disco", bg: "#120818", back: "#2a0f3a", rays: ["#c2378f", "#7b2fbf", "#2fb5c8", "#f0d9ff"], disc: ["#ff4fa3", "#7b2fbf", "#3fd6e8", "#f0d9ff", "#b45cff", "#2a0f3a"], core: ["#f0d9ff", "#ff4fa3"],
+    arch: ["#ff4fa3", "#b45cff", "#3fd6e8", "#f5e6ff", "#7b2fbf"], beams: ["#ff4fa3", "#b45cff", "#3fd6e8", "#ff4fa3"], floor: ["#160a1e", "#2a0f3a", "#160a1e", "#4a1a5a", "#160a1e", "#1f3a5a"],
+    stage: "#7b2fbf", rim: "#ff4fa3", wall: ["#ffd9f5", "#ff4fa3", "#b45cff", "#3fd6e8"], dim: "#20102a" },
+  alpin: { name: "Chalet alpin", bg: "#0d1a2a", back: "#1d3550", rays: ["#c8372d", "#f2f2f2", "#4f86c6", "#9fc4e8"], disc: ["#c8372d", "#f2f2f2", "#4f86c6", "#9fc4e8", "#2f5d3a", "#f2f2f2"], core: ["#ffffff", "#c8372d"],
+    arch: ["#c8372d", "#f2f2f2", "#4f86c6", "#9fc4e8", "#2f5d3a"], beams: ["#fff6e0", "#9fc4e8", "#9fc4e8", "#fff6e0"], floor: ["#1a120c", "#3a2616", "#1a120c", "#5a3a20", "#1a120c", "#2f5d3a"],
+    stage: "#c8372d", rim: "#f2f2f2", wall: ["#fff6e0", "#ffffff", "#9fc4e8", "#ff6a5a"], dim: "#182434" },
+  neon: { name: "Néon 80", bg: "#05050c", back: "#0b0b1e", rays: ["#ff2bd6", "#00e5ff", "#1a1a3a", "#ffe14d"], disc: ["#ff2bd6", "#00e5ff", "#1a1a3a", "#ffe14d", "#8a4dff", "#1a1a3a"], core: ["#ffe14d", "#ff2bd6"],
+    arch: ["#ff2bd6", "#00e5ff", "#ffe14d", "#7cff4d", "#8a4dff"], beams: ["#ff2bd6", "#00e5ff", "#00e5ff", "#ff2bd6"], floor: ["#05050c", "#101030", "#05050c", "#2a0a3a", "#05050c", "#0a2a3a"],
+    stage: "#101030", rim: "#00e5ff", wall: ["#ff2bd6", "#00e5ff", "#ffe14d", "#7cff4d"], dim: "#10101e" },
+  gala: { name: "Grand gala", bg: "#0c0606", back: "#2a0a0e", rays: ["#8a1020", "#d4af37", "#3a0a10", "#f5e6c0"], disc: ["#8a1020", "#d4af37", "#3a0a10", "#f5e6c0", "#b8862b", "#5a0a14"], core: ["#f5e6c0", "#d4af37"],
+    arch: ["#d4af37", "#8a1020", "#f5e6c0", "#b8862b", "#5a0a14"], beams: ["#ffe7a8", "#ffd27a", "#ffd27a", "#ffe7a8"], floor: ["#120606", "#3a0a10", "#120606", "#5a0a14", "#120606", "#4a3a14"],
+    stage: "#8a1020", rim: "#d4af37", wall: ["#fff3c4", "#ffd27a", "#d4af37", "#ffe7a8"], dim: "#2a1408" },
+};
+let D = DECORS.seventies;
+const shade = a => { const n = parseInt(D.bg.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const R0 = 6, RGAP = 1.55, RISE = 0.62, SPACING = 1.15, STAGE_Z = 1.2;
 
 export function webglOK() {
@@ -12,26 +32,26 @@ export function webglOK() {
 
 function sunburst() {
   const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const g = c.getContext("2d");
-  g.fillStyle = C.brown; g.fillRect(0, 0, 1024, 512);
-  const cols = [C.orange, C.mustard, "#8c3b2a", C.cream], cx = 512, cy = 560;
+  g.fillStyle = D.back; g.fillRect(0, 0, 1024, 512);
+  const cols = D.rays, cx = 512, cy = 560;
   for (let i = 0; i < 28; i++) {
     const a0 = Math.PI + (i / 28) * Math.PI, a1 = a0 + Math.PI / 28;
     g.fillStyle = cols[i % 4]; g.globalAlpha = 0.85;
     g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(a0) * 1400, cy + Math.sin(a0) * 1400); g.lineTo(cx + Math.cos(a1) * 1400, cy + Math.sin(a1) * 1400); g.closePath(); g.fill();
   }
   g.globalAlpha = 1;
-  const v = g.createRadialGradient(cx, cy, 150, cx, cy, 760); v.addColorStop(0, "rgba(26,15,8,0)"); v.addColorStop(1, "rgba(26,15,8,.85)");
+  const v = g.createRadialGradient(cx, cy, 150, cx, cy, 760); v.addColorStop(0, shade(0)); v.addColorStop(1, shade(.85));
   g.fillStyle = v; g.fillRect(0, 0, 1024, 512);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // grand soleil rayonnant (disque qui tourne lentement derrière le public)
 function raysDisc() {
   const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"), m = 512;
-  const cols = [C.orange, C.mustard, "#8c3b2a", C.cream, C.teal, C.mustard];
+  const cols = D.disc;
   for (let i = 0; i < 36; i++) { const a0 = (i / 36) * Math.PI * 2, a1 = a0 + Math.PI / 36; g.fillStyle = cols[i % cols.length]; g.beginPath(); g.moveTo(m, m); g.arc(m, m, 720, a0, a1); g.closePath(); g.fill(); }
-  const v = g.createRadialGradient(m, m, 60, m, m, 512); v.addColorStop(0, "rgba(26,15,8,0)"); v.addColorStop(0.55, "rgba(26,15,8,.25)"); v.addColorStop(1, "rgba(26,15,8,1)");
+  const v = g.createRadialGradient(m, m, 60, m, m, 512); v.addColorStop(0, shade(0)); v.addColorStop(0.55, shade(.25)); v.addColorStop(1, shade(1));
   g.fillStyle = v; g.fillRect(0, 0, 1024, 1024);
-  g.fillStyle = C.mustard; g.beginPath(); g.arc(m, m, 70, 0, 7); g.fill(); g.fillStyle = C.orange; g.beginPath(); g.arc(m, m, 52, 0, 7); g.fill(); // le soleil
+  g.fillStyle = D.core[0]; g.beginPath(); g.arc(m, m, 70, 0, 7); g.fill(); g.fillStyle = D.core[1]; g.beginPath(); g.arc(m, m, 52, 0, 7); g.fill(); // le soleil
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const heartTex = [];
@@ -79,9 +99,9 @@ function wrapText(g, text, maxW) {
 // moquette du plateau : grands cercles concentriques brun, rouille et moutarde, très seventies
 function floorTex() {
   const c = document.createElement("canvas"); c.width = c.height = 1024; const g = c.getContext("2d"), m = 512;
-  const cols = ["#24160e", "#3a1f10", "#24160e", "#5a2a12", "#24160e", "#6b4a14"];
+  const cols = D.floor;
   for (let r = 512, i = 0; r > 0; r -= 18, i++) { g.fillStyle = cols[i % cols.length]; g.beginPath(); g.arc(m, m, r, 0, 7); g.fill(); }
-  const v = g.createRadialGradient(m, m, 100, m, m, 512); v.addColorStop(0, "rgba(26,15,8,0)"); v.addColorStop(1, "rgba(26,15,8,.9)"); g.fillStyle = v; g.fillRect(0, 0, 1024, 1024);
+  const v = g.createRadialGradient(m, m, 100, m, m, 512); v.addColorStop(0, shade(0)); v.addColorStop(1, shade(.9)); g.fillStyle = v; g.fillRect(0, 0, 1024, 1024);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function sector(rIn, rOut, a, depth) {
@@ -93,11 +113,11 @@ function sector(rIn, rOut, a, depth) {
 }
 
 export function createStage(parent, rows, h, quality = {}) {
-  const low = !!quality.low;
+  const low = !!quality.low; D = DECORS[quality.decor] || DECORS.seventies;
   const renderer = new THREE.WebGLRenderer({ antialias: !low, powerPreference: low ? "low-power" : "high-performance" });
   renderer.setPixelRatio(low ? 1 : Math.min(Math.max(devicePixelRatio, 1.5), 2)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   parent.appendChild(renderer.domElement);
-  const scene = new THREE.Scene(); scene.background = new THREE.Color(C.dark); scene.fog = new THREE.Fog(C.dark, 26, 48);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(D.bg); scene.fog = new THREE.Fog(D.bg, 26, 48);
   const cam = new THREE.PerspectiveCamera(42, 1, 0.5, 90);
 
   const hemi = new THREE.HemisphereLight("#ffe7c2", "#2a160b", 1.6); scene.add(hemi);
@@ -115,7 +135,7 @@ export function createStage(parent, rows, h, quality = {}) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(80, 40), new THREE.MeshBasicMaterial({ map: sunburst(), fog: false })); back.position.set(0, 9, -27); scene.add(back);
   // décor du fond : soleil qui tourne, arcs-en-ciel seventies avec ampoules, faisceaux de projecteurs qui balayent la salle
   const sun = new THREE.Mesh(new THREE.CircleGeometry(30, 72), new THREE.MeshBasicMaterial({ map: raysDisc(), fog: false })); sun.position.set(0, 6, -25.5); scene.add(sun);
-  const ARCH_COL = [C.orange, C.mustard, C.teal, C.cream, "#8c3b2a"], archBulbPos = [];
+  const ARCH_COL = D.arch, archBulbPos = [];
   for (const side of [-1, 1]) {
     const arch = new THREE.Group(); arch.position.set(side * 13, 0, -19.5); arch.rotation.y = -side * 0.4; scene.add(arch);
     ARCH_COL.forEach((col, i) => { const r = 6.4 - i * 0.85; const m = new THREE.Mesh(new THREE.TorusGeometry(r, 0.38, 10, 48, Math.PI), toon(col)); arch.add(m); });
@@ -125,14 +145,14 @@ export function createStage(parent, rows, h, quality = {}) {
   const archBulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 8, 6), new THREE.MeshBasicMaterial({ fog: false }), archBulbPos.length);
   { const m = new THREE.Matrix4(); archBulbPos.forEach((b, i) => { m.makeTranslation(b.p.x, b.p.y, b.p.z); archBulbs.setMatrixAt(i, m); archBulbs.setColorAt(i, new THREE.Color("#5a3a1a")); }); } scene.add(archBulbs);
   const beamG = new THREE.ConeGeometry(2.4, 20, 28, 1, true); beamG.translate(0, -10, 0);
-  const BEAMS = [[-15, 17, -16, C.mustard], [-6, 18, -22, "#ff8f6a"], [6, 18, -22, "#7fe0d0"], [15, 17, -16, C.mustard]].map(([x, y, z, col], i) => {
+  const BEAMS = [[-15, 17, -16, D.beams[0]], [-6, 18, -22, D.beams[1]], [6, 18, -22, D.beams[2]], [15, 17, -16, D.beams[3]]].map(([x, y, z, col], i) => {
     const b = new THREE.Mesh(beamG, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
     b.position.set(x, y, z); scene.add(b); const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.7, 0.9, 16), toon(C.dark)); lamp.position.set(x, y + 0.3, z); scene.add(lamp);
     return { b, i, x };
   });
   const truss = new THREE.Mesh(new THREE.BoxGeometry(36, 0.35, 0.35), toon("#4a3526")); truss.position.set(0, 18.8, -19); scene.add(truss);
-  const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(C.teal)); stage.position.set(0, 0.17, STAGE_Z); stage.receiveShadow = true; scene.add(stage);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.06, 6, 60), toon(C.mustard)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.36, STAGE_Z); scene.add(rim);
+  const stage = new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.5, 0.35, 40), toon(D.stage)); stage.position.set(0, 0.17, STAGE_Z); stage.receiveShadow = true; scene.add(stage);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.06, 6, 60), toon(D.rim)); rim.rotation.x = Math.PI / 2; rim.position.set(0, 0.36, STAGE_Z); scene.add(rim);
   const bulbs = [], bulbG = new THREE.SphereGeometry(0.07, 8, 6);
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2, b = new THREE.Mesh(bulbG, new THREE.MeshBasicMaterial({ color: "#ffe9a8" }));
@@ -210,7 +230,7 @@ export function createStage(parent, rows, h, quality = {}) {
   { const m = new THREE.Matrix4(); WALL.forEach((b, i) => { m.makeTranslation(b.x, b.y, b.z); wall.setMatrixAt(i, m); wall.setColorAt(i, new THREE.Color("#5a3a1a")); }); }
   scrGroup.add(wall);
   const backPanel = new THREE.Mesh(new THREE.BoxGeometry(SCR.w + 2.6, SCR.h + 1.1, 0.15), toon("#2a170c")); backPanel.position.set(SCR.x, SCR.y, SCR.z - 0.25); scrGroup.add(backPanel);
-  const WALLC = [new THREE.Color("#fff3c4"), new THREE.Color("#ffb347"), new THREE.Color("#ff6a3c"), new THREE.Color("#7fe0d0")], dimC = new THREE.Color("#3a2410"), tmpC = new THREE.Color();
+  const WALLC = D.wall.map(c => new THREE.Color(c)), dimC = new THREE.Color(D.dim), tmpC = new THREE.Color();
 
   // projecteur sur le candidat le plus rapide (après la réponse)
   const fastSpot = new THREE.SpotLight("#cfeaff", 0, 34, 0.1, 0.45, 1); fastSpot.position.set(0, 15, 5); scene.add(fastSpot, fastSpot.target);

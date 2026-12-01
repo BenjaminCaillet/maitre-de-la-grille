@@ -1,5 +1,5 @@
 import { TRAITS, ORDER, count, randomSkin, defaultSkin, recolor, PALETTES, LOCKS } from "./avatar.js";
-import { createStage, createPreview, webglOK } from "./scene.js";
+import { createStage, createPreview, webglOK, DECORS } from "./scene.js";
 import * as A from "./audio.js";
 
 const GAME = "Le Roi du Gradin"; // nom du jeu : à changer ici, dans server.js et dans le <title> d'index.html
@@ -29,7 +29,7 @@ let skin = (() => { try { return Object.assign(defaultSkin(), JSON.parse(get("sk
 let stage = null, preview = null, tipSeat = -1, pinned = false, panel = "", lastTick = -1, toast = "", toastTimer = 0, off = 0;
 let bubbles = [], openUntil = 0, prevPhase = "";
 // réglages d'affichage, propres à l'appareil
-let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", "high") === "low" ? "low" : "high";
+let textSize = pref.get("textSize", 0), captions = pref.get("captions", false), quality = pref.get("quality", "high") === "low" ? "low" : "high", decor = DECORS[pref.get("decor", "")] ? pref.get("decor", "") : "seventies";
 // la 3D peut aussi lâcher en cours de route (carte graphique saturée, contexte WebGL perdu) : on la relance ; après 3 pertes, on invite à recharger
 let glFail = !GL, glLost = 0;
 const use3D = () => GL && !glFail;
@@ -226,7 +226,7 @@ function makeStage() {
     onFrame() { placeTip(); placeBubbles(); placeSay(); }, // bulles recalées à chaque image (suivent la caméra)
     beat: A.beat, // mur d'ampoules au rythme de la musique
     onBurst() { if (Math.random() < 0.6) A.sfx("pop"); }, // feux d'artifice
-  }, { low: quality === "low" });
+  }, { low: quality === "low", decor });
 }
 function fillTip() {
   const s = S && tipSeat >= 0 && S.seats[tipSeat];
@@ -678,7 +678,7 @@ function panelHTML(hostLobby, seated) {
       <label class="lab" for="vm">Musique${A.nowPlaying() ? ` <small>· ♪ ${esc(A.nowPlaying())}</small>` : ""}</label><input type="range" id="vm" min="0" max="1" step="0.05" value="${v.music}">
       <label class="lab" for="vs">Effets</label><input type="range" id="vs" min="0" max="1" step="0.05" value="${v.sfx}">
       <p class="lab">Taille du texte</p><div class="segs">${["Normal", "Grand", "Très grand"].map((l, i) => `<button class="seg${textSize === i ? " on" : ""}" data-ts="${i}">${l}</button>`).join("")}</div>
-      ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div>` : ""}
+      ${GL ? `<p class="lab">Affichage</p><div class="segs">${[["high", "3D"], ["low", "3D légère (sans ombres)"]].map(([k, l]) => `<button class="seg${quality === k ? " on" : ""}" data-qu="${k}">${l}</button>`).join("")}</div><p class="lab">Décor</p><div class="segs">${Object.entries(DECORS).map(([k, d]) => `<button class="seg${decor === k ? " on" : ""}" data-decor="${k}">${d.name}</button>`).join("")}</div>` : ""}
       <label class="tog"><input type="checkbox" id="cap"${captions ? " checked" : ""}><span><b>Sous-titres des sons</b></span></label>
       <p class="lab">Voix de Gégé</p><div class="segs">${[...(hasVoice() ? [["voice", "Présentateur"]] : []), ["babble", "Babillage"], ["off", "Aucune"]].map(([k, l]) => `<button class="seg${voiceNow() === k ? " on" : ""}" data-vm="${k}">${l}</button>`).join("")}</div></div>`;
   }
@@ -710,6 +710,7 @@ function bindPanel() {
   if ($("#vm")) $("#vm").oninput = e => A.setVolume("music", +e.target.value);
   if ($("#vs")) $("#vs").oninput = e => A.setVolume("sfx", +e.target.value);
   app.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { textSize = +b.dataset.ts; pref.set("textSize", textSize); document.documentElement.dataset.text = textSize; room(); });
+  app.querySelectorAll("[data-decor]").forEach(b => b.onclick = () => { decor = b.dataset.decor; pref.set("decor", decor); if (stage) { stage.destroy(); stage = null; stageEl.hidden = true; } room(); });
   app.querySelectorAll("[data-qu]").forEach(b => b.onclick = () => { quality = b.dataset.qu; pref.set("quality", quality); if (stage) { stage.destroy(); stage = null; stageEl.hidden = true; } room(); });
   if ($("#cap")) $("#cap").onchange = e => { captions = e.target.checked; pref.set("captions", captions); };
   app.querySelectorAll("[data-vm]").forEach(b => b.onclick = () => { voiceMode = b.dataset.vm; pref.set("voiceMode", voiceMode); if ("speechSynthesis" in window) speechSynthesis.cancel(); room(); say("Bonsoir, c’est Gégé ! Ravi de vous retrouver !", 0, null, [lineClip("hello")]); });
