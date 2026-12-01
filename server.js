@@ -147,7 +147,7 @@ const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off",
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage
 const backNeed = (r, id) => REPECHAGE * 2 ** (r.repecheN.get(id) || 0);
-const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
+const MARATHON_Q = 20, TF_THINK = 8, EST_THINK = 20, FINALE_THINK = 10, FINALE_TUNE_THINK = 20, BANK0 = 1000; // marathon : 20 questions ; vrai ou faux : 8 s au plus
 const TEAMS = [{ name: "Orange", col: "#e2611f" }, { name: "Turquoise", col: "#2f7d74" }, { name: "Moutarde", col: "#e7a72a" }, { name: "Violet", col: "#7a4fa3" }];
 const QUICK_N = 8; // messages rapides (textes dans public/app.js)
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -197,9 +197,9 @@ function oddsFor(r, s) { return cote(formOf(s)); }
 function ejectOdds(r, s) { return cote(1 - formOf(s)); } // pari « éjecté » : le candidat à une vie se trompe
 // au plus 8 paris proposés : la majorité (oui / non), puis jusqu’à 3 « éjecté » sur les candidats à une vie, puis « trouve »
 function betChoices(r) {
-  const alive = seated(r).filter(s => s.h > 0), ej = alive.filter(s => s.h === 1).slice(0, 3);
+  const alive = seated(r).filter(s => s.h > 0), ej = alive.filter(s => s.h === 1).slice(0, 2);
   const out = ej.map(s => ({ kind: "eject", seat: r.seats.indexOf(s), name: s.name, odds: ejectOdds(r, s) }));
-  for (const s of alive) { if (out.length >= 6) break; out.push({ kind: "player", seat: r.seats.indexOf(s), name: s.name, odds: oddsFor(r, s) }); }
+  for (const s of alive) { if (out.length >= 4) break; out.push({ kind: "player", seat: r.seats.indexOf(s), name: s.name, odds: oddsFor(r, s) }); }
   return out;
 }
 function majOdds(r) { const p = [0.7, 0.55, 0.4][(r.qi >= 0 ? QLVL[r.qi] : 2) - 1] || 0.55; return { yes: Math.round(9.5 / p) / 10, no: Math.round(9.5 / (1 - p)) / 10 }; }
@@ -227,7 +227,7 @@ function view(r, id) {
     history: r.phase === "end" ? r.history : null,
     bank: bankView(r, id), gamblers: r.phase === "end" && r.bank.size ? [...r.bank.entries()].map(([k, b]) => ({ name: b.name, bal: b.bal })).sort((a, b) => b.bal - a.bal).slice(0, 5) : null,
     repeche: r.phase === "ann" ? r.repeche : null, repechage: REPECHAGE,
-    ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.opts.pickMode === "off" ? r.wheel : null } : null,
+    ann: r.phase === "ann" ? { cat: r.cur[0], until: r.annUntil, dur: r.annDur / MS, kind: r.kind, wheel: r.wheel } : null,
     // le choix des autres n'est révélé qu'après la question (statistiques), jamais pendant
     seats: r.seats.map(s => s && { id: s.id, name: s.name, skin: s.skin, sign: s.sign, bot: s.bot || undefined, h: s.h, answered: r.phase === "q" && s.choice >= 0, lost: r.phase === "rev" && s.lost, skip: showQ && !!s.skip, bonus: r.phase === "rev" && !!s.bonus, joker: !!s.jokerUsed,
       team: r.opts.teams ? s.team : undefined, score: r.opts.marathon ? s.score || 0 : undefined, gain: rev && r.opts.marathon ? s.gain || 0 : undefined, pick: r.phase === "rev" ? s.choice : -1 }),
@@ -397,7 +397,7 @@ function challenge(r, cat) {
     r.kind = "rank"; r.prop = null; r.opts4 = shuffle(r.cur[5].rank); r.rankOrder = r.cur[5].rank.map(x => r.opts4.indexOf(x)); r.correct = -1;
   } else { r.prop = null; r.opts4 = shuffle([r.cur[2], ...r.cur[3]]); r.correct = r.opts4.indexOf(r.cur[2]); if (r.cur[5] && (r.cur[5].tune || r.cur[5].audio)) r.kind = "tune"; }
   r.thinkMs = (r.kind === "tf" ? Math.min(TF_THINK, r.opts.think) : r.kind === "rank" ? Math.max(20, r.opts.think) : r.opts.think) * 1000;
-  if (r.finale) r.thinkMs = Math.min(r.thinkMs, FINALE_THINK * 1000);
+  if (r.finale) r.thinkMs = Math.min(r.thinkMs, (r.kind === "tune" ? FINALE_TUNE_THINK : FINALE_THINK) * 1000); // blind test : il faut le temps d’écouter
   // paris des éliminés : 100 bucks de secours pour qui est à sec
   for (const b of r.bank.values()) if (b.bal <= 0) { b.bal = 100; b.rescue = true; } else b.rescue = false;
   r.fastest = null;
@@ -406,8 +406,8 @@ function challenge(r, cat) {
   r.wheel = oneCat ? null : shuffle([r.cur[0], ...shuffle(r.cats.filter(c => c !== r.cur[0])).slice(0, 7)]);
   seated(r).forEach(s => { s.choice = -1; s.order = null; s.ownChoice = undefined; s.ownOrder = undefined; s.lost = false; s.skip = false; s.bonus = false; s.at = 0; s.gain = 0; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
-  // la roue ne tourne que si le hasard choisit le thème ; si ce sont les joueurs, l'annonce est plus courte
-  r.annDur = (r.opts.pickMode === "off" && !oneCat ? ANNOUNCE : ANNOUNCE_SHORT) + (r.repeche ? 4500 * MS : 0); // repêchage : le temps que Gégé annonce les retours
+  // la roue tourne à chaque thème (et s'arrête sur celui choisi) ; un seul thème : annonce courte sans roue
+  r.annDur = (!oneCat ? ANNOUNCE : ANNOUNCE_SHORT) + (r.repeche ? 4500 * MS : 0); // repêchage : le temps que Gégé annonce les retours
   r.phase = "ann"; r.annUntil = Date.now() + r.annDur;
   schedule(r, r.annDur, () => { r.phase = "q"; r.qStart = Date.now(); r.deadline = r.qStart + r.thinkMs * MS; schedule(r, (r.thinkMs + 300) * MS, () => reveal(r)); botsAnswer(r); });
 }

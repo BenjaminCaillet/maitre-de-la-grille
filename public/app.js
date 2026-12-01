@@ -481,7 +481,6 @@ function room() {
   const left = [
     canPause && `<button class="chip${S.paused ? " on" : ""}" data-a="pause">${S.paused ? "Reprendre" : "Pause"}</button>`,
     hostLobby && `<button class="chip${panel === "themes" ? " on" : ""}" data-p="themes">Thèmes ${S.cats.length}/${S.allCats.length}</button>`,
-    hostLobby && `<button class="chip${panel === "bots" ? " on" : ""}" data-p="bots">Bots${S.seats.some(s => s && s.bot) ? " " + S.seats.filter(s => s && s.bot).length : ""}</button>`,
     hostLobby && `<button class="chip${panel === "opts" ? " on" : ""}" data-p="opts">Options</button>`,
     (S.isHost || S.autoHost) && `<button class="chip${panel === "invite" ? " on" : ""}" data-p="invite">Inviter</button>`,
   ].filter(Boolean).join("");
@@ -638,9 +637,9 @@ function bankParts() {
   if (!B.bet && B.open && B.bal > 0) {
     const stakes = [50, 100, 250, 500].filter(x => x <= B.bal); if (!stakes.includes(betStake) && betStake !== B.bal) betStake = stakes[0] || B.bal;
     h += `<div class="bank-stakes">Mise : ${stakes.map(x => `<button class="seg${betStake === x ? " on" : ""}" data-stake="${x}">${x}</button>`).join("")}<button class="seg${betStake === B.bal ? " on" : ""}" data-stake="${B.bal}">Tapis</button></div>`;
-    if (B.ans && S.q && S.q.opts) h += `<p class="bank-sub">Touche une réponse pour parier dessus <b>×${String(B.ans).replace(".", ",")}</b>, ou choisis un pari plus bas.</p>`;
-    bottom += `<div class="bank-bets"><button class="vt" data-bet="maj1">La majorité trouve <b>×${String(B.maj.yes).replace(".", ",")}</b></button><button class="vt" data-bet="maj0">La majorité se trompe <b>×${String(B.maj.no).replace(".", ",")}</b></button></div>`;
-    bottom += `<div class="bank-bets">${B.players.map(p => `<button class="vt${p.kind === "eject" ? " ej" : ""}" data-betp="${p.seat}" data-kind="${p.kind}">${esc(p.name)} ${p.kind === "eject" ? "est éjecté" : "trouve"} <b>×${String(p.odds).replace(".", ",")}</b></button>`).join("")}</div>`;
+    const x = n => `<small>×${String(n).replace(".", ",")}</small>`;
+    bottom += `<div class="opts bank-bets"><button class="opt bet-opt" data-bet="maj1"><span>La majorité trouve</span>${x(B.maj.yes)}</button><button class="opt bet-opt" data-bet="maj0"><span>La majorité se trompe</span>${x(B.maj.no)}</button>`
+      + B.players.map(p => `<button class="opt bet-opt" data-betp="${p.seat}" data-kind="${p.kind}"><span>${esc(p.name)} ${p.kind === "eject" ? "est éjecté" : "trouve"}</span>${x(p.odds)}</button>`).join("") + "</div>";
   } else if (!B.bet && S.phase !== "rev") h += "<p>Les paris rouvrent à la prochaine question.</p>";
   return { top: h + "</div>", bottom: bottom ? `<div class="bank bank-more">${bottom}</div>` : "" };
 }
@@ -679,7 +678,10 @@ function panelHTML(hostLobby, seated) {
     const O = S.opts, seg = (k, vals, unit) => vals.map(v => `<button class="seg${O[k] === v ? " on" : ""}" data-o="${k}" data-v="${v}">${v}${unit}</button>`).join("");
     const tog = (k, label, help) => `<label class="tog"><input type="checkbox" data-t="${k}"${O[k] ? " checked" : ""}><span><b>${label}</b><small>${help}</small></span></label>`;
     const teamSeg = [[0, "Sans"], [2, "2"], [3, "3"], [4, "4"]].map(([v, l]) => `<button class="seg${(O.teams || 0) === v ? " on" : ""}" data-o="teams" data-v="${v}">${l}</button>`).join("");
+    const nb = S.seats.filter(s => s && s.bot).length, free = S.openSeats - S.count;
     return `<div class="sheet left" role="dialog" aria-label="Options de l’émission"><div class="th-head"><b>Options de l’émission</b><span></span></div>
+      <p class="lab">Bots <small>· ${nb} sur le plateau</small></p><div class="emos"><button class="chip" data-b="5"${free ? "" : " disabled"}>+ 5 bots</button><button class="chip" data-b="20"${free ? "" : " disabled"}>+ 20 bots</button>
+      <button class="chip" data-b="fill"${free ? "" : " disabled"}>Remplir (${free})</button><button class="chip" data-b="clear"${nb ? "" : " disabled"}>Retirer les bots</button></div>
       <p class="lab">Temps de réponse</p><div class="segs">${seg("think", [10, 15, 20], " s")}</div>
       <p class="lab">Rangées ouvertes</p><div class="segs">${seg("rows", [3, 5, 8], "")}</div>
       <p class="lab">Équipes <small>· chaque candidat choisit la sienne dans le hall</small></p><div class="segs">${teamSeg}</div>
@@ -695,12 +697,6 @@ function panelHTML(hostLobby, seated) {
       <p class="note">${{ off: "La roue choisit seule.", host: "Tu choisis le thème parmi les 3 proposés.", vote: "Les candidats encore en lice votent ; le thème le plus voté gagne.", random: "Un candidat tiré au sort choisit le thème de la question suivante." }[O.pickMode || "off"]}</p>
       ${tog("tiebreak", "Départage", "Si tous les derniers tombent en même temps, ils repartent avec 1 cœur.")}
       ${tog("priv", "Salle privée", "Invisible dans la liste : on entre seulement avec le code ou le lien.")}</div>`;
-  }
-  if (panel === "bots" && hostLobby) {
-    const nb = S.seats.filter(s => s && s.bot).length, free = S.openSeats - S.count;
-    return `<div class="sheet small-sheet left" role="dialog" aria-label="Bots"><div class="th-head"><b>Bots de test</b><span>${nb} bot${nb > 1 ? "s" : ""}</span></div>
-      <div class="emos"><button class="chip" data-b="5"${free ? "" : " disabled"}>+ 5 bots</button><button class="chip" data-b="20"${free ? "" : " disabled"}>+ 20 bots</button>
-      <button class="chip" data-b="fill"${free ? "" : " disabled"}>Remplir (${free})</button><button class="chip" data-b="clear"${nb ? "" : " disabled"}>Retirer les bots</button></div></div>`;
   }
   if (panel === "invite" && (S.isHost || S.autoHost)) {
     const url = location.origin + "/s/" + S.code;

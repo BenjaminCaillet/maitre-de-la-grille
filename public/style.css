@@ -371,3 +371,12 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .opt.bet-opt{box-shadow:none}
 .opt.bet-opt:hover{filter:brightness(1.06)}
 .vt.ej{border-style:solid}
+
+/* paris : centrés, mêmes cartes que les réponses, sans séparateurs */
+.bank.bank-top{justify-content:center;text-align:center;border-bottom:0;padding-bottom:0}
+.bank-top .bank-head{margin-right:0}
+.bank-top .bank-stakes{justify-content:center}
+.bank.bank-more{border-top:0;padding-top:0;margin-top:8px}
+.bank-more .bank-bets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.bank-more .bank-bets .opt{text-align:left}
+@media (max-width:560px){.bank-more .bank-bets{grid-template-columns:1fr}}
