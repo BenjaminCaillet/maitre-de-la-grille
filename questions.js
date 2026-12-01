@@ -414,12 +414,13 @@ const ALL = BASE.concat(
   require("./questions/extra-2"),
   require("./questions/extra-3"), // lot 3 : Loisirs, Montagnes & Alpes, BD // lot 2 : Mythologie, Jeux vidéo, Suisse, Corps humain // lot 1 : Littérature, Maths, Informatique, Espace, Inventions
   require("./questions/openquizzdb"), // 2 300 questions d'OpenQuizzDB (CC BY-SA 4.0, scripts/openquizzdb.js)
-  require("./questions/drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
+  require("./questions/drapeaux"), require("./questions/drapeaux2"), require("./questions/maison-drapeaux"), // drapeaux dessinés par code : 6e élément { img, lvl }
   require("./questions/formes"), // silhouettes de pays (scripts/formes.js)
   require("./questions/plus-sciences"), require("./questions/plus-corps"), require("./questions/plus-inventions"), require("./questions/plus-quotidien"), require("./questions/plus-complements"), require("./questions/maison-television"), require("./questions/maison-celebrites"), require("./questions/maison-langue"), require("./questions/maison-cg-cinema"), require("./questions/maison-maths"), require("./questions/maison-musique"), require("./questions/maison-info"), require("./questions/maison-gastro"), require("./questions/maison-sport"), require("./questions/maison-nature"), require("./questions/maison-litterature"), require("./questions/maison-histoire"), require("./questions/maison-art"), require("./questions/maison-loisirs"), require("./questions/maison-geo"), require("./questions/maison-bd"), require("./questions/maison-cg2"), require("./questions/maison-cine2"), // lot vers 200 questions par thème
+  require("./questions/maison-anime"), require("./questions/maison-anime2"), require("./questions/maison-jv"), require("./questions/maison-jv2"), require("./questions/maison-espace"), require("./questions/maison-mythologie"), require("./questions/maison-montagnes"), require("./questions/maison-suisse"), require("./questions/maison-complements2"), require("./questions/maison-monuments"), require("./questions/maison-cartes"), // lot vers 400 questions Anime et Jeux vidéo, puis 200 par thème
   require("./questions/extraits"), // blind test jeux vidéo et animés : extraits Deezer, 6e élément { audio, lvl }
   require("./questions/blindtest"), // mélodies du domaine public : 6e élément { tune, lvl }
-  require("./questions/classement"), // remettre 4 éléments dans l’ordre : 6e élément { rank, lvl }
+  require("./questions/classement"), require("./questions/classement2"), // remettre 4 éléments dans l’ordre : 6e élément { rank, lvl }
   require("./questions/images"), // tableaux et monuments en photo (scripts/images.js, public/img/q/)
 );
 // anecdotes « Le saviez-vous ? » (questions/faits.js), rangées par texte exact de la question

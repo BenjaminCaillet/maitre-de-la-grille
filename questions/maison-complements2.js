@@ -1,0 +1,32 @@
+// Compléments vers 200 questions : Littérature, Maths & logique, Informatique & web. [catégorie, niveau, question, bonne réponse, 3 mauvaises]
+const L = "Littérature", M = "Maths & logique", I = "Informatique & web";
+const Q = [
+[L,3,"Quelle autrice italienne a écrit « L’Amie prodigieuse » sous un pseudonyme ?","Elena Ferrante",["Elsa Morante","Natalia Ginzburg","Oriana Fallaci"]],
+[M,3,"Combien de diagonales a un hexagone ?","9",["6","12","8"]],
+[M,2,"Quel nombre s’écrit « XL » en chiffres romains ?","40",["60","90","400"]],
+[M,3,"Quel nombre s’écrit « MCM » en chiffres romains ?","1900",["1100","2100","1500"]],
+[M,2,"Combien d’arêtes a un cube ?","12",["8","6","24"]],
+[M,3,"Combien de faces a un dodécaèdre régulier ?","12",["10","20","8"]],
+[M,2,"Un train roule à 120 km/h : quelle distance parcourt-il en 15 minutes ?","30 km",["20 km","40 km","12 km"]],
+[M,2,"Combien y a-t-il de secondes dans une heure ?","3 600",["360","6 000","36 000"]],
+[M,3,"Quelle est la somme de tous les nombres de 1 à 100 ?","5 050",["5 000","10 100","4 950"]],
+[I,1,"Quel raccourci clavier colle un texte sur Windows ?","Ctrl + V",["Ctrl + C","Ctrl + P","Ctrl + X"]],
+[I,3,"Quelle entreprise a créé le langage Java en 1995 ?","Sun Microsystems",["Microsoft","IBM","Apple"]],
+[I,2,"Quel format d’image animée est souvent utilisé pour les mèmes ?","Le GIF",["Le JPEG","Le PNG","Le BMP"]],
+[I,3,"Que signifie le « S » de « HTTPS » ?","Sécurisé",["Simple","Serveur","Standard"]],
+[I,3,"Quelle entreprise a créé l’assistant Claude ?","Anthropic",["OpenAI","Google","Mistral AI"]],
+[I,3,"Quelle entreprise française a créé l’assistant « Le Chat » ?","Mistral AI",["OpenAI","Hugging Face","Anthropic"]],
+[I,2,"Comment appelle-t-on la mémoire vive d’un ordinateur ?","La RAM",["La ROM","Le SSD","Le CPU"]],
+[I,2,"Comment appelle-t-on le processeur, le « cerveau » de l’ordinateur ?","Le CPU",["La RAM","Le GPU","Le BIOS"]],
+[I,3,"Comment appelle-t-on le processeur spécialisé dans l’affichage et le calcul en parallèle ?","Le GPU",["Le CPU","La RAM","Le SSD"]],
+[I,2,"Que veut dire l’abréviation « URL » en pratique ?","L’adresse d’une page web",["Un format de vidéo","Un type de virus","Un câble réseau"]],
+[I,1,"Comment appelle-t-on une copie de secours de ses fichiers ?","Une sauvegarde",["Un brouillon","Un cache","Un fichier temporaire"]],
+[I,2,"Comment appelle-t-on la connexion qui demande en plus un code reçu sur le téléphone ?","L’authentification à deux facteurs",["Le captcha","Le chiffrement","Le pare-feu"]],
+[I,3,"Quel site de partage de code appartient à Microsoft depuis 2018 ?","GitHub",["GitLab","Stack Overflow","Bitbucket"]],
+[I,2,"Comment appelle-t-on une adresse de site comme « exemple.ch » ?","Un nom de domaine",["Une adresse IP","Un serveur","Un hébergeur"]],
+[I,3,"Quelle entreprise chinoise possède TikTok ?","ByteDance",["Tencent","Alibaba","Huawei"]],
+[I,2,"Comment appelle-t-on les petits programmes qu’on installe sur un smartphone ?","Des applications",["Des pilotes","Des extensions","Des macros"]],
+[I,3,"Quel algorithme de Google a d’abord classé les pages selon les liens qui pointent vers elles ?","PageRank",["LinkScore","WebIndex","SiteRank"]],
+[I,3,"Quel ancien moteur de recherche à point d’exclamation dominait le Web avant Google ?","Yahoo!",["AltaVista","Lycos","Excite"]],
+];
+module.exports = Q.map(([cat, lvl, q, a, w]) => [cat, q, a, w, null, { lvl }]);

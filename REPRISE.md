@@ -32,8 +32,10 @@ Tout est poussé sur GitHub (dernier commit 79f9674) :
 
 ## Prochaines étapes déjà évoquées
 
-- 200 questions par thème : faits pour Sciences, Corps humain, Inventions, Vie quotidienne, Cartes (189, plus de pays reconnaissables) et les blind tests JV et animés (203 chacun). Restent surtout Espace, Littérature, Maths & logique, Informatique & web, Mythologie, Montagnes & Alpes, Jeux vidéo (~100 chacun). Plus délicats : Drapeaux (à dessiner en code), Monuments (photos à télécharger), Blind test mélodies (notes écrites à la main).
-- Les thèmes Télévision, Célébrités, Langue française, Culture générale et Cinéma ont maintenant ~100 questions maison chacun (pour le filtre « Sans OpenQuizzDB »).
+- 200 questions par thème : atteint partout (décembre 2026) sauf « Blind test » (mélodies écrites note par note, 100). Anime, Jeux vidéo, Blind test JV et Blind test Animé sont à 400 chacun.
+- Prochain palier convenu : 400 questions par thème.
+- Monuments et Drapeaux ont été complétés par des questions texte (sans image) ; pour plus de photos de monuments, il faut télécharger des images (demander d’abord).
+- Délai automatique entre deux questions : 5 s (AUTO_NEXT dans server.js).
 - Jamais vérifié à l’écran : l’écran du départage par estimation en finale (couvert par les tests).
 - README.md et AMELIORATIONS.md sont dépassés (modes, fonctionnalités récentes).
 

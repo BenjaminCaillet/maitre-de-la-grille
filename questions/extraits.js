@@ -10,8 +10,16 @@ const SERIES = ["mario", "zelda", "pokémon", "sonic", "final fantasy", "kingdom
   "naruto", "boruto", "one piece", "dragon ball", "bleach", "attaque des titans", "demon slayer", "jujutsu", "my hero", "hunter x hunter", "fullmetal", "death note", "sword art", "jojo",
   "haikyu", "evangelion", "cowboy bebop", "your name", "chihiro", "totoro", "mononoké", "château", "lupin", "spy x family", "mob psycho", "black clover", "kaguya", "toradora", "steins",
   "code geass", "assassination classroom", "fairy tail", "dr. stone", "blue lock", "tokyo", "sailor moon", "chevaliers du zodiaque", "saint seiya", "goldorak", "akira", "your lie in april",
-  "one punch", "chainsaw", "oshi no ko", "frieren", "nicky larson", "city hunter", "détective conan", "detective conan", "yu-gi-oh", "digimon", "card captor", "inuyasha", "hamtaro"];
-const series = t => { const l = t.toLowerCase(); return SERIES.find(s => l.includes(s)) || l; };
+  "one punch", "chainsaw", "oshi no ko", "frieren", "nicky larson", "city hunter", "détective conan", "detective conan", "yu-gi-oh", "digimon", "card captor", "inuyasha", "hamtaro",
+  // lot 4 (vers 400 extraits par blind test)
+  "castlevania", "mega man", "doom", "wii", "civilization", "sims", "dark souls", "the last of us", "god of war", "uncharted", "star fox", "silent hill", "resident evil",
+  "plants vs", "clash", "xenoblade", "dragon quest", "nier", "call of duty", "battlefield", "half-life", "cyberpunk", "hades", "deltarune", "elden ring", "life is strange",
+  "clair obscur", "rayman", "fire emblem", "earthbound", "mother 3", "gundam", "olive et tom", "captain tsubasa", "cat's eye", "ghost in the shell", "vinland", "haruhi",
+  "darling in the franxx", "re:zero", "fire force", "promised neverland", "kiki", "suzume", "enfants du temps", "kuroko", "yuri!!!", "gurren", "kill la kill", "angel beats",
+  "clannad", "violet evergarden", "porco rosso", "overlord", "noragami", "erased", "akame", "kenshin", "initial d", "berserk", "slam dunk", "fate/"];
+// noms différents d'une même série (titre japonais et titre français…)
+const SAME = { "saint seiya": "chevaliers du zodiaque", "city hunter": "nicky larson", "detective conan": "détective conan", "skyrim": "elder scrolls", "mother 3": "earthbound", "captain tsubasa": "olive et tom" };
+const series = t => { const l = t.toLowerCase(), k = SERIES.find(s => l.includes(s)) || l; return SAME[k] || k; };
 const short = t => t.replace(/\s*\([^)]*\)\s*$/, ""); // seulement le nom du jeu ou de l'animé, sans le détail entre parenthèses
 const FAM = {};
 for (const [fam, answer] of DATA) (FAM[fam] = FAM[fam] || []).push(answer);

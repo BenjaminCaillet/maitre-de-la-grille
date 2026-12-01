@@ -142,7 +142,7 @@ const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").up
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 : partie accélérée pour vérifier les écrans en local
-const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 13000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
+const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 5000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
 const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true, tuneLong: false }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage

@@ -198,6 +198,11 @@ const LIST = [
   ["Les îles Malouines", "Falkland Is.", 3, ["La Géorgie du Sud", "Les îles Féroé", "La Terre de Feu"]],
   ["Guam", "Guam", 3, ["Saipan", "Les Samoa américaines", "Palaos"]],
   ["Hong Kong", "Hong Kong", 3, ["Macao", "Singapour", "Taïwan"]],
+  // lot vers 200 : îles à la forme reconnaissable (les micro-États sortaient illisibles)
+  ["Les Bermudes", "Bermuda", 3, ["Les Bahamas", "Les îles Caïmans", "Les Seychelles"]],
+  ["Les Seychelles", "Seychelles", 3, ["Les Maldives", "Maurice", "Les Comores"]],
+  ["Saint-Christophe-et-Niévès", "St. Kitts and Nevis", 3, ["Antigua-et-Barbuda", "La Grenade", "Sainte-Lucie"]],
+  ["Les îles Åland", "Åland", 3, ["Les îles Féroé", "Gotland", "Les Shetland"]],
 ];
 
 const area = ring => { let a = 0; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1]); return Math.abs(a / 2); };
