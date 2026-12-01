@@ -289,3 +289,6 @@ body.inroom main .pass,body.inroom main .pass *{pointer-events:none}
 .mode.on{background:var(--mustard);border-color:var(--mustard)}
 .mode.on b,.mode.on small{color:var(--brown)}
 @media (max-width:640px){.modes{grid-template-columns:repeat(2,1fr)}.mode small{display:none}}
+
+/* blind test : bouton pour réécouter, centré, à la largeur de son texte, détaché des réponses */
+.btn.replay { display: block; width: auto; margin: 4px auto 16px; padding-left: 18px; padding-right: 18px; }

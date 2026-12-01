@@ -314,11 +314,12 @@ function challenge(r, cat) {
   for (const b of r.bank.values()) if (b.bal <= 0) { b.bal = 100; b.rescue = true; } else b.rescue = false;
   r.fastest = null;
   // roue des thèmes : le thème tiré + jusqu'à 7 autres pour l'animation
-  r.wheel = shuffle([r.cur[0], ...shuffle(r.cats.filter(c => c !== r.cur[0])).slice(0, 7)]);
+  const oneCat = new Set(r.cats).size <= 1; // un seul thème : pas de roue, juste l'annonce
+  r.wheel = oneCat ? null : shuffle([r.cur[0], ...shuffle(r.cats.filter(c => c !== r.cur[0])).slice(0, 7)]);
   seated(r).forEach(s => { s.choice = -1; s.order = null; s.lost = false; s.skip = false; s.bonus = false; s.at = 0; s.gain = 0; });
   // annonce du thème (2,5 s) puis la question : les 15 s de réflexion commencent à l'affichage de la question
   // la roue ne tourne que si le hasard choisit le thème ; si ce sont les joueurs, l'annonce est plus courte
-  r.annDur = r.opts.pickMode === "off" ? ANNOUNCE : ANNOUNCE_SHORT;
+  r.annDur = r.opts.pickMode === "off" && !oneCat ? ANNOUNCE : ANNOUNCE_SHORT;
   r.phase = "ann"; r.annUntil = Date.now() + r.annDur;
   schedule(r, r.annDur, () => { r.phase = "q"; r.qStart = Date.now(); r.deadline = r.qStart + r.thinkMs * MS; schedule(r, (r.thinkMs + 300) * MS, () => reveal(r)); botsAnswer(r); });
 }
