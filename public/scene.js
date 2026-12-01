@@ -62,12 +62,22 @@ function raysDisc() {
 }
 const heartTex = [];
 // étiquette de nom (finalistes sur scène)
-function nameTex(name) {
-  const c = document.createElement("canvas"); c.width = 320; c.height = 80; const g = c.getContext("2d");
-  g.fillStyle = C.brown; g.strokeStyle = C.mustard; g.lineWidth = 5; g.beginPath(); g.roundRect(4, 4, 312, 72, 30); g.fill(); g.stroke();
-  let size = 40; g.font = `bold ${size}px "Archivo Narrow", sans-serif`;
-  while (g.measureText(name).width > 280 && size > 20) { size -= 2; g.font = `bold ${size}px "Archivo Narrow", sans-serif`; }
-  g.fillStyle = C.cream; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(name, 160, 42);
+function nameTex(name) { // enseigne de music-hall : cadre doré, ampoules, petit bandeau « FINALISTE »
+  const W = 512, H = 176, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+  g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.roundRect(14, 30, W - 20, H - 36, 46); g.fill(); // ombre portée
+  const bg = g.createLinearGradient(0, 22, 0, H - 10); bg.addColorStop(0, "#5a2a12"); bg.addColorStop(1, C.brown);
+  g.fillStyle = bg; g.beginPath(); g.roundRect(8, 22, W - 22, H - 36, 44); g.fill();
+  const gold = g.createLinearGradient(0, 22, 0, H); gold.addColorStop(0, "#ffe08a"); gold.addColorStop(0.5, C.mustard); gold.addColorStop(1, "#b9781a");
+  g.strokeStyle = gold; g.lineWidth = 8; g.stroke();
+  g.strokeStyle = "rgba(255,224,138,.45)"; g.lineWidth = 2; g.beginPath(); g.roundRect(22, 36, W - 50, H - 64, 32); g.stroke();
+  for (let k = 0; k < 18; k++) { const x = 40 + k * ((W - 94) / 17); for (const y of [30, H - 22]) { g.fillStyle = k % 2 ? "#fff3c4" : "#ffb347"; g.beginPath(); g.arc(x, y, 4.5, 0, 7); g.fill(); } } // ampoules
+  g.fillStyle = C.red; g.beginPath(); g.roundRect(W / 2 - 92, 4, 184, 34, 17); g.fill(); g.strokeStyle = gold; g.lineWidth = 3; g.stroke();
+  g.fillStyle = C.cream; g.font = 'bold 22px "Archivo Narrow", sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("F I N A L I S T E", W / 2, 22);
+  let size = 64; const font = n => `400 ${n}px "Shrikhand", "Archivo Narrow", serif`; g.font = font(size);
+  while (g.measureText(name).width > W - 90 && size > 26) { size -= 2; g.font = font(size); }
+  g.lineJoin = "round"; g.lineWidth = 8; g.strokeStyle = "#2a1408"; g.strokeText(name, W / 2 - 4, 100);
+  const tx = g.createLinearGradient(0, 70, 0, 130); tx.addColorStop(0, "#fff7dc"); tx.addColorStop(1, "#ffd27a");
+  g.fillStyle = tx; g.fillText(name, W / 2 - 4, 100);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 // marathon : le score à la place des cœurs (et la carte du joker s'il reste)
@@ -371,8 +381,14 @@ export function createStage(parent, rows, h, quality = {}) {
       const av = buildAvatar(s.skin, { bot: s.bot }); av.position.y = 0.36; av.scale.setScalar(1.15); g.add(av);
       g.userData = { ...av.userData, height: av.userData.height * 1.15 + 0.36, id };
       // nom du finaliste, devant lui sur la scène
-      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(s.name), depthTest: false, transparent: true }));
-      tag.scale.set(1.5, 0.375, 1); tag.position.set(0, 0.12, 0.75); tag.renderOrder = 6; g.add(tag); // au pied du tabouret : au-dessus de la tête, l écran de la télé le cacherait
+      const tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(s.name), depthTest: false, transparent: true, opacity: 0 }));
+      tag.scale.set(1.75, 0.6, 1); tag.position.set(0, 0.2, 0.75); tag.renderOrder = 6; g.add(tag); // au pied du tabouret : au-dessus de la tête, l écran de la télé le cacherait
+      // entrée en scène : le finaliste quitte son siège et descend jusqu'au tabouret (le tabouret et l'enseigne apparaissent à l'arrivée)
+      const si = S.seats.findIndex(x => x && x.id === id), from = new THREE.Vector3(), to = g.position.clone();
+      if (si >= 0 && seats[si] && seats[si].av) seats[si].av.getWorldPosition(from); else from.copy(to);
+      stool.scale.setScalar(0.01);
+      g.userData.walk = { from, to, ry: g.rotation.y, t0: performance.now() / 1000 + j * 0.35, dur: Math.min(3.2, 1.2 + from.distanceTo(to) * 0.18), stool, tag, av };
+      g.position.copy(from);
       scene.add(g); duel.set(id, g);
     });
     // au podium, le gagnant et les suivants ne sont plus aussi dans les gradins (pas de doublon)
@@ -541,6 +557,17 @@ export function createStage(parent, rows, h, quality = {}) {
     // confettis
     if (confetti.visible) { for (let i = 0; i < CONF; i++) { confP[i * 3] += confV[i * 3] * dt; confP[i * 3 + 1] += confV[i * 3 + 1] * dt; confP[i * 3 + 2] += confV[i * 3 + 2] * dt; if (confP[i * 3 + 1] < 0.4) confP[i * 3 + 1] = 0.4; } confG.attributes.position.needsUpdate = true; }
     podiumAvs.forEach((av, i) => { const p = av.userData.parts; p.body.position.y = i === 0 ? Math.abs(Math.sin(t * 5)) * 0.25 : 0; p.armL.rotation.z = -2.5; p.armR.rotation.z = 2.5 + Math.sin(t * 6 + i) * 0.2; });
+    for (const [, g] of duel) { // marche des finalistes vers la scène
+      const w = g.userData.walk; if (!w) continue;
+      const k = Math.min(1, Math.max(0, (performance.now() / 1000 - w.t0) / w.dur)), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      g.position.lerpVectors(w.from, w.to, e); g.position.y += Math.sin(Math.PI * e) * 0.9 + (k < 1 ? Math.abs(Math.sin(k * 26)) * 0.12 : 0); // petits sauts de marche
+      const dir = Math.atan2(w.to.x - w.from.x, w.to.z - w.from.z);
+      g.rotation.y = k < 0.85 ? dir : dir + (w.ry - dir) * ((k - 0.85) / 0.15);
+      w.av.position.y = k < 1 ? 0 : 0.36;
+      const arrive = Math.max(0, Math.min(1, (performance.now() / 1000 - w.t0 - w.dur) / 0.5));
+      w.stool.scale.setScalar(Math.max(0.01, arrive)); w.tag.material.opacity = arrive;
+      if (arrive >= 1) { g.position.copy(w.to); g.rotation.y = w.ry; delete g.userData.walk; }
+    }
     for (const [id, av] of duel) { const p = av.userData.parts, s = S && S.seats.find(x => x && x.id === id); p.body.position.y = Math.sin(t * 3) * 0.03; if (s && s.answered) p.armR.rotation.z = 2.5; else p.armR.rotation.z = 0.12; mood(av, rem <= 3 && s && !s.answered ? "panic" : "base"); }
     seats.forEach((st, i) => {
       if (st.extra.visible) { // figurants : se lèvent et applaudissent aux moments forts
