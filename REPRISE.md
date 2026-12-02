@@ -39,7 +39,8 @@ Tout est poussé sur GitHub (dernier commit 79f9674) :
 - Quand tous les candidats encore en jeu ont répondu (ou joué leur joker), le chrono tombe à 5 s (HURRY dans server.js).
 - Difficulté progressive : selon le numéro de la question (facile jusqu’à la 5e, normal jusqu’à la 10e, difficile ensuite ; PROG_EASY / PROG_NORMAL), plus selon le nombre de candidats.
 - Fin d’émission : la réponse de la dernière question (ou du départage) s’affiche sous le nom du gagnant ; le générique défile seul mais se fait défiler à la main.
-- Espace : 401 questions (maison-espace2.js, maison-espace3.js). Puis Musique 443, Télévision 429, Sport 417, Gastronomie 417, Nature & animaux 414 (fichiers maison-*2.js et *3.js). Puis Art 443, Loisirs 419, Histoire 417, BD 417. Puis Informatique & web 436, Mythologie 420, Monuments 413, Cartes 411, Classement 409 (classement3.js, classement4.js). Seul thème encore sous 400 : Blind test (204) ; il faut de l’audio (mélodies du synthé écrites de mémoire, risquées, ou extraits Deezer : demander avant).
+- Espace : 401 questions (maison-espace2.js, maison-espace3.js). Puis Musique 443, Télévision 429, Sport 417, Gastronomie 417, Nature & animaux 414 (fichiers maison-*2.js et *3.js). Puis Art 443, Loisirs 419, Histoire 417, BD 417. Puis Informatique & web 436, Mythologie 420, Monuments 413, Cartes 411, Classement 409 (classement3.js, classement4.js). Blind test 407 : 100 mélodies du synthé + 307 extraits classiques Deezer. Tous les thèmes sont à 400 ou plus.
+- scripts/deezer.js est incrémental : il garde les identifiants déjà trouvés et ne cherche que les nouveaux morceaux (--tout pour tout refaire). Toujours relire les correspondances affichées (titre, album) : la recherche tombe parfois sur un autre morceau ou un arrangement.
 - Jamais vérifié à l’écran : l’écran du départage par estimation en finale (couvert par les tests).
 - README.md et AMELIORATIONS.md sont dépassés (modes, fonctionnalités récentes).
 

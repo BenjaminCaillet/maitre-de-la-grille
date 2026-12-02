@@ -181,9 +181,9 @@ Cartes des pays : Natural Earth (domaine public), via le paquet world-atlas.
 
 Environ 2 300 questions (avec leurs anecdotes) viennent d'OpenQuizzDB (https://www.openquizzdb.org), fournisseur de contenu libre, sous licence Creative Commons BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/deed.fr). Rédacteurs des questions reprises : Philippe Bresoux (2 311 questions), Corentin Declercq (8), Catherine De Smeytere (4), François Vandergucht (4) et Gérard Le Bras (4). Conversion : scripts/openquizzdb.js (fichier questions/openquizzdb.js, sous la même licence).
 
-## Blind test Jeux vidéo et Animé
+## Blind test Jeux vidéo, Animé et musique classique
 
-Les extraits de 30 secondes sont fournis par Deezer (https://www.deezer.com) via son API publique : le jeu ne stocke aucun son, il demande un lien d'écoute au moment de la question (scripts/deezer.js pour la liste des morceaux, questions/extraits-data.js). Les musiques restent la propriété de leurs auteurs et éditeurs.
+Les extraits de 30 secondes (jeux vidéo, animés, et 307 enregistrements de musique classique du thème « Blind test ») sont fournis par Deezer (https://www.deezer.com) via son API publique : le jeu ne stocke aucun son, il demande un lien d'écoute au moment de la question (scripts/deezer.js pour la liste des morceaux, questions/extraits-data.js). Les musiques restent la propriété de leurs auteurs et éditeurs.
 
 ## Blind test (mélodies)
 

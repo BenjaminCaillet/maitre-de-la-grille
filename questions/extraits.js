@@ -18,7 +18,8 @@ const SERIES = ["mario", "zelda", "pokémon", "sonic", "final fantasy", "kingdom
   "darling in the franxx", "re:zero", "fire force", "promised neverland", "kiki", "suzume", "enfants du temps", "kuroko", "yuri!!!", "gurren", "kill la kill", "angel beats",
   "clannad", "violet evergarden", "porco rosso", "overlord", "noragami", "erased", "akame", "kenshin", "initial d", "berserk", "slam dunk", "fate/",
   // classique : œuvres dont plusieurs extraits existent
-  "casse-noisette", "quatre saisons", "carmen", "les planètes", "lac des cygnes", "carnaval des animaux"];
+  "casse-noisette", "quatre saisons", "carmen", "les planètes", "lac des cygnes", "carnaval des animaux",
+  "peer gynt", "don giovanni", "noces de figaro", "requiem (mozart)", "madame butterfly", "tableaux d’une exposition", "samson et dalila", "faust", "roméo et juliette"];
 // noms différents d'une même série (titre japonais et titre français…)
 const SAME = { "saint seiya": "chevaliers du zodiaque", "city hunter": "nicky larson", "detective conan": "détective conan", "skyrim": "elder scrolls", "mother 3": "earthbound", "captain tsubasa": "olive et tom" };
 const series = t => { const l = t.toLowerCase(), k = SERIES.find(s => l.includes(s)) || l; return SAME[k] || k; };
