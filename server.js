@@ -146,7 +146,7 @@ const QLVL = QS.map(q => (q[5] && q[5].lvl) || DIFF[crypto.createHash("sha1").up
 const rooms = new Map(), ROWS = [10, 10, 10, 10, 10, 10, 10, 10], SEATS = ROWS.reduce((a, b) => a + b, 0);
 // TEST_FAST : tous les délais divisés par 50, pour les tests automatiques (test/game.test.js)
 const MS = process.env.TEST_FAST ? 0.02 : +process.env.SPEED || 1; // SPEED=0.3 : partie accélérée pour vérifier les écrans en local
-const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS;
+const ANNOUNCE = 4200 * MS, ANNOUNCE_SHORT = 2500 * MS, AUTO_NEXT = 8000 * MS, HOST_GRACE = 60000 * MS, END_DELAY = 5000 * MS, LAST_REVEAL = 6000 * MS; // LAST_REVEAL : la réponse de la dernière question reste affichée avant le podium
 const DEFAULT_OPTS = { think: 15, auto: false, tiebreak: false, pickMode: "off", priv: false, rows: 8, joker: true, bonusHeart: false, tf: false, teams: 0, marathon: false, progressive: true, images: false, noOq: true, tuneLong: false }; // par défaut, pas de questions OpenQuizzDB (réactivable dans Thèmes → Source)
 const ESTIM = require("./questions/estimation"); // questions d'estimation : départage de la finale
 const REPECHAGE = 5000; // bucks à atteindre pour un premier repêchage (on part de 1000) ; le seuil double à chaque nouveau repêchage
@@ -588,7 +588,7 @@ function reveal(r) {
     r.over = true; r.winners = w.map(s => ({ id: s.id, name: s.name, skin: s.skin }));
     r.winTeam = r.opts.teams && new Set(w.map(s => s.team)).size === 1 ? w[0].team : -1;
     r.elim = r.elim.filter(e => !r.winners.some(w => w.id === e.id));
-    finish(r); return; // une victoire : directement le podium, sans écran intermédiaire
+    r.nextAt = 0; schedule(r, LAST_REVEAL, () => finish(r)); return; // on montre d'abord la réponse de la dernière question, puis le podium
   } else {
     if (picking(r)) openChoice(r);
     // pilote automatique : seulement si quelqu un regarde encore (sinon une salle vide tournerait à l infini)
@@ -623,7 +623,7 @@ function endMarathon(r, players) { // fin du marathon : le meilleur score gagne 
   } else { const top = Math.max(...players.map(sc)); win = players.filter(s => sc(s) === top); }
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin, score: sc(s) }));
   r.elim = players.filter(s => !win.includes(s)).sort((a, b) => sc(a) - sc(b)).map(s => ({ id: s.id, name: s.name, skin: s.skin, round: null, score: sc(s) }));
-  finish(r); // directement le podium
+  r.nextAt = 0; schedule(r, LAST_REVEAL, () => finish(r)); // la réponse de la dernière question d'abord, puis le podium
 }
 function finish(r) {
   r.phase = "end";
