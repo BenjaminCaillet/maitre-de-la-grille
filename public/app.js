@@ -345,7 +345,7 @@ function speakFor(prev, S) {
     else say(line("go", "À vous de jouer !"), 0, S.q.text, [lineClip("go")]);
   }
   if (prev.phase === "q" && S.phase === "rev") {
-    const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = before.filter(s => s.pick === S.q.correct).length;
+    const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = before.filter(s => s.skip || s.pick === S.q.correct).length; // joker = bonne réponse
     const out = S.seats.filter(s => s && s.lost && s.h <= 0).map(s => s.name);
     const comment = S.tie ? "tie" : out.length ? (out.length > 1 ? "ejectMany" : "eject") : !ok ? "nobody" : ok === before.length ? "allGood" : S.q.fastest && (S.maxQ || Math.random() < 0.4) ? "fastest" : S.maxQ ? "" : "mixed"; // en marathon, pas de phrase sur les cœurs
     const good = S.q.kind === "tf" ? (S.q.correct === 0 ? "Vrai, c’était bien " + S.q.prop : "Faux ! La bonne réponse était " + S.q.answer) : S.q.kind === "rank" ? "Voici le bon ordre !" : "La bonne réponse était : " + S.q.opts[S.q.correct]; // classement : pas de réponse unique
@@ -377,7 +377,7 @@ function react(prev, S) {
   if (prev.phase === "q" && S.phase === "rev") {
     revAt = Date.now();
     const mine = S.mine >= 0 && S.seats[S.mine];
-    if (mine && !mine.skip) setTimeout(() => sfx(mine.lost ? "bad" : "good"), 400);
+    if (mine) setTimeout(() => sfx(mine.lost ? "bad" : "good"), 400); // joker = bonne réponse
     if (mine && mine.bonus) setTimeout(() => { sfx("pick"); showToast("+1 cœur : trois bonnes réponses d’affilée !"); }, 1200);
     if (S.seats.some(s => s && s.lost && s.h <= 0)) setTimeout(() => sfx("eject"), 1300);
     if (S.tie) showToast("Tout le monde est tombé en même temps : départage, chacun repart avec 1 cœur !");
@@ -444,7 +444,7 @@ function room() {
     }
     if (tf) h += `<div class="prop">Réponse proposée : <b>${esc(q.prop)}</b></div>`;
     h += rev ? "" : '<div class="qrow"><div class="clock" id="clk">15</div><div class="timer"><i id="tbar"></i></div></div>';
-    if (!rev && skipped) h += '<p class="jk">Joker joué : cette question ne compte pas pour toi.</p>';
+    if (!rev && skipped) h += '<p class="jk">Joker joué : cette question compte comme une bonne réponse.</p>';
     const rank = q.kind === "rank";
     if (rank && rankRound !== S.round) { rankSel = []; rankRound = S.round; }
     if (q.kind === "tune" && !rev) h += '<button class="btn ghost small replay" id="replay">Réécouter l’extrait</button>';
@@ -461,7 +461,7 @@ function room() {
     if (bp) h += bp.bottom;
     if (!rev && can && S.myJoker) h += '<button class="btn ghost small joker" id="joker" title="Une fois par émission : tu passes cette question sans perdre de cœur (touche J)">Joker</button>';
     if (rev) {
-      const before = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = rank ? before.filter(s => !s.lost).length : before.filter(s => s.pick === q.correct).length, F = q.fastest;
+      const before = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = rank ? before.filter(s => !s.lost).length : before.filter(s => s.skip || s.pick === q.correct).length, F = q.fastest;
       const lines = [
         tf && `<p class="fact"><b>Réponse :</b> ${esc(q.answer)}</p>`,
         F && `<p class="fast">Le plus rapide : <b>${esc(F.name)}</b> en ${(F.ms / 1000).toFixed(1).replace(".", ",")} s</p>`,
@@ -629,8 +629,8 @@ function estHTML() {
     h += `<p class="est-ans">Réponse : <b>${E.result.answer.toLocaleString("fr-CH")}${E.unit ? " " + esc(E.unit) : ""}</b></p><ul class="rules">${E.result.values.map(v => `<li>${esc(v.name)} : ${v.v == null ? "pas de réponse" : v.v.toLocaleString("fr-CH")}</li>`).join("")}</ul>`;
     if (E.fact) h += `<p class="fact">${esc(E.fact)}</p>`;
   } else if (E.mine && E.my == null) {
-    h += `<div class="qrow"><div class="clock" id="clk">20</div><div class="timer"><i id="tbar"></i></div></div><div class="est-in"><input class="field" id="estv" type="number" step="any" inputmode="decimal" placeholder="Ton estimation${E.unit ? " (" + esc(E.unit) + ")" : ""}"><button class="btn small" id="estGo">Valider</button></div>`;
-  } else h += `<p>${E.mine ? "Estimation envoyée : <b>" + E.my.toLocaleString("fr-CH") + "</b>. Le plus proche gagne la couronne !" : "Les deux finalistes sont tombés ensemble : le plus proche de la bonne réponse gagne !"}</p>`;
+    h += `<div class="qrow"><div class="clock" id="clk"></div><div class="timer"><i id="tbar"></i></div></div><div class="est-in"><input class="field" id="estv" type="number" step="any" inputmode="decimal" placeholder="Ton estimation${E.unit ? " (" + esc(E.unit) + ")" : ""}"><button class="btn small" id="estGo">Valider</button></div>`;
+  } else h += `<div class="qrow"><div class="clock" id="clk"></div><div class="timer"><i id="tbar"></i></div></div><p>${E.mine ? "Estimation envoyée : <b>" + E.my.toLocaleString("fr-CH") + "</b>. Le plus proche gagne la couronne !" : "Les deux finalistes sont tombés ensemble : le plus proche de la bonne réponse gagne !"}</p>`;
   return h + "</div>";
 }
 // paris des éliminés : 1 000 bucks au départ, une mise par question

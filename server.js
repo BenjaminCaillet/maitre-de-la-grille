@@ -517,7 +517,12 @@ function reveal(r) {
   before.forEach(s => {
     const right = isRight(r, s);
     s.nq = (s.nq || 0) + (s.skip ? 0 : 1); s.okq = (s.okq || 0) + (right && !s.skip ? 1 : 0); // forme du soir (cotes des paris)
-    if (s.skip) { s.lost = false; return; } // joker : aucun enjeu
+    if (s.skip) { // joker : compte comme une bonne réponse (série, cœur bonus, paris), sans toucher au taux de réussite de la fiche joueur
+      s.lost = false; s.run = (s.run || 0) + 1; if (s.st) s.st.best = Math.max(s.st.best, s.run);
+      s.streak = (s.streak || 0) + 1;
+      if (r.opts.bonusHeart && s.streak >= 3 && s.h < 3) { s.h++; s.streak = 0; s.bonus = true; }
+      return;
+    }
     s.lost = !right;
     if (s.st) { // statistiques de la fiche joueur
       s.st.n++; if (right) s.st.ok++;
@@ -539,18 +544,18 @@ function reveal(r) {
   const quick = before.filter(s => !s.skip && ownRight(r, s) && s.at > 0).sort((a, b) => a.at - b.at)[0];
   if (quick) { r.fastest = { seat: r.seats.indexOf(quick), name: quick.name, ms: Math.round(quick.at / MS) }; if (quick.st) quick.st.fast++; }
   // paris des éliminés : on règle les mises de cette question
-  { const voters = before.filter(s => !s.skip), okN = voters.filter(s => isRight(r, s)).length, found = okN * 2 > voters.length;
+  { const voters = before, okN = voters.filter(s => s.skip || isRight(r, s)).length, found = okN * 2 > voters.length; // joker = bonne réponse
     for (const b of r.bank.values()) {
       const bet = b.bet; if (!bet || bet.round !== r.round) continue;
       let win;
-      if (bet.kind === "player" || bet.kind === "eject") { const t = seated(r).find(x => x.id === bet.target); if (!t || t.skip) { b.bal += bet.stake; b.last = { refund: true }; continue; } win = bet.kind === "eject" ? !isRight(r, t) : isRight(r, t); }
+      if (bet.kind === "player" || bet.kind === "eject") { const t = seated(r).find(x => x.id === bet.target); if (!t) { b.bal += bet.stake; b.last = { refund: true }; continue; } const ok = t.skip || isRight(r, t); win = bet.kind === "eject" ? !ok : ok; } // joker = bonne réponse
       else if (bet.kind === "ans") win = bet.i === r.correct;
       else win = bet.side === found;
       const gain = win ? Math.round(bet.stake * bet.odds) : 0; b.bal += gain; b.last = { win, gain, stake: bet.stake };
     } }
   // récapitulatif de l'émission (affiché au générique)
   r.history.push({ round: r.round, cat: r.cur[0], text: r.cur[1], answer: r.kind === "tf" ? (r.correct === 0 ? "Vrai : " : "Faux : ") + r.cur[2] : r.cur[2],
-    ok: before.filter(s => !s.skip && isRight(r, s)).length, n: before.filter(s => !s.skip).length,
+    ok: before.filter(s => s.skip || isRight(r, s)).length, n: before.length, // joker = bonne réponse
     out: M ? [] : before.filter(s => s.lost && s.h <= 0).map(s => s.name), fastest: quick ? quick.name : null, finale: !!r.finale });
   {
     const humans = before.filter(s => !s.bot && !s.skip); // les bots ne faussent pas les statistiques des questions
@@ -567,6 +572,7 @@ function reveal(r) {
   // finale : les deux finalistes tombent ensemble → question d'estimation, le plus proche gagne
   if (r.finale && !alive.length && before.length === 2) {
     r.history[r.history.length - 1].out = [];
+    before.forEach(s => { s.h = 1; }); // ils restent sur scène pendant le départage (à 0 cœur, ils disparaîtraient)
     r.estFor = before.map(s => s.id); r.nextAt = 0;
     schedule(r, 4000 * MS, () => startEst(r));
     return;
@@ -603,7 +609,7 @@ function endEst(r) {
   const best = Math.min(...vals.map(x => x.diff)), win = vals.filter(x => x.diff === best).map(x => x.s);
   r.est.result = { answer: q[1], values: vals.map(x => ({ name: x.s.name, v: x.v })) };
   r.history.push({ round: r.round, cat: "Départage", text: q[0], answer: q[1].toLocaleString("fr-CH") + (q[2] ? " " + q[2] : ""), ok: win.length, n: players.length, out: [], fastest: null, finale: true, est: true });
-  players.filter(s => !win.includes(s)).forEach(s => r.elim.push({ id: s.id, name: s.name, skin: s.skin, round: r.round }));
+  players.filter(s => !win.includes(s)).forEach(s => { s.h = 0; r.elim.push({ id: s.id, name: s.name, skin: s.skin, round: r.round }); });
   r.over = true; r.winners = win.map(s => ({ id: s.id, name: s.name, skin: s.skin }));
   schedule(r, END_DELAY * 1.6, () => finish(r));
 }

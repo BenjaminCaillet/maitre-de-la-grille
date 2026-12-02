@@ -381,6 +381,7 @@ test("finale, départage par estimation, paris d'un éliminé et récapitulatif"
   assert.equal(r4.bank.last.win, true); assert.ok(r4.bank.bal > 1000, "pari gagné : " + r4.bank.bal);
   for (let i = 5; i <= 7; i++) { await round(host, i); await host.until(s => s.phase === "rev" || s.phase === "est", 6000); } // personne ne répond : les deux tombent ensemble
   const e = await a.until(s => s.phase === "est" && s.est && s.est.mine, 6000);
+  assert.deepEqual(e.seats.filter(x => x && x.h > 0).map(x => x.name).sort(), ["Joueur0", "Joueur1"], "pendant le départage, les deux finalistes restent en jeu");
   a.send({ t: "est", v: room.est.q[1] }); b.send({ t: "est", v: room.est.q[1] + 1000 });
   const end = await host.until(s => s.phase === "end", 8000);
   assert.deepEqual(end.winners.map(w => w.name), ["Joueur0"], "le plus proche gagne");

@@ -359,7 +359,7 @@ export function createStage(parent, rows, h, quality = {}) {
     if (prev && prev.phase === "lobby" && S.phase === "wait") { openAt = now; hostAnim = { kind: "wave", t0: now + 1 }; cheerAt = now + 1.5; cheerLen = 3.5; } // générique d'ouverture
     // Gégé réagit à la réponse : se tape le front si personne n'a trouvé, applaudit un sans-faute, montre le plus rapide
     if (prev && prev.phase === "q" && S.phase === "rev" && S.q) {
-      const pl = S.seats.filter(s => s && (s.h > 0 || s.lost) && !s.skip), ok = pl.filter(s => s.pick === S.q.correct).length, out = S.seats.some(s => s && s.lost && s.h <= 0);
+      const pl = S.seats.filter(s => s && (s.h > 0 || s.lost)), ok = pl.filter(s => s.skip || s.pick === S.q.correct).length, out = S.seats.some(s => s && s.lost && s.h <= 0);
       hostAnim = { kind: !ok && pl.length ? "facepalm" : ok === pl.length ? "clap" : S.q.fastest ? "point" : "shrug", t0: now + 0.4 };
       if (out || (ok === pl.length && pl.length)) { cheerAt = now + 0.8; cheerLen = 3; }
       if (S.q.fastest && seats[S.q.fastest.seat]) fastUntil = now + 4.5;
@@ -386,7 +386,7 @@ export function createStage(parent, rows, h, quality = {}) {
     // finale à deux
     // seulement s'il y a eu au moins une éjection (une émission à 2 joueurs n'est pas une « finale »)
     const ejected = burnt.size > 0 || S.seats.some(s => s && s.h <= 0);
-    const finale = alive.length === 2 && ejected && ["ann", "q", "rev"].includes(S.phase) && !S.winners.length;
+    const finale = alive.length === 2 && ejected && ["ann", "q", "rev", "est"].includes(S.phase) && !S.winners.length; // départage compris : les deux finalistes restent sur scène
     const want = finale ? alive.map(s => s.id) : [];
     for (const [id, g] of duel) if (!want.includes(id)) {
       if (g.userData.out != null && S.phase !== "lobby") continue; // déjà en train d'être éjecté de la scène
