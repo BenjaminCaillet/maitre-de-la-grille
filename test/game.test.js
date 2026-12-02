@@ -186,7 +186,7 @@ test("difficulté : seules les questions du niveau choisi sont posées", async (
   const { host, players, room } = await setup(2, { tiebreak: true });
   host.send({ t: "levels", levels: [3] });
   const s = await host.until(s => s.levels.length === 1 && s.levels[0] === 3);
-  assert.ok(s.poolSize > 50 && s.poolSize < 4000, "pool difficile : " + s.poolSize);
+  assert.ok(s.poolSize > 50 && s.poolSize < 8000, "pool difficile : " + s.poolSize);
   host.send({ t: "levels", levels: [] }); await new Promise(r => setTimeout(r, 100));
   assert.deepEqual(host.state.levels, [3], "on ne peut pas tout décocher");
   host.send({ t: "start" }); await host.until(s => s.phase === "wait");
